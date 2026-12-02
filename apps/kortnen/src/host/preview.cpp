@@ -109,6 +109,8 @@ int main(int argc, char** argv) {
     std::vector<bool> saved(wanted.size(), false);
     int frames = 0;
     bool pausedShot = false;
+    bool flightShot = false, collectShot = false;
+    Mode previous = Mode::Waiting;
     while (c.app.screen() == kortnen::ScreenId::Wattn && frames < 100000) {
         Mode m = c.app.wattn().mode();
         for (std::size_t i = 0; i < wanted.size(); ++i) {
@@ -119,6 +121,20 @@ int main(int argc, char** argv) {
                 saved[i] = true;
             }
         }
+        // Mid-animation frames: a card flying in, a trick sliding away.
+        if (!flightShot && previous == Mode::Play && m == Mode::Waiting) {
+            for (int i = 0; i < 4; ++i) c.frame(0);
+            ok &= c.save(dir + "/wattn-anim-play.png", scale);
+            flightShot = true;
+        }
+        if (!collectShot && m == Mode::ShowTrick && saved[4]) {
+            for (int i = 0; i < 12; ++i) c.frame(0);  // let the last card land
+            c.frame(stubn::ui::kButtonA);             // skip the pause: trick slides away
+            for (int i = 0; i < 5; ++i) c.frame(0);
+            ok &= c.save(dir + "/wattn-anim-collect.png", scale);
+            collectShot = true;
+        }
+        previous = m;
         if (m == Mode::Play && !pausedShot) {
             pausedShot = true;
             c.press(stubn::ui::kButtonRight);

@@ -23,6 +23,8 @@ public:
     static constexpr int kCpuDelay = 30;    ///< Frames before a CPU acts.
     static constexpr int kTrickDelay = 75;  ///< Frames a finished trick stays visible.
     static constexpr int kBubbleTime = 110; ///< Frames a speech bubble stays visible.
+    static constexpr int kPlayFrames = 9;    ///< Card flying onto the table.
+    static constexpr int kCollectFrames = 12;///< Trick sliding to its winner.
 
     enum class Mode {
         Waiting,       ///< A CPU is about to act.
@@ -89,6 +91,14 @@ private:
     std::size_t shown_ = 0;       ///< Log entries applied to view_.
     std::size_t submittedAt_ = 0; ///< Log size when we last submitted (+1), 0 = none.
     std::array<Bubble, wattn::kSeats> bubbles_{};
+
+    /// Card movement on the top screen. While running, input and log replay wait.
+    struct Animation {
+        enum class Kind { None, Play, Collect } kind = Kind::None;
+        int frame = 0;
+        int frames = 0;
+    };
+    Animation anim_{};
     int timer_ = 0;
     bool showTrick_ = false;
     bool paused_ = false;

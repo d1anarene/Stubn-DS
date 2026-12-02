@@ -51,6 +51,17 @@ Rect tableCardRect(int pos) {
 
 std::string num(int v) { return std::to_string(v); }
 
+/// Ease-out interpolation between a and b; t in [0, n].
+int easeOut(int a, int b, int t, int n) {
+    const int inv = n - t;
+    const int p = 256 - (inv * inv * 256) / (n * n);  // 0..256, fast start, soft landing
+    return a + ((b - a) * p) / 256;
+}
+
+Rect lerpRect(const Rect& from, const Rect& to, int t, int n) {
+    return {easeOut(from.x, to.x, t, n), easeOut(from.y, to.y, t, n), to.w, to.h};
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -118,6 +129,7 @@ void WattnScreen::start(MatchPort* port) {
     paused_ = false;
     humanTurn_ = false;
     raisePressed_ = raiseTouch_ = false;
+    anim_ = {};
 }
 
 bool WattnScreen::caughtUp() const { return shown_ >= port_->match().log().size(); }
@@ -195,6 +207,7 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw) {
     } else {
         timer_ = kCpuDelay;
     }
+    if (e.seat != LogEntry::kNextHand && e.action.kind == Action::Kind::Play) anim_ = {Animation::Kind::Play, 0, kPlayFrames};
     hand_.setCount(g.hand(port_->localSeat()).size());
     continue_.setFocused(0);
     humanTurn_ = false;
@@ -245,12 +258,26 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
         return out;
     }
 
-    // A finished trick stays on the table for a moment (A or a tap skips).
+    // Cards in motion: only the top screen changes.
+    if (anim_.kind != Animation::Kind::None) {
+        out.redraw.top = true;
+        if (++anim_.frame >= anim_.frames) {
+            if (anim_.kind == Animation::Kind::Collect) {
+                showTrick_ = false;
+                timer_ = kCpuDelay;
+                out.redraw = {true, true};
+            }
+            anim_ = {};
+        }
+        return out;
+    }
+
+    // A finished trick stays on the table for a moment (A or a tap skips),
+    // then slides over to whoever won it.
     if (showTrick_) {
         if (--timer_ <= 0 || input.isPressed(stubn::ui::kButtonA) || input.touchPressed) {
-            showTrick_ = false;
-            timer_ = kCpuDelay;
-            out.redraw = {true, true};
+            anim_ = {Animation::Kind::Collect, 0, kCollectFrames};
+            out.redraw.top = true;
         }
         return out;
     }
@@ -385,12 +412,24 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
         }
     }
 
-    // Cards on the table.
+    // Cards on the table. The newest card may still be flying in from its
+    // player; a finished trick may be sliding towards its winner.
     const Trick& t = showTrick_ ? g.lastTrick() : g.trick();
     for (int i = 0; i < t.count; ++i) {
         const PlayedCard& pc = t.cards[static_cast<std::size_t>(i)];
-        Rect r = tableCardRect(screenPos(pc.seat));
-        if (showTrick_ && pc.seat == t.winner) canvas.fillRoundRect(r.inset(-2), 5, col::brass);
+        const int pos = screenPos(pc.seat);
+        Rect r = tableCardRect(pos);
+        if (anim_.kind == Animation::Kind::Play && i == t.count - 1) {
+            Rect from = pos == 0 ? Rect{r.x, canvas.height(), r.w, r.h}
+                                 : Rect{plaqueRect(pos).center().x - r.w / 2, plaqueRect(pos).center().y - r.h / 2, r.w, r.h};
+            r = lerpRect(from, r, anim_.frame, anim_.frames);
+        } else if (anim_.kind == Animation::Kind::Collect) {
+            Rect p = plaqueRect(screenPos(t.winner));
+            Rect to{p.center().x - r.w / 2, p.center().y - r.h / 2, r.w, r.h};
+            r = lerpRect(r, to, anim_.frame, anim_.frames);
+        } else if (showTrick_ && pc.seat == t.winner) {
+            canvas.fillRoundRect(r.inset(-2), 5, col::brass);
+        }
         art::drawCard(canvas, pc.card, r);
     }
 
