@@ -3,6 +3,7 @@
 #include <string>
 
 #include "art.hpp"
+#include "sound.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/ui/theme.hpp"
 #include "stubn/ui/widgets.hpp"
@@ -66,6 +67,7 @@ TitleScreen::Outcome TitleScreen::update(const InputFrame& input, Context& ctx) 
     Outcome out;
     auto rects = itemRects();
     FocusList::Result r = menu_.update(input, rects);
+    if (r.activated >= 0) playSfx(Sfx::Click);
     out.redraw.bottom = r.changed;
     switch (r.activated) {
         case kPlay:
@@ -147,6 +149,7 @@ MessageScreen::Outcome MessageScreen::update(const InputFrame& input) {
     Outcome out;
     const Rect rects[] = {backRect()};
     FocusList::Result r = buttons_.update(input, rects);
+    if (r.activated >= 0) playSfx(Sfx::Click);
     out.redraw.bottom = r.changed;
     out.back = r.activated == 0 || (!input.touching && input.isPressed(stubn::ui::kButtonB));
     return out;

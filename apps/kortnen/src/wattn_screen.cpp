@@ -3,6 +3,7 @@
 #include <string>
 
 #include "art.hpp"
+#include "sound.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/ui/theme.hpp"
 #include "stubn/ui/widgets.hpp"
@@ -130,6 +131,7 @@ void WattnScreen::start(MatchPort* port) {
     humanTurn_ = false;
     raisePressed_ = raiseTouch_ = false;
     anim_ = {};
+    resultSound_ = false;
 }
 
 bool WattnScreen::caughtUp() const { return shown_ >= port_->match().log().size(); }
@@ -195,12 +197,17 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw) {
         switch (a.kind) {
             case Action::Kind::AnnounceSchlag: b = {Bubble::Kind::Schlag, a.rank, {}, kBubbleTime}; break;
             case Action::Kind::AnnounceTrump: b = {Bubble::Kind::Trump, {}, a.suit, kBubbleTime}; break;
-            case Action::Kind::Raise: b = {Bubble::Kind::Raise, {}, {}, kBubbleTime}; break;
+            case Action::Kind::Raise:
+                b = {Bubble::Kind::Raise, {}, {}, kBubbleTime};
+                playSfx(Sfx::Knock);  // knocking on the table is how you raise
+                break;
             case Action::Kind::Accept: b = {Bubble::Kind::Accept, {}, {}, kBubbleTime}; break;
             case Action::Kind::Fold: b = {Bubble::Kind::Fold, {}, {}, kBubbleTime}; break;
+            case Action::Kind::Play: playSfx(Sfx::Card); break;
             default: break;
         }
     }
+    resultSound_ = resultSound_ && e.seat != LogEntry::kNextHand;
     if (g.trickNumber() > trickBefore) {
         showTrick_ = true;
         timer_ = kTrickDelay;
@@ -215,6 +222,7 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw) {
 }
 
 void WattnScreen::submit(const Action& a, Redraw& redraw) {
+    if (a.kind != Action::Kind::Play && a.kind != Action::Kind::Raise) playSfx(Sfx::Click);
     submittedAt_ = port_->match().log().size() + 1;
     port_->submit(a);
     redraw = {true, true};
@@ -246,6 +254,7 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
         } else if (r.activated == 1) {
             out.exitToMenu = true;
         }
+        if (r.activated >= 0) playSfx(Sfx::Click);
         return out;
     }
     const Game& g = *view_;
@@ -277,6 +286,7 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
     if (showTrick_) {
         if (--timer_ <= 0 || input.isPressed(stubn::ui::kButtonA) || input.touchPressed) {
             anim_ = {Animation::Kind::Collect, 0, kCollectFrames};
+            playSfx(Sfx::Collect);
             out.redraw.top = true;
         }
         return out;
@@ -292,11 +302,16 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
     }
 
     if (resultShown) {
+        if (!resultSound_) {
+            resultSound_ = true;
+            playSfx(g.handWinner() == teamOf(port_->localSeat()) ? Sfx::Win : Sfx::Lose);
+        }
         const bool canContinue = g.phase() == Phase::MatchOver || port_->canAdvanceHand();
         if (!canContinue) return out;
         auto r = continue_.update(input, std::array{continueRect()});
         out.redraw.bottom = out.redraw.bottom || r.changed;
         if (r.activated == 0) {
+            playSfx(Sfx::Click);
             if (g.phase() == Phase::MatchOver) {
                 out.exitToMenu = true;
             } else {
@@ -312,6 +327,7 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
 
     if (!humanTurn_) {
         humanTurn_ = true;
+        playSfx(Sfx::Turn);
         onHumanTurnStart();
         out.redraw = {true, true};
     }

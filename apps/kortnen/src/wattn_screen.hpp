@@ -105,6 +105,7 @@ private:
     bool humanTurn_ = false;
     bool raisePressed_ = false;
     bool raiseTouch_ = false;
+    bool resultSound_ = false;  ///< Win/lose jingle already played for this result.
 
     stubn::ui::FocusList schlag_;
     stubn::ui::FocusList trump_;

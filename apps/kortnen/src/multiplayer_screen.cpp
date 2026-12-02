@@ -3,6 +3,7 @@
 #include <string>
 
 #include "art.hpp"
+#include "sound.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/ui/theme.hpp"
 #include "stubn/ui/widgets.hpp"
@@ -152,6 +153,7 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
     const bool back = input.isPressed(stubn::ui::kButtonB) && !input.touching;
     const int chosen = back ? last : r.activated;
     if (chosen < 0) return out;
+    playSfx(Sfx::Click);
     out.redraw = {true, true};
 
     switch (page_) {

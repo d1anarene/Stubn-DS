@@ -6,6 +6,7 @@
 
 #include "app.hpp"
 #include "nds/radio_nds.hpp"
+#include "nds/sound_nds.hpp"
 #include "stubn/nds/display.hpp"
 #include "stubn/nds/input.hpp"
 
@@ -20,6 +21,7 @@ int main() {
     const bool haveFs = fatInitDefault();
     kortnen::SettingsFile settingsFile("/data/kortnen/settings.dat");
 
+    kortnen::initNdsSound();
     kortnen::NdsRadio radio;
     kortnen::App app(&radio, haveFs ? &settingsFile : nullptr);
 

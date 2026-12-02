@@ -70,6 +70,13 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 3. In melonDS without an SD image: the game must still start (nothing saved).
 - Result: _not yet tested_
 
+### HW-11 — Sound (v0.1.0+)
+1. Play a hand with the volume at about half.
+2. Expect: soft thump per card, swish when a trick is collected, double knock
+   on a raise, bell on your turn, jingle at the end of a hand, ticks on buttons.
+   Nothing harsh or clipped; nothing louder than the DS menu sounds.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

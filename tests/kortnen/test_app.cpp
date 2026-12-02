@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "app.hpp"
+#include "sound.hpp"
 #include "wattn_screen.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/gfx/utf8.hpp"
@@ -234,6 +235,27 @@ TEST(full_redraw_draws_every_pixel_opaque) {
     app.draw(t, b, {true, true});
     for (auto px : top) CHECK((px & stubn::gfx::kOpaqueBit) != 0);
     for (auto px : bottom) CHECK((px & stubn::gfx::kOpaqueBit) != 0);
+}
+
+namespace {
+std::array<int, static_cast<int>(Sfx::Count)> gSfxCount{};
+void recordSfx(Sfx s) { ++gSfxCount[static_cast<std::size_t>(s)]; }
+}  // namespace
+
+TEST(a_match_makes_the_expected_sounds) {
+    gSfxCount = {};
+    setSfxHandler(recordSfx);
+    Harness h;
+    h.press(kButtonA);
+    for (int frames = 0; h.app.screen() == ScreenId::Wattn && frames < 200000; ++frames)
+        h.step(frames % 8 == 0 ? kButtonA : 0u);
+    setSfxHandler(nullptr);
+    auto count = [](Sfx s) { return gSfxCount[static_cast<std::size_t>(s)]; };
+    CHECK(count(Sfx::Click) > 0);
+    CHECK(count(Sfx::Card) >= 20);     // at least one hand's worth of cards
+    CHECK(count(Sfx::Collect) >= 3);
+    CHECK(count(Sfx::Turn) > 0);
+    CHECK(count(Sfx::Win) + count(Sfx::Lose) >= 2);
 }
 
 TEST_MAIN()

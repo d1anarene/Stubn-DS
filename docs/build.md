@@ -95,5 +95,8 @@ shared code, or `build/ds` while working on DS-only code.
 - Banner icon: edit `assets/icons/kortnen-icon.txt` (32×32 pixel art,
   ≤ 16 colors) and run
   `python3 tools/icons/make_icon.py assets/icons/kortnen-icon.txt apps/kortnen/icon.bmp`.
+- Sound effects: synthesized by `python3 tools/audio/make_sfx.py assets/sfx`
+  (original sounds, no samples). The build packs `assets/sfx/*.wav` with
+  `mmutil` into a Maxmod sound bank (`SFX_<NAME>` ids) and embeds it with `bin2c`.
 - Doc screenshots: `make preview`, then
   `python3 tools/png_compress.py build/preview/<file>.png docs/images/<file>.png`.

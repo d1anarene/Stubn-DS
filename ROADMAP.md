@@ -45,7 +45,7 @@ Milestones are internal checkpoints; work continues across them.
 - ✅ Card animations (play, collect trick)
 - ✅ Card ranking help for the current contract (shown while paused)
 - ✅ Language remembered on the card (`/data/kortnen/settings.dat`, FAT via DLDI)
-- ⏳ Sound effects (Maxmod)
+- ✅ Sound effects (Maxmod): synthesized originals, card/collect/knock/turn/win/lose/click
 - ⏳ House rules and statistics in settings
 - ⏳ Seat configuration screen and difficulty levels
 
