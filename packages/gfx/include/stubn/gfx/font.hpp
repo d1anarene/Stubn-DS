@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 
 #include "stubn/gfx/canvas.hpp"
@@ -34,6 +35,11 @@ enum class Align { Left, Center, Right };
 
 /// Width in pixels of the widest line of `text` (lines separated by '\n').
 int measureText(const Font& font, std::string_view text, int scale = 1);
+
+/// Inserts line breaks so no line of `text` is wider than `maxWidth` pixels.
+/// Breaks at spaces; existing '\n' are kept; a single overlong word stays on
+/// its own line.
+std::string wrapText(const Font& font, std::string_view text, int maxWidth, int scale = 1);
 
 /// Number of lines in `text`.
 int countLines(std::string_view text);

@@ -56,6 +56,32 @@ int measureText(const Font& font, std::string_view text, int scale) {
     return widest * scale;
 }
 
+std::string wrapText(const Font& font, std::string_view text, int maxWidth, int scale) {
+    std::string out;
+    out.reserve(text.size() + 8);
+    forEachLine(text, [&](std::string_view line, int index) {
+        if (index > 0) out += '\n';
+        std::string current;
+        std::size_t pos = 0;
+        while (pos <= line.size()) {
+            std::size_t space = line.find(' ', pos);
+            if (space == std::string_view::npos) space = line.size();
+            std::string_view word = line.substr(pos, space - pos);
+            std::string candidate = current.empty() ? std::string(word) : current + " " + std::string(word);
+            if (!current.empty() && lineWidth(font, candidate) * scale > maxWidth) {
+                out += current;
+                out += '\n';
+                current = std::string(word);
+            } else {
+                current = std::move(candidate);
+            }
+            pos = space + 1;
+        }
+        out += current;
+    });
+    return out;
+}
+
 int countLines(std::string_view text) {
     return static_cast<int>(std::count(text.begin(), text.end(), '\n')) + 1;
 }

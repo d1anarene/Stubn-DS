@@ -1,5 +1,6 @@
 # stubn::ui — design tokens, input model and UI components. Platform independent.
 add_library(stubn_ui STATIC
+    src/coach.cpp
     src/focus_list.cpp
     src/input.cpp
     src/widgets.cpp
