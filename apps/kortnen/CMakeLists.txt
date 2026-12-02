@@ -4,6 +4,7 @@
 # and tests.
 add_library(kortnen_core STATIC
     src/app.cpp
+    src/wattn/cpu.cpp
     src/wattn/rules.cpp
     src/art.cpp
     src/strings.cpp
