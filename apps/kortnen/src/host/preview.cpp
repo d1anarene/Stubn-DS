@@ -105,7 +105,8 @@ int main(int argc, char** argv) {
     // Play through a match, saving the first occurrence of each game mode.
     using Mode = kortnen::WattnScreen::Mode;
     std::vector<std::pair<Mode, std::string>> wanted = {
-        {Mode::ChooseSchlag, "wattn-schlag"}, {Mode::Waiting, "wattn-waiting"},
+        {Mode::Coaching, "wattn-coach"},      {Mode::ChooseSchlag, "wattn-schlag"},
+        {Mode::Waiting, "wattn-waiting"},
         {Mode::ChooseTrump, "wattn-trump"},   {Mode::Play, "wattn-play"},
         {Mode::ShowTrick, "wattn-trick"},     {Mode::AnswerRaise, "wattn-raise"},
         {Mode::HandResult, "wattn-hand-result"}, {Mode::MatchResult, "wattn-match-result"},
@@ -131,7 +132,7 @@ int main(int argc, char** argv) {
             ok &= c.save(dir + "/wattn-anim-play.png", scale);
             flightShot = true;
         }
-        if (!collectShot && m == Mode::ShowTrick && saved[4]) {
+        if (!collectShot && m == Mode::ShowTrick && saved[5]) {
             for (int i = 0; i < 12; ++i) c.frame(0);  // let the last card land
             c.frame(stubn::ui::kButtonA);             // skip the pause: trick slides away
             for (int i = 0; i < 5; ++i) c.frame(0);

@@ -19,6 +19,8 @@ struct Settings {
     bool guater = true;
     wattn::LimitRule limitRule = wattn::LimitRule::Vier;
     bool weliAlwaysTrump = false;
+    /// Beginner assistance in normal games (tips, recommendations).
+    bool assist = true;
     /// Statistics: finished matches (any mode) and how many we won.
     int matchesPlayed = 0;
     int matchesWon = 0;

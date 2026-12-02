@@ -2,11 +2,14 @@
 
 #include <array>
 #include <optional>
+#include <string>
 
 #include "match_port.hpp"
 #include "screen.hpp"
 #include "stubn/gfx/canvas.hpp"
+#include "stubn/ui/coach.hpp"
 #include "stubn/ui/focus_list.hpp"
+#include "table_guide.hpp"
 #include "wattn/cpu.hpp"
 #include "wattn/rules.hpp"
 
@@ -17,17 +20,19 @@ namespace kortnen {
 ///
 /// The screen keeps its own copy of the game and replays the match log at a
 /// human pace (CPU "thinking" delays, finished tricks stay visible), so the
-/// same code serves singleplayer, network host and network client.
+/// same code serves singleplayer, network host and network client. A
+/// TableGuide (beginner assistant or tutorial) can explain what happens.
 class WattnScreen {
 public:
-    static constexpr int kCpuDelay = 30;    ///< Frames before a CPU acts.
-    static constexpr int kTrickDelay = 75;  ///< Frames a finished trick stays visible.
-    static constexpr int kBubbleTime = 110; ///< Frames a speech bubble stays visible.
+    static constexpr int kCpuDelay = 30;     ///< Frames before a CPU acts.
+    static constexpr int kTrickDelay = 90;   ///< Frames a finished trick stays visible.
+    static constexpr int kBubbleTime = 110;  ///< Frames a speech bubble stays visible.
     static constexpr int kPlayFrames = 9;    ///< Card flying onto the table.
     static constexpr int kCollectFrames = 12;///< Trick sliding to its winner.
+    static constexpr int kStatusH = 28;      ///< Two-line status bar on the touchscreen.
 
     enum class Mode {
-        Waiting,       ///< A CPU is about to act.
+        Waiting,  ///< Someone else is about to act.
         ChooseSchlag,
         ChooseTrump,
         Play,
@@ -36,13 +41,17 @@ public:
         HandResult,
         MatchResult,
         Paused,
+        Coaching,  ///< An explanation waits to be read.
     };
+
+    enum PauseItem { kResume, kToggleHelp, kConcede, kToMenu, kPauseItems };
 
     WattnScreen();
 
     /// Starts showing the match behind `port` (which must outlive the screen
-    /// or the next start()).
-    void start(MatchPort* port);
+    /// or the next start()). `guide` (may be null) explains the game; the
+    /// tutorial passes its own, normal games get the assistant if enabled.
+    void start(MatchPort* port, TableGuide* guide = nullptr);
     /// Convenience: a singleplayer match against CPUs.
     void startLocal(std::uint64_t seed, const wattn::Rules& rules = {});
 
@@ -52,8 +61,9 @@ public:
         bool connectionLost = false;
         bool matchEnded = false;  ///< The final result was just shown.
         bool matchWon = false;
+        bool settingsChanged = false;  ///< Assistance toggled in the pause menu.
     };
-    Outcome update(const stubn::ui::InputFrame& input);
+    Outcome update(const stubn::ui::InputFrame& input, Context& ctx);
     void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;
     void drawBottom(stubn::gfx::Canvas& canvas, const Context& ctx) const;
 
@@ -61,37 +71,70 @@ public:
     /// The game as currently shown (may lag behind the match log).
     const wattn::Game& game() const { return *view_; }
     int localSeat() const { return port_->localSeat(); }
+    const stubn::ui::Coach& coach() const { return coach_; }
+    bool helpOpen() const { return helpOpen_; }
+    /// Index of the hand card selected by a first tap (-1 if none).
+    int selectedCard() const { return selected_; }
 
-    // Layout, exposed for tests and scripted previews.
+    // Layout, exposed for tests, tutorials and scripted previews.
     static std::array<stubn::gfx::Rect, 9> schlagRects();
     static std::array<stubn::gfx::Rect, 4> trumpRects();
     static std::array<stubn::gfx::Rect, 2> answerRects();
-    static std::array<stubn::gfx::Rect, 2> pauseRects();
+    static std::array<stubn::gfx::Rect, kPauseItems> pauseRects();
     static stubn::gfx::Rect continueRect();
     static stubn::gfx::Rect raiseRect();
+    static stubn::gfx::Rect helpButtonRect();
+    static stubn::gfx::Rect coachRect();
     static std::array<stubn::gfx::Rect, wattn::kHandSize> handRects(int count);
+    /// Plaque of a seat on the top screen, given its position relative to
+    /// the local player (0 = bottom, 1 = left, 2 = top, 3 = right).
+    static stubn::gfx::Rect plaqueRect(int pos);
+    static stubn::gfx::Rect tableCardRect(int pos);
+    stubn::gfx::Rect plaqueOfSeat(int seat) const { return plaqueRect(screenPos(seat)); }
 
 private:
     struct Bubble {
-        enum class Kind { None, Schlag, Trump, Raise, Accept, Fold } kind = Kind::None;
+        enum class Kind { None, Schlag, Trump, Raise, Accept, Fold, Concede } kind = Kind::None;
         cards::Rank rank{};
         cards::Suit suit{};
         int timer = 0;
     };
 
-    void showEntry(const wattn::LogEntry& entry, Redraw& redraw);
+    void showEntry(const wattn::LogEntry& entry, Redraw& redraw, const Context& ctx);
     void submit(const wattn::Action& action, Redraw& redraw);
-    void onHumanTurnStart();
+    void onHumanTurnStart(const Context& ctx);
     bool humanCanRaise() const;
+    bool allowed(const wattn::Action& a) const;
     bool caughtUp() const;
-    std::string seatName(const Context& ctx, int seat) const;
+    std::string seatName(Language lang, int seat) const;
     int screenPos(int seat) const;
+    TableGuide* activeGuide(const Context& ctx);
+    TableGuide::Env env(const Context& ctx, const SeatNamer& namer);
+    void handlePlay(const stubn::ui::InputFrame& input, Outcome& out);
+    void handleRaiseButton(const stubn::ui::InputFrame& input, Outcome& out);
+
+    // Drawing helpers (wattn_screen_draw.cpp).
+    void drawHeader(stubn::gfx::Canvas& canvas, Language lang) const;
+    void drawPlaques(stubn::gfx::Canvas& canvas, Language lang) const;
+    void drawTrick(stubn::gfx::Canvas& canvas) const;
+    void drawBubbles(stubn::gfx::Canvas& canvas, Language lang) const;
+    void drawResult(stubn::gfx::Canvas& canvas, Language lang) const;
+    void drawHelpOverlay(stubn::gfx::Canvas& canvas, Language lang) const;
+    std::string statusText(Language lang, bool assist) const;
+    void drawHand(stubn::gfx::Canvas& canvas, const std::optional<wattn::Advice>& tip) const;
+    void drawDecisions(stubn::gfx::Canvas& canvas, Language lang, const std::optional<wattn::Advice>& tip,
+                       bool assist) const;
+    std::optional<wattn::Advice> visibleTip(const Context& ctx) const;
+    std::optional<stubn::gfx::Rect> requiredRect() const;
 
     LocalPort local_;
     MatchPort* port_ = nullptr;
+    TableGuide* tutorial_ = nullptr;
+    Assistant assistant_;
+    stubn::ui::Coach coach_;
     std::optional<wattn::Game> view_;
-    std::size_t shown_ = 0;       ///< Log entries applied to view_.
-    std::size_t submittedAt_ = 0; ///< Log size when we last submitted (+1), 0 = none.
+    std::size_t shown_ = 0;        ///< Log entries applied to view_.
+    std::size_t submittedAt_ = 0;  ///< Log size when we last submitted (+1), 0 = none.
     std::array<Bubble, wattn::kSeats> bubbles_{};
 
     /// Card movement on the top screen. While running, input and log replay wait.
@@ -104,10 +147,15 @@ private:
     int timer_ = 0;
     bool showTrick_ = false;
     bool paused_ = false;
+    bool helpOpen_ = false;
     bool humanTurn_ = false;
     bool raisePressed_ = false;
     bool raiseTouch_ = false;
     bool resultSound_ = false;  ///< Win/lose jingle already played for this result.
+    bool handAnnounced_ = false;///< Guide was told about the current hand.
+    bool assistOn_ = true;      ///< Cached from settings for drawing.
+    int selected_ = -1;
+    std::string trickLine_;     ///< Why the last trick went to its winner.
 
     stubn::ui::FocusList schlag_;
     stubn::ui::FocusList trump_;

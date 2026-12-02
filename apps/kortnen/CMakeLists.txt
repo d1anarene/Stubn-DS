@@ -10,11 +10,15 @@ add_library(kortnen_core STATIC
     src/wattn/net.cpp
     src/wattn/rules.cpp
     src/art.cpp
+    src/assistant.cpp
     src/multiplayer_screen.cpp
     src/settings.cpp
     src/sound.cpp
+    src/help_strings.cpp
     src/strings.cpp
+    src/wattn_help.cpp
     src/wattn_screen.cpp
+    src/wattn_screen_draw.cpp
 )
 target_include_directories(kortnen_core PUBLIC src)
 target_link_libraries(kortnen_core PUBLIC stubn::ui stubn::gfx stubn::options)

@@ -41,6 +41,7 @@ SettingsBlob encodeSettings(const Settings& s) {
     b[8] = static_cast<std::uint8_t>(s.matchesPlayed >> 8);
     b[9] = static_cast<std::uint8_t>(s.matchesWon);
     b[10] = static_cast<std::uint8_t>(s.matchesWon >> 8);
+    b[11] = s.assist ? 0 : 1;  // stored inverted so older files keep help on
     b.back() = checksum(b, b.size());
     return b;
 }
@@ -72,6 +73,7 @@ std::optional<Settings> decodeSettings(const SettingsBlob& b) {
         s.matchesPlayed = b[7] | (b[8] << 8);
         s.matchesWon = b[9] | (b[10] << 8);
         if (s.matchesWon > s.matchesPlayed) return std::nullopt;
+        s.assist = (b[11] & 1) == 0;
     }
     return s;
 }

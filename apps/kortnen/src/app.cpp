@@ -288,7 +288,8 @@ Redraw App::update(const InputFrame& input) {
             return o.redraw;
         }
         case ScreenId::Wattn: {
-            WattnScreen::Outcome o = wattn_.update(input);
+            WattnScreen::Outcome o = wattn_.update(input, ctx_);
+            if (o.settingsChanged) saveSettings();
             if (o.matchEnded) {
                 ++ctx_.settings.matchesPlayed;
                 if (o.matchWon) ++ctx_.settings.matchesWon;

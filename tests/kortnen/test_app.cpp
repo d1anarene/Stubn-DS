@@ -95,12 +95,14 @@ TEST(touch_play_opens_wattn_and_pause_menu_returns) {
     CHECK(h.app.screen() == ScreenId::Wattn);
     h.press(kButtonB);
     CHECK(h.app.screen() == ScreenId::Wattn);
+    while (h.app.wattn().mode() == WattnScreen::Mode::Coaching) h.press(kButtonA);  // read the tips
     h.press(kButtonStart);
     CHECK(h.app.wattn().mode() == WattnScreen::Mode::Paused);
     h.press(kButtonStart);  // resume
     CHECK(h.app.wattn().mode() != WattnScreen::Mode::Paused);
+    while (h.app.wattn().mode() == WattnScreen::Mode::Coaching) h.press(kButtonA);
     h.press(kButtonStart);
-    h.tap(WattnScreen::pauseRects()[1].center());
+    h.tap(WattnScreen::pauseRects()[WattnScreen::kToMenu].center());
     CHECK(h.app.screen() == ScreenId::Title);
 }
 
@@ -133,9 +135,12 @@ TEST(full_match_through_the_ui_with_touch_only) {
             case WattnScreen::Mode::AnswerRaise: p = WattnScreen::answerRects()[0].center(); break;
             case WattnScreen::Mode::HandResult:
             case WattnScreen::Mode::MatchResult: p = WattnScreen::continueRect().center(); break;
+            case WattnScreen::Mode::Coaching: p = WattnScreen::coachRect().center(); break;
             case WattnScreen::Mode::Play: {
+                // First tap selects (inspect), the second plays.
                 int n = w.game().hand(w.localSeat()).size();
                 p = WattnScreen::handRects(n)[pick++ % static_cast<std::uint32_t>(n)].center();
+                h.tap(p);
                 break;
             }
             default: break;
