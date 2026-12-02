@@ -53,7 +53,7 @@ Milestones are internal checkpoints; work continues across them.
 ## M5 — Local wireless multiplayer ✅ (pending hardware verification)
 
 - ✅ Match = deterministic action log; table UI replays it (same UI for local/host/client)
-- ✅ Host-authoritative protocol (96-byte CMD / 16-byte REPLY), stale-intent protection
+- ✅ Host-authoritative protocol (96-byte CMD / 32-byte REPLY), stale-intent protection
 - ✅ Native tests: full matches over 0/30/50 % packet loss, disconnect → CPU takeover
 - ✅ `NdsRadio` over DSWifi local multiplayer (no router), `dswifi9_noip`, ARM7 dswifi+maxmod core
 - ✅ Multiplayer menu, table-mode choice with seat preview, host lobby, scan/join, guest lobby
@@ -67,10 +67,19 @@ Milestones are internal checkpoints; work continues across them.
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)
 - Extract shared packages (cards, l10n, storage, net, audio) as needed
-- Optional: Blind Watten variant, house-rule settings screen
+- Optional: Blind Watten variant
+
+## Next up
+
+1. Hardware pass on 2× DSi + DSpico (HARDWARE_TESTS.md HW-1 … HW-11), fix findings
+2. Validate rules with local players / wattn.org (open questions in docs/games/wattn-rules.md)
+3. CPU difficulty levels
+4. Second game → extract `packages/cards`, `packages/l10n`, `packages/net`
 
 ## Known limitations / blockers
 
 - No emulator in the development container: on-device/emulator behaviour is
   verified via desktop previews; melonDS and hardware checks are listed in
   HARDWARE_TESTS.md.
+- wattn.org was not reachable from the development environment; rules are
+  based on other public sources (see docs/games/wattn-rules.md).
