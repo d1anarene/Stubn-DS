@@ -77,6 +77,16 @@ constexpr std::array<Row, kTexts> kStrings{{
      "Gioca senza router né internet\ncon fino a quattro console.\nServe Kortnen DS su ognuna.",
      "Play without a router or internet\nwith up to four consoles.\nEach one needs Kortnen DS.",
      "Spielt ohne Router oder Internet\nmit bis zu vier Konsoln.\nOlle brauchn Kortnen DS."},
+    {"Kartenreihenfolge", "Ordine delle carte", "Card ranking", "Kortnreihenfolge"},
+    {"Guater", "Guater", "Guater", "Guater"},
+    {"Rechter", "Rechter", "Rechter", "Rechter"},
+    {"Blinde", "Blinde", "Blinde", "Blinde"},
+    {"Dann Trumpf:", "Poi briscola:", "Then trumps:", "Nocher Trumpf:"},
+    {"Zuletzt: die ausgespielte Farbe", "Infine: il seme di uscita", "Last: the suit led", "Zlescht: di ausgspielte Forb"},
+    {"Guater > Rechter > Blinde\n> Trumpf > ausgespielte Farbe",
+     "Guater > Rechter > Blinde\n> briscola > seme di uscita",
+     "Guater > Rechter > Blinde\n> trumps > suit led",
+     "Guater > Rechter > Blinde\n> Trumpf > ausgspielte Forb"},
 }};
 
 constexpr std::array<Row, cards::kRankCount> kRanks{{

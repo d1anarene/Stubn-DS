@@ -369,6 +369,79 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
 }
 
 // ---------------------------------------------------------------------------
+// Drawing: card ranking (shown while paused)
+
+namespace {
+
+void drawRanking(Canvas& canvas, const Context& ctx, const Game& g) {
+    const Language lang = ctx.language;
+    Rect panel{6, kHeaderH + 4, canvas.width() - 12, canvas.height() - kHeaderH - 8};
+    canvas.fillRoundRect(panel, tok::radius::md, col::ink);
+    canvas.fillRoundRect(panel.inset(1), tok::radius::md - 1, col::paper);
+    stubn::gfx::drawTextIn(canvas, font(), std::string(tr(lang, Text::Paused)) + " \u00B7 " +
+                                               std::string(tr(lang, Text::RankingTitle)),
+                           {panel.x, panel.y + 3, panel.w, 14}, col::red);
+
+    auto contract = g.contract();
+    if (!contract) {
+        stubn::gfx::drawTextIn(canvas, font(), tr(lang, Text::RankingGeneral), panel.inset(8, 24), col::ink);
+        return;
+    }
+    const Contract c = *contract;
+    const Rules& rules = g.rules();
+
+    // Row 1: the highest cards, as cards.
+    struct Slot {
+        Card card;
+        Text label;
+    };
+    std::array<Slot, 5> slots{};
+    int n = 0;
+    if (rules.guater) {
+        if (auto gu = guaterOf(c)) slots[static_cast<std::size_t>(n++)] = {*gu, Text::Guater};
+    }
+    slots[static_cast<std::size_t>(n++)] = {rechterOf(c), Text::Rechter};
+    if (c.schlag != Rank::Six) {
+        for (int s = 0; s < cards::kSuitCount; ++s) {
+            if (static_cast<Suit>(s) == c.trump) continue;
+            slots[static_cast<std::size_t>(n++)] = {Card{static_cast<Suit>(s), c.schlag}, Text::Blinde};
+        }
+    }
+    const int w = art::kTableCardW, gap = 6;
+    int x = panel.x + (panel.w - (n * w + (n - 1) * gap)) / 2;
+    const int y = panel.y + 20;
+    for (int i = 0; i < n; ++i) {
+        const Slot& sl = slots[static_cast<std::size_t>(i)];
+        art::drawCard(canvas, sl.card, {x, y, w, art::kTableCardH});
+        const bool firstBlind = sl.label == Text::Blinde && (i == 0 || slots[static_cast<std::size_t>(i - 1)].label != Text::Blinde);
+        if (sl.label != Text::Blinde || firstBlind) {
+            const int span = sl.label == Text::Blinde ? (n - i) * (w + gap) - gap : w;
+            stubn::gfx::drawTextIn(canvas, font(), tr(lang, sl.label), {x, y + art::kTableCardH + 2, span, 12}, col::inkSoft);
+        }
+        x += w + gap;
+    }
+
+    // Row 2: remaining trumps, high to low.
+    std::string trumps = std::string(tr(lang, Text::ThenTrumps)) + " ";
+    const auto guater = rules.guater ? guaterOf(c) : std::nullopt;
+    bool first = true;
+    for (int r = cards::kRankCount - 1; r >= 0; --r) {
+        Card card{c.trump, static_cast<Rank>(r)};
+        if (card.rank == Rank::Six && !(c.trump == Suit::Schelln)) continue;  // only the Weli is a 6
+        if (card.rank == c.schlag || (guater && card == *guater)) continue;
+        if (!first) trumps += " ";
+        trumps += art::rankLabel(card.rank);
+        first = false;
+    }
+    const int ty = y + art::kTableCardH + 20;
+    int tx = stubn::gfx::drawText(canvas, font(), trumps, panel.x + 10, ty, col::ink);
+    art::drawSuit(canvas, c.trump, tx + 4, ty + 1);
+    stubn::gfx::drawText(canvas, font(), tr(lang, Text::ThenLedSuit), panel.x + 10, ty + 18, col::ink);
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
 // Drawing: top screen (the table)
 
 void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
@@ -480,11 +553,7 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
                                stubn::gfx::Align::Center, 2);
     }
 
-    if (paused_) {
-        canvas.tint({0, kHeaderH + 1, canvas.width(), canvas.height() - kHeaderH - 1}, col::ink, 140);
-        stubn::gfx::drawTextIn(canvas, font(), tr(lang, Text::Paused), {0, 80, canvas.width(), 30}, col::paper,
-                               stubn::gfx::Align::Center, 2);
-    }
+    if (paused_) drawRanking(canvas, ctx, g);
 }
 
 // ---------------------------------------------------------------------------

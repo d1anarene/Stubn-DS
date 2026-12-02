@@ -67,6 +67,13 @@ enum class Text {
     Cpu,
     SeatFree,
     MultiplayerIntro,
+    RankingTitle,
+    Guater,
+    Rechter,
+    Blinde,
+    ThenTrumps,
+    ThenLedSuit,
+    RankingGeneral,
     Count
 };
 
