@@ -169,6 +169,9 @@ struct PlayerView {
     const Rules* rules;
 };
 
+/// Cards for each seat, for scripted deals (tutorials, tests).
+using Deal = std::array<std::array<Card, kHandSize>, kSeats>;
+
 /// One match of Watten between two teams.
 class Game {
 public:
@@ -176,6 +179,8 @@ public:
 
     /// Shuffles and deals a new hand. Valid at the start and in HandOver.
     void startHand();
+    /// Makes the next startHand() deal exactly these cards (scripted games).
+    void setNextDeal(const Deal& deal) { nextDeal_ = deal; }
 
     /// Applies `action` for `seat`. Returns false (and changes nothing) if the
     /// action is not legal right now.
@@ -249,6 +254,7 @@ private:
     int vierDecider_ = -1;///< Seat deciding "the four" this hand, or -1.
     std::array<std::array<Card, 2>, kSeats> peeks_{};
     std::array<int, kSeats> peekCount_{};
+    std::optional<Deal> nextDeal_;
     int handWinner_ = -1;
     bool handEndedByFold_ = false;
     int handsPlayed_ = 0;

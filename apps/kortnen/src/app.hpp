@@ -11,6 +11,7 @@
 #include "multiplayer_screen.hpp"
 #include "radio.hpp"
 #include "settings.hpp"
+#include "tutorial.hpp"
 #include "wattn_screen.hpp"
 
 namespace kortnen {
@@ -18,13 +19,14 @@ namespace kortnen {
 /// Title screen: logo on top, main menu on the touchscreen.
 class TitleScreen {
 public:
-    enum Item { kPlay, kMultiplayer, kLanguage, kSettings, kItemCount };
+    enum Item { kPlay, kLearn, kMultiplayer, kLanguage, kSettings, kItemCount };
 
     TitleScreen();
 
     struct Outcome {
         Redraw redraw;
         std::optional<ScreenId> navigate;
+        Launch launch = Launch::None;
     };
     Outcome update(const stubn::ui::InputFrame& input, Context& ctx);
     void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;
@@ -87,6 +89,7 @@ private:
     NullRadio noRadio_;
     Radio& radio_;
     WattnScreen wattn_;
+    Tutorial tutorial_;
     MultiplayerScreen multiplayer_;
     bool networkGame_ = false;
     SettingsScreen settings_;

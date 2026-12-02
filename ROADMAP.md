@@ -63,6 +63,25 @@ Milestones are internal checkpoints; work continues across them.
 - ⏳ Verify on 2× DSi (HW-8, HW-9) and in melonDS multi-instance
 - ✅ Player names from the DS firmware, exchanged in the lobby and shown at the table
 
+## M7 — Learn to play Wattn ✅ (pending melonDS/hardware check)
+
+- ✅ Rules verified against watten.org (wattn.org), watten-suedtirol.com, pagat, Wikipedia;
+  per-rule source table and regional variants in docs/games/wattn-rules.md
+- ✅ Fixes: bidding any time by either team, "es gehen die Vier" when gestrichen, Aufgeben,
+  cutter sees the bottom card; unsourced "first trick only" obligation replaced
+- ✅ Variant options with tests: who answers trumps, Weli as lowest trump, Weli/Schell-Ass
+  Guater, Guater lead, fold points, dealer peek; settings page offers the common ones
+- ✅ Tests for special cards, full ranking, bidding, Vier, dealer rotation, announcement order
+- ✅ Shared components: `stubn::gfx::wrapText`, `stubn::ui::Coach`, coach panel, highlight
+- ✅ Table clarity: team colours, announcer chips, trick pips, labelled contract, role ribbons,
+  trick explanations, tap-to-inspect, raise out of turn
+- ✅ Beginner assistance (pause menu toggle): tips with reasons via the shared Advisor,
+  once-only concept explanations, help overlay (SELECT / ?)
+- ✅ "Watten lernen": scripted two-hand lesson teaching teams, dealing, announcing, choosing
+  Schlag/Trumpf, ranking, special cards, tricks, Trumpf zugeben, bidding and scoring;
+  completable by buttons and by touch (tested in all four languages)
+- ⏳ Play the lesson in melonDS and on DSi (HW-12)
+
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)
@@ -71,8 +90,8 @@ Milestones are internal checkpoints; work continues across them.
 
 ## Next up
 
-1. Hardware pass on 2× DSi + DSpico (HARDWARE_TESTS.md HW-1 … HW-11), fix findings
-2. Validate rules with local players / wattn.org (open questions in docs/games/wattn-rules.md)
+1. Hardware/melonDS pass (HARDWARE_TESTS.md HW-1 … HW-12), fix findings
+2. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten
 3. CPU difficulty levels
 4. Second game → extract `packages/cards`, `packages/l10n`, `packages/net`
 
@@ -81,5 +100,5 @@ Milestones are internal checkpoints; work continues across them.
 - No emulator in the development container: on-device/emulator behaviour is
   verified via desktop previews; melonDS and hardware checks are listed in
   HARDWARE_TESTS.md.
-- wattn.org was not reachable from the development environment; rules are
-  based on other public sources (see docs/games/wattn-rules.md).
+- melonDS is not available in the development container; the tutorial was
+  verified by end-to-end tests and rendered previews.

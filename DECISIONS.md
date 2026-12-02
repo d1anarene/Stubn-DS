@@ -92,3 +92,19 @@ replaced.
 CPU players act on it (with a little randomness), the assistance mode shows
 it with a sentence. Advice and computer play can't drift apart, and since the
 input is a PlayerView, advice can never use hidden information.
+
+## D13 — Scripted lesson on the real table (2026-12-02)
+
+"Watten lernen" is not a separate slideshow: it is the normal Wattn table
+driven by a `Tutorial` that is both a MatchPort (scripted deals and moves) and
+a TableGuide (explanations at the moment a concept matters, required moves).
+Players learn on exactly the screen they will play on. Deals were designed by
+hand and are verified by tests (legal, 5:0, advisor agrees with the lesson's
+Schlag/Trumpf choice, completable by buttons and by touch, all texts fit in
+four languages).
+
+## D14 — Shared coach infrastructure in packages/ui (2026-12-02)
+
+`stubn::ui::Coach` (message queue with once-only keys), coach panel and
+highlight are game-independent and live in packages/ui, so future Kortnen
+games get tutorials and contextual help without new UI code.

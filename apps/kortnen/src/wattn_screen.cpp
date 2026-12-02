@@ -101,6 +101,7 @@ void WattnScreen::start(MatchPort* port, TableGuide* guide) {
     tutorial_ = guide;
     const MatchSetup& setup = port_->match().setup();
     view_.emplace(setup.rules, setup.seed, setup.firstDealer);
+    if (!setup.deals.empty()) view_->setNextDeal(setup.deals[0]);
     view_->startHand();
     shown_ = 0;
     submittedAt_ = 0;
@@ -156,6 +157,8 @@ WattnScreen::Mode WattnScreen::mode() const {
         default: break;
     }
     if (g.currentSeat() != port_->localSeat() || submittedAt_ != 0) return Mode::Waiting;
+    // The turn starts on the next update (sound, focus, explanations).
+    if (!humanTurn_) return Mode::Waiting;
     switch (g.phase()) {
         case Phase::AnnounceSchlag: return Mode::ChooseSchlag;
         case Phase::AnnounceTrump: return Mode::ChooseTrump;
@@ -215,7 +218,7 @@ void WattnScreen::onHumanTurnStart(const Context& ctx) {
 void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ctx) {
     Game& g = *view_;
     const int trickBefore = g.trickNumber();
-    if (!applyEntry(g, e)) return;  // cannot happen with a consistent log
+    if (!applyEntry(g, e, port_->match().setup().deals)) return;  // cannot happen with a consistent log
     ++shown_;
     if (e.seat == LogEntry::kNextHand) {
         bubbles_ = {};

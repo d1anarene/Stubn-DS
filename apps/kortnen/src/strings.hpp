@@ -12,6 +12,7 @@ enum class Language { German, Italian, English, SouthTyrolean, Count };
 enum class Text {
     Tagline,
     PlayWattn,
+    LearnWattn,
     LanguageLabel,
     LanguageName,
     About,

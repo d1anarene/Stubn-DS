@@ -147,9 +147,36 @@ int main(int argc, char** argv) {
             c.press(stubn::ui::kButtonStart);
             ok &= c.save(dir + "/wattn-paused.png", scale);
             c.press(stubn::ui::kButtonStart);
+            c.press(stubn::ui::kButtonSelect);
+            ok &= c.save(dir + "/wattn-help.png", scale);
+            c.press(stubn::ui::kButtonSelect);
         }
         c.frame(frames % 6 == 0 ? stubn::ui::kButtonA : 0u);
         ++frames;
+    }
+
+    // "Watten lernen": save each lesson step and a moment where a move is required.
+    {
+        Console t;
+        t.tap(kortnen::TitleScreen::itemRects()[kortnen::TitleScreen::kLearn].center());
+        std::string lastBody;
+        int shot = 0;
+        bool requiredShot = false;
+        for (int f = 0; f < 20000 && t.app.screen() == kortnen::ScreenId::Wattn; ++f) {
+            const auto* msg = t.app.wattn().coach().current();
+            if (msg && msg->body != lastBody) {
+                lastBody = msg->body;
+                char name[64];
+                std::snprintf(name, sizeof(name), "/tutorial-%02d.png", ++shot);
+                ok &= t.save(dir + name, scale);
+            }
+            if (!requiredShot && !msg && t.app.wattn().mode() == kortnen::WattnScreen::Mode::Play) {
+                for (int i = 0; i < 20; ++i) t.frame(0);
+                ok &= t.save(dir + "/tutorial-required.png", scale);
+                requiredShot = true;
+            }
+            t.frame(f % 6 == 0 ? stubn::ui::kButtonA : 0u);
+        }
     }
 
     // Multiplayer lobby: two consoles over a simulated radio.

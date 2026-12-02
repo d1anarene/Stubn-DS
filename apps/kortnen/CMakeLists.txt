@@ -16,6 +16,7 @@ add_library(kortnen_core STATIC
     src/sound.cpp
     src/help_strings.cpp
     src/strings.cpp
+    src/tutorial.cpp
     src/wattn_help.cpp
     src/wattn_screen.cpp
     src/wattn_screen_draw.cpp

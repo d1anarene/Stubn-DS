@@ -189,7 +189,7 @@ void WattnScreen::drawPlaques(Canvas& canvas, Language lang) const {
                                  (isDealer && g.phase() == Phase::AnnounceTrump));
         const bool hasCall = isVorhand ? g.schlag().has_value() : g.trump().has_value();
         if (!hasCall && !announcing) continue;
-        Rect chip{p.x - 5, p.y - 8, 14, 14};
+        Rect chip{std::max(1, p.x - 5), p.y - 8, 14, 14};
         canvas.fillRoundRect(chip, 3, col::ink);
         canvas.fillRoundRect(chip.inset(1), 2, col::white);
         if (!hasCall) {
@@ -322,6 +322,10 @@ std::string WattnScreen::statusText(Language lang, bool assist) const {
     const Game& g = *view_;
     const int me = port_->localSeat();
     const SeatNamer namer = [&](int s) { return seatName(lang, s); };
+    if (tutorial_ && mode() != Mode::ShowTrick) {
+        std::string text = tutorial_->instruction(g, me, lang);
+        if (!text.empty()) return text;
+    }
     switch (mode()) {
         case Mode::ShowTrick: return trickLine_;
         case Mode::ChooseSchlag:
@@ -345,7 +349,9 @@ std::string WattnScreen::statusText(Language lang, bool assist) const {
             const bool inspecting = selected_ >= 0 || !assist || !onTip;
             if (inspecting && idx >= 0 && idx < static_cast<int>(cards.size()) && g.contract()) {
                 const Card c = cards[static_cast<std::size_t>(idx)];
-                std::string line = cardName(lang, c) + ": ";
+                // A tapped card is visibly lifted: skip its name to leave
+                // room for "tap again".
+                std::string line = selected_ >= 0 ? std::string() : cardName(lang, c) + ": ";
                 if (!g.legalPlays(me).contains(c)) {
                     line += help(lang, Help::NotAllowed);
                 } else {

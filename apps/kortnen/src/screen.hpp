@@ -20,6 +20,9 @@ struct Redraw {
 
 enum class ScreenId { Title, Wattn, Multiplayer, Settings };
 
+/// Title menu choices that start something.
+enum class Launch { None, Tutorial };
+
 /// State shared by all screens.
 struct Context {
     Settings settings;

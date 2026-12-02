@@ -20,8 +20,11 @@ struct LogEntry {
     Action action;
 };
 
-/// Applies a log entry to a game. Returns false if it is not legal.
-bool applyEntry(Game& game, const LogEntry& entry);
+struct MatchSetup;
+
+/// Applies a log entry to a game (dealing scripted `deals` for new hands).
+/// Returns false if it is not legal.
+bool applyEntry(Game& game, const LogEntry& entry, const std::vector<Deal>& deals = {});
 
 /// Everything needed to reproduce a match from scratch on any console.
 struct MatchSetup {
@@ -29,6 +32,8 @@ struct MatchSetup {
     std::uint64_t seed = 1;
     int firstDealer = 3;
     std::array<SeatKind, kSeats> seats{SeatKind::Human, SeatKind::Cpu, SeatKind::Cpu, SeatKind::Cpu};
+    /// Scripted deals for the first hands (tutorial); later hands are shuffled.
+    std::vector<Deal> deals;
 };
 
 /// A match as a growing log of actions on top of a deterministic Game.

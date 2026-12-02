@@ -54,13 +54,12 @@ TitleScreen::TitleScreen() : menu_(kItemCount) {}
 
 std::array<Rect, TitleScreen::kItemCount> TitleScreen::itemRects() {
     constexpr int x = (stubn::gfx::kScreenWidth - kButtonWidth) / 2;
-    constexpr int h = tok::size::button;
-    constexpr int step = h + tok::space::md;
-    constexpr int top = 26;
-    return {{{x, top, kButtonWidth, h},
-             {x, top + step, kButtonWidth, h},
-             {x, top + 2 * step, kButtonWidth, h},
-             {x, top + 3 * step, kButtonWidth, h}}};
+    constexpr int h = 26;
+    constexpr int step = h + 6;
+    constexpr int top = 10;
+    std::array<Rect, kItemCount> r{};
+    for (int i = 0; i < kItemCount; ++i) r[static_cast<std::size_t>(i)] = {x, top + i * step, kButtonWidth, h};
+    return r;
 }
 
 TitleScreen::Outcome TitleScreen::update(const InputFrame& input, Context& ctx) {
@@ -72,6 +71,10 @@ TitleScreen::Outcome TitleScreen::update(const InputFrame& input, Context& ctx) 
     switch (r.activated) {
         case kPlay:
             out.navigate = ScreenId::Wattn;
+            break;
+        case kLearn:
+            out.navigate = ScreenId::Wattn;
+            out.launch = Launch::Tutorial;
             break;
         case kMultiplayer:
             out.navigate = ScreenId::Multiplayer;
@@ -123,12 +126,12 @@ void TitleScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
     auto rects = itemRects();
     std::string language =
         std::string(tr(ctx.settings.language, Text::LanguageLabel)) + ": " + std::string(tr(ctx.settings.language, Text::LanguageName));
-    const std::string_view labels[kItemCount] = {tr(ctx.settings.language, Text::PlayWattn),
-                                                 tr(ctx.settings.language, Text::Multiplayer), language,
-                                                 tr(ctx.settings.language, Text::SettingsTitle)};
+    const std::string_view labels[kItemCount] = {
+        tr(ctx.settings.language, Text::PlayWattn), tr(ctx.settings.language, Text::LearnWattn),
+        tr(ctx.settings.language, Text::Multiplayer), language, tr(ctx.settings.language, Text::SettingsTitle)};
     for (int i = 0; i < kItemCount; ++i) {
         stubn::ui::drawButton(canvas, rects[static_cast<std::size_t>(i)], labels[i],
-                              i == kPlay ? stubn::ui::ButtonVariant::Primary
+                              i == kPlay || i == kLearn ? stubn::ui::ButtonVariant::Primary
                                          : stubn::ui::ButtonVariant::Secondary,
                               {menu_.focused() == i, menu_.pressed() == i});
     }
@@ -279,7 +282,12 @@ Redraw App::update(const InputFrame& input) {
                 // game, which makes a good shuffle seed without a clock.
                 if (screen_ == ScreenId::Wattn) {
                     networkGame_ = false;
-                    wattn_.startLocal(0x5747A77Eull ^ (frames_ * 0x9E3779B97F4A7C15ull), ctx_.settings.rules());
+                    if (o.launch == Launch::Tutorial) {
+                        tutorial_.start();
+                        wattn_.start(&tutorial_, &tutorial_);
+                    } else {
+                        wattn_.startLocal(0x5747A77Eull ^ (frames_ * 0x9E3779B97F4A7C15ull), ctx_.settings.rules());
+                    }
                 }
                 if (screen_ == ScreenId::Multiplayer) multiplayer_.enter();
                 if (screen_ == ScreenId::Settings) settings_.enter();

@@ -43,11 +43,9 @@ TEST(starts_on_title_in_german) {
 
 TEST(language_button_cycles_all_languages) {
     Harness h;
-    h.press(kButtonDown);
-    h.press(kButtonDown);
-    h.press(kButtonA);
+    h.tap(TitleScreen::itemRects()[TitleScreen::kLanguage].center());
     CHECK(h.app.context().settings.language == Language::Italian);
-    h.press(kButtonA);
+    h.press(kButtonA);  // the language button keeps the focus
     CHECK(h.app.context().settings.language == Language::English);
     h.press(kButtonA);
     CHECK(h.app.context().settings.language == Language::SouthTyrolean);

@@ -77,6 +77,20 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    Nothing harsh or clipped; nothing louder than the DS menu sounds.
 - Result: _not yet tested_
 
+### HW-12 — "Watten lernen" and beginner help (v0.1.0+)
+1. Title → Watten lernen. Read every message (A or tap), do each requested move
+   both ways at least once: tap a card once (it lifts, status says "tap
+   again"), tap again to play; or press A.
+2. Expect: highlights point at the right plaque/header/card, nothing is cut
+   off, the lesson ends with "Partie gewonnen" 5:0 and returns to the menu.
+3. Normal game with help on: tips appear once per concept, the star marks the
+   recommended choice, SELECT/? opens the explanation on the top screen,
+   START shows the card ranking; turning help off in the pause menu removes
+   tips and star.
+4. Ask a Watten player whether the explanations and the default rules match
+   their experience (docs/games/wattn-rules.md).
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

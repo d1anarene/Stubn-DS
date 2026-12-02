@@ -50,6 +50,12 @@ Checklist for each release candidate:
 - [ ] Language button cycles Deutsch → Italiano → English → Südtirolerisch.
 - [ ] No tearing or flicker when navigating quickly.
 
+Tutorial checklist (Title → *Watten lernen*):
+
+- [ ] Every lesson message fits its panel; A and a tap both continue.
+- [ ] Only the requested move works; other cards/buttons are dimmed.
+- [ ] The lesson finishes 5:0 and returns to the title screen.
+
 Local wireless multiplayer (later milestones) can be tested with several
 melonDS instances (*System → Multiplayer → Launch new instance*).
 

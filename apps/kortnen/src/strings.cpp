@@ -16,6 +16,7 @@ constexpr std::array<Row, kTexts> kStrings{{
     {"Traditionelle Kartenspiele\naus Südtirol", "Giochi di carte tradizionali\ndell'Alto Adige",
      "Traditional card games\nfrom South Tyrol", "Olte Kortnspiel\nfa Südtirol"},
     {"Wattn spielen", "Gioca a Watten", "Play Wattn", "Wattn"},
+    {"Watten lernen", "Impara Watten", "Learn Watten", "Wattn lernen"},
     {"Sprache", "Lingua", "Language", "Sproch"},
     {"Deutsch", "Italiano", "English", "Südtirolerisch"},
     {"Info", "Info", "About", "Info"},

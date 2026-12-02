@@ -72,6 +72,24 @@ Spacing scale `xs 2 · sm 4 · md 8 · lg 12 · xl 16 · xxl 24` px. Corner radi
   (wood): the four suits of the German-suited deck used for Watten, drawn as
   11×11 pixel art with ink outlines.
 
+## Teaching and help
+
+- **Team colours** — red = your team, green = the others: stripes on seat
+  plaques, dots in the header, lobby markers.
+- **Announcer chips** — on the plaque corner: "?" while announcing, then the
+  called rank (Schlag) or suit (Trumpf). The dealer keeps the little deck.
+- **Role ribbons** — hand cards show *Guater*, *Rechter* or *Blinde* on a red/
+  wood band; other trumps get a brass frame.
+- **Tip star** — a small brass star marks the recommended choice (help on).
+- **Coach panel** (`stubn::ui::drawCoachPanel`) — paper card with a brass
+  title tab on the touchscreen above the hand; the table stays visible and a
+  pulsing frame (`drawHighlight`) points at what is being explained.
+- **Status bar** — two lines at the top of the touchscreen: what's happening,
+  why a trick was won, or what the inspected card can do. The "?" button
+  (or SELECT) opens a fuller explanation on the top screen.
+
+![Lesson step](../images/tutorial-ranking.png) ![Required move](../images/tutorial-move.png)
+
 ## Motion (planned)
 
 Short, snappy, physical: cards slide with ease-out over 6–10 frames, buttons

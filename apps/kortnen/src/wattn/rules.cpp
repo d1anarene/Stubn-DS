@@ -117,12 +117,30 @@ void Game::startHand() {
     rng_.shuffle(std::span<Card>(deck));
 
     for (Hand& h : hands_) h.clear();
-    // Deal clockwise from Vorhand: first a packet of three, then two.
     std::size_t next = 0;
-    for (int packet : {3, 2}) {
-        for (int i = 0; i < kSeats; ++i) {
-            Hand& h = hands_[static_cast<std::size_t>((dealer_ + 1 + i) % kSeats)];
-            for (int k = 0; k < packet; ++k) h.add(deck[next++]);
+    if (nextDeal_) {
+        // Scripted deal: give the chosen cards, keep the rest as the stock.
+        CardSet dealt;
+        for (int s = 0; s < kSeats; ++s) {
+            for (Card c : (*nextDeal_)[static_cast<std::size_t>(s)]) {
+                hands_[static_cast<std::size_t>(s)].add(c);
+                dealt.insert(c);
+            }
+        }
+        std::size_t i = 0;
+        for (Card c : cards::wattenDeck())
+            if (dealt.contains(c)) deck[i++] = c;
+        for (Card c : cards::wattenDeck())
+            if (!dealt.contains(c)) deck[i++] = c;
+        next = static_cast<std::size_t>(kSeats * kHandSize);
+        nextDeal_.reset();
+    } else {
+        // Deal clockwise from Vorhand: first a packet of three, then two.
+        for (int packet : {3, 2}) {
+            for (int i = 0; i < kSeats; ++i) {
+                Hand& h = hands_[static_cast<std::size_t>((dealer_ + 1 + i) % kSeats)];
+                for (int k = 0; k < packet; ++k) h.add(deck[next++]);
+            }
         }
     }
 

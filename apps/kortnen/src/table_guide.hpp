@@ -38,6 +38,8 @@ public:
     virtual std::optional<wattn::Action> required(const wattn::Game&, int /*me*/) const { return std::nullopt; }
     /// Show the recommendation star and tip line.
     virtual bool showsAdvice() const { return true; }
+    /// Short instruction for the status bar (overrides the normal text).
+    virtual std::string instruction(const wattn::Game&, int /*me*/, Language) const { return {}; }
 };
 
 /// Beginner assistance for normal games: explains each concept the first
