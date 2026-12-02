@@ -1,6 +1,7 @@
 #include "art.hpp"
 
 #include <cstdint>
+#include <cstring>
 
 #include "stubn/gfx/font.hpp"
 #include "stubn/ui/theme.hpp"
@@ -110,7 +111,25 @@ void drawStubeWall(Canvas& canvas, int panelTop) {
 }
 
 void drawFelt(Canvas& canvas) {
-    canvas.fillPattern(canvas.bounds(), c::felt, stubn::gfx::mix(c::felt, c::feltDark, 110), 4);
+    // The felt is redrawn on every animation frame. Render it once and copy
+    // it afterwards: one bulk copy is much cheaper on the ARM9 than computing
+    // the pattern per pixel.
+    constexpr int kW = stubn::gfx::kScreenWidth;
+    constexpr int kH = stubn::gfx::kScreenHeight;
+    static Color cache[kW * kH];
+    static bool ready = false;
+    const bool fullScreen = canvas.width() == kW && canvas.height() == kH && canvas.stride() == kW &&
+                            canvas.clip() == canvas.bounds();
+    if (!fullScreen) {
+        canvas.fillPattern(canvas.bounds(), c::felt, stubn::gfx::mix(c::felt, c::feltDark, 110), 4);
+        return;
+    }
+    if (!ready) {
+        Canvas cached(cache, kW, kH);
+        cached.fillPattern(cached.bounds(), c::felt, stubn::gfx::mix(c::felt, c::feltDark, 110), 4);
+        ready = true;
+    }
+    std::memcpy(canvas.pixels(), cache, sizeof(cache));
 }
 
 void drawLogo(Canvas& canvas, int y) {

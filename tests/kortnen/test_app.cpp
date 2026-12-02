@@ -3,6 +3,8 @@
 #include <vector>
 
 #include "app.hpp"
+#include "art.hpp"
+#include "stubn/ui/theme.hpp"
 #include "sound.hpp"
 #include "wattn_screen.hpp"
 #include "stubn/gfx/font.hpp"
@@ -256,6 +258,18 @@ TEST(a_match_makes_the_expected_sounds) {
     CHECK(count(Sfx::Collect) >= 3);
     CHECK(count(Sfx::Turn) > 0);
     CHECK(count(Sfx::Win) + count(Sfx::Lose) >= 2);
+}
+
+TEST(cached_felt_matches_drawn_pattern) {
+    namespace col = stubn::ui::tokens::color;
+    std::vector<stubn::gfx::Color> a(256 * 192, 0), b(256 * 192, 1);
+    stubn::gfx::Canvas ca(a.data(), 256, 192), cb(b.data(), 256, 192);
+    cb.fillPattern(cb.bounds(), col::felt, stubn::gfx::mix(col::felt, col::feltDark, 110), 4);
+    art::drawFelt(ca);  // first call fills the cache
+    CHECK(a == b);
+    std::fill(a.begin(), a.end(), 0);
+    art::drawFelt(ca);  // second call copies it
+    CHECK(a == b);
 }
 
 TEST_MAIN()
