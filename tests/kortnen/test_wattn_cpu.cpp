@@ -119,11 +119,11 @@ TEST(sure_winner_detection) {
     Contract c = *g.contract();
     PlayerView v = g.view(1);
     for (Card card : v.hand) {
-        if (card == *guaterOf(c)) CHECK(isSureWinner(card, c, v));
+        if (card == *guaterOf(c, Rules{})) CHECK(isSureWinner(card, c, v));
     }
     CardSet unseen = unseenCards(v);
     // The Rechter is only beaten by the Guater.
-    CHECK_EQ(isSureWinner(rechterOf(c), c, v), !unseen.contains(*guaterOf(c)));
+    CHECK_EQ(isSureWinner(rechterOf(c), c, v), !unseen.contains(*guaterOf(c, Rules{})));
     // Unseen cards never include the own hand.
     for (Card card : v.hand) CHECK(!unseen.contains(card));
     CHECK_EQ(unseen.size(), 33 - 5);

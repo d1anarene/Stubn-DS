@@ -2,102 +2,112 @@
 
 Watten is a trick-taking game for four players in two teams of two; partners
 sit opposite each other. This document describes the rules Kortnen DS
-implements (`apps/kortnen/src/wattn/rules.*`). Watten has many regional
-variants; options where sources disagree are **house rules** (`wattn::Rules`).
+implements (`apps/kortnen/src/wattn/rules.*`) and where each rule comes from.
+Regional variants are **house rules** (`wattn::Rules`), never silently mixed:
+the defaults follow South Tyrolean open Watten, alternatives are switchable.
 
-> Research note: wattn.org was not reachable from the development
-> environment. The rules below are compiled from the public sources listed at
-> the end and should be cross-checked against wattn.org and local players
-> (see "Open questions").
+Sources (verified December 2026):
 
-## Cards
+- **[W]** watten.org (wattn.org redirects there), *Hilfe → Watten: Spielregeln* —
+  "Südtirols Treffpunkt zum Online Watten"
+- **[S]** watten-suedtirol.com, *Grundregeln Watten*
+- **[P]** pagat.com, *Watten* (Austrian and South Tyrolean variants)
+- **[Wiki]** de.wikipedia.org, *Watten (Kartenspiel)*, section South Tyrol
 
-33 cards of the German-suited (Tyrolean) deck: the suits **Herz**, **Schelln**,
-**Laab** (Grün/Laub) and **Oachl** (Eichel), each with 7, 8, 9, 10, Unter,
-Ober, König, Ass — plus the **Weli**, the Schelln 6.
+## Cards [W][S]
 
-## Dealing
+33 cards: **Herz**, **Schell(n)**, **Laab** (Laub) and **Oachl** (Eichel), each
+7, 8, 9, 10, Unter, Ober, König, Ass — plus the **Weli** (Schell 6).
+No Kritische (Maxi, Belli, Spitz) in South Tyrol [P][Wiki].
 
-The dealer shuffles; the player to the dealer's right may cut. Five cards per
-player, dealt clockwise starting with the player left of the dealer
-(**Vorhand**), first a packet of three, then two. The remaining 13 cards are
-not used. The deal passes clockwise after every hand.
+## Seats, dealing and announcing
 
-## Announcing
+| Rule | Source | Tested in |
+|---|---|---|
+| Partners sit opposite; seats 0+2 vs 1+3 | [W][S] | `teamOf` |
+| Play goes clockwise (to the left) | [S][W] | `dealer_rotates_left…` |
+| The player right of the dealer cuts and may look at the bottom card, which stays out of play | [S] | `cutter_sees_the_bottom_card…` |
+| 5 cards each, packets of 3 then 2; 13 cards stay unused | [P][S] | `all_cards_dealt_are_distinct` |
+| The **dealer announces Trumpf**, the player on the dealer's **left (Vorhand) announces the Schlag** | [W][S][P] | `announcement_order…` |
+| Order: Schlag first, then Trumpf; the Schlag announcer leads the first trick | [P][S][W] | `announcement_order…` |
+| The next hand is dealt by the player who just announced the Schlag (dealer moves left) | [W] | `dealer_rotates_left…` |
+| Open Watten: both announcements are public | [S] | — |
 
-1. **Vorhand** announces the **Schlag**: a rank (7 … Ass, or 6 = Weli).
-2. The **dealer** announces **Trumpf**: a suit.
+## Card ranking (highest first) [W][S][P]
 
-Both announcements are public ("open Watten"). *Blind Watten*, where only the
-announcers know, is a planned variant.
+1. **Guater** (Guate/Gute) — the trump one rank above the Schlag; with Schlag
+   Ass it is the trump 7.
+2. **Rechter** — the Schlag rank in the trump suit.
+3. **Blinde** (Linke) — the other cards of the Schlag rank; equal, the first
+   one played wins.
+4. Remaining **trumps**, Ass down to 7.
+5. Cards of the **suit led**. Other cards cannot win ("dant gestochen" [Wiki]).
 
-## Card ranking (highest first)
+Note: [W] phrases the last rank as "alle anderen Karten (Höhere vor
+Niedrige)"; [P] and [Wiki] state explicitly that without Schlag or trump the
+highest card *of the suit led* wins, which is what we implement.
 
-1. **Guater** — the trump one rank above the Schlag (if the Schlag is Ass, the
-   trump 7). There is no Guater when the Weli is the Schlag. House rule
-   `guater` (default on).
-2. **Rechter** (Hauptschlag) — the Schlag rank in the trump suit. When the
-   Schlag is 6, the Weli is the only Schlag card and is the Rechter.
-3. **Blinde** — the other cards of the Schlag rank. Between Blinde, the one
-   played first wins.
-4. **Trumps** — the remaining trump-suit cards by rank (Ass high, Weli lowest
-   when Schelln is trump).
-5. **Cards of the led suit** by rank.
-6. Any other card cannot win.
+## Answering trumps ("Trumpf zugeben")
 
-No Kritische (Maxi/Belli/Spitz): South Tyrol plays "unkritisch".
+When a trump is led, a player who must answer has to play a trump or beat it
+with a Schlag, if possible. **Rechter and Guater never have to be given.**
+There is no obligation to follow other suits. [S][W][Wiki][P]
 
-## Playing
-
-Vorhand leads the first trick; the winner of each trick leads the next.
-There is no obligation to follow suit. **Trumpfzwang**: when a trump is led,
-a player holding a trump or Schlag must play one of those — except that the
-Rechter and the Guater never have to be given. House rule `trumpObligation`:
-`Always` (default), `FirstTrickOnly`, `Never`.
+## Winning a hand
 
 The first team to win **three tricks** wins the hand; remaining cards are not
-played.
+played. A hand is worth **2 points**.
 
-## Scoring and raising
+## Bidding ("Bieten", "Halten", "Gehen") [W][S]
 
-- A hand is worth **2 points** (`baseValue`).
-- **Bieten** (raising): on their turn, before playing, a player may raise the
-  hand's value by 1. The next opponent (to the raiser's left) answers:
-  - *accept* — the value increases by 1 and play continues;
-  - *refuse* ("Gehen") — the raising team wins the hand at its value before
-    the raise.
-- A team may not raise twice in a row; the other team must raise in between.
-- **Gespannt**: a team with at least `target − 2` points (13 of 15) may not raise.
-- The first team to reach **15 points** (`targetScore`) wins the match.
+- At any time during the play, **either team** may raise the value by one
+  ("Drei!", then "Vier!" …). Teams must alternate.
+- The other team (in the game: the opponent to the raiser's left) decides:
+  **hold** — play on for the higher value; or **go** — the hand ends at once
+  and the raisers score the value *before* the raise.
+- A team may also **give up** (*aufgeben*) at any time; the opponents score
+  the current value [W].
 
-## House rules in the game
+## Gestrichen — "es gehen die Vier" [S][W]
 
-*Einstellungen* offers the variants players disagree on most: target score
-(11 / 15 / 18), Trumpfzwang scope (always / first trick only / never) and
-whether the Guater exists. A multiplayer host's settings apply to everyone at
-the table.
+A team two or one point short of the target is *gestrichen* (gespannt):
+13–14 of 15, 9–10 of 11, 16–17 of 18.
 
-## Open questions (to verify with wattn.org / local players)
+- From then on **nobody may raise** [S].
+- If exactly one team is gestrichen and the other is **4 or more points
+  behind**, the hand is automatically worth **4**. After the announcements the
+  gestrichen team's announcer decides: **hold** (play for 4) or **go** (the
+  other team scores 2; some places 3). [S][W]
+- If both teams are gestrichen, or the gap is below 4, the hand is played for
+  the normal 2 points.
 
-- Exact Trumpfzwang scope in South Tyrol (always vs. only when the
-  Schlag-Ansager leads trump in the first trick).
-- Special treatment of the Weli when cutting ("Weli beim Abheben").
-- Scoring against a gespannt team (some regions start the hand at 3 points
-  and let the gespannt team fold for 2).
-- Whether raising is allowed before the first card is played, by players other
-  than the one on turn, and value caps relative to the target.
-- Blind Watten conventions (signals between partners).
+## Regional variants (Einstellungen / `wattn::Rules`)
 
-## Sources
+| Variant | Default (South Tyrol) | Alternative | Source | In settings |
+|---|---|---|---|---|
+| Target score | 15 | 11 or 18 | [W][S][P] | ✅ |
+| Who must answer trumps | everybody (open Watten) | only the two announcers (blind convention); nobody (Kritisch/Bavarian) | [S][W][Wiki] | ✅ |
+| Guater exists | yes | no (Austrian style) | [P] | ✅ |
+| Gestrichen | "die Vier" | Austria: only the gespannt team may not raise | [S][W] / [P] | ✅ |
+| Weli | lowest Schell | lowest trump | [W][S][P] | ✅ |
+| Points when "the four" are refused | 2 | 3 | [S][W] | engine |
+| Leading the Guater obliges others to answer trumps | yes | no | [W][S] | engine |
+| Guater when the Weli is the Schlag | none | trump 7 | [W][S] | engine |
+| Guater for Schlag Ass with Schell trumps | Schell 7 | Weli | [W] | engine |
+| Dealer peeks at top and bottom card | no | yes | [W][S] | engine |
 
-- watten-suedtirol.com: [Grundregeln](https://watten-suedtirol.com/grundregeln-watten/),
-  [Glossar](https://watten-suedtirol.com/watten-glossar/),
-  [Punkte zählen](https://watten-suedtirol.com/watten-punkte-zaehlen),
-  [Kritisch Watten](https://watten-suedtirol.com/varianten/kritisch-watten/),
-  [Blindwatten](https://watten-suedtirol.com/varianten/blindwatten/)
-- [pagat.com — Watten](https://www.pagat.com/trumps/watten.html)
-- [Wikipedia (de) — Watten](https://de.wikipedia.org/wiki/Watteln)
-- [spielregeln-spielanleitungen.de — Watten](https://www.spielregeln-spielanleitungen.de/kartenspiel/watten/)
-- [watten.org — Hilfe](https://www.watten.org/hilfe)
-- [howto.cards — Watten](https://howto.cards/en/watten/)
-- [kartenspiele.net — Watten](https://kartenspiele.net/watten/)
+"engine" means the rule is implemented and tested but not yet offered on the
+settings page.
+
+## Not (yet) implemented
+
+These customs exist [W][S] but depend on house agreements; they are on the
+roadmap:
+
+- **Schlagtausch** — the announcers swap roles.
+- **Schönere** — announcers ask for new cards.
+- **Nichts ansagen** — announcing no Schlag and/or no trump.
+- **Blind Watten** — only the announcers know Schlag and Trumpf; the first
+  trick stays visible until the second begins.
+- Two-, three- and six-player variants.
+- Table talk and signals between partners (allowed in [P]) — not modelled.

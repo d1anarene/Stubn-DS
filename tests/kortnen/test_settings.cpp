@@ -19,7 +19,7 @@ TEST(house_rules_round_trip_and_old_files_upgrade) {
     Settings s;
     s.language = Language::SouthTyrolean;
     s.targetScore = 11;
-    s.trumpObligation = wattn::TrumpObligation::Never;
+    s.trumpObligation = wattn::TrumpObligation::None;
     s.guater = false;
     CHECK(*decodeSettings(encodeSettings(s)) == s);
     // A version-1 file (language only) still loads, with default rules.

@@ -28,20 +28,41 @@ constexpr int teamOf(int seat) { return seat % 2; }
 /// Play passes clockwise, i.e. to the left.
 constexpr int nextSeat(int seat) { return (seat + 1) % kSeats; }
 
-/// When players must answer a led trump ("Trumpfzwang").
+/// Who must answer a led trump ("Trumpf zugeben"). Rechter and Guater are
+/// always exempt: nobody is forced to give them.
 enum class TrumpObligation : std::uint8_t {
-    Always,          ///< Whenever trump is led (common South Tyrolean rule).
-    FirstTrickOnly,  ///< Only in the first trick of a hand.
-    Never,           ///< No obligations at all.
+    AllPlayers,      ///< Open Watten: everybody knows the contract (watten-suedtirol.com).
+    AnnouncersOnly,  ///< Only Schlag and Trumpf announcers (watten.org, blind convention).
+    None,            ///< No obligation at all (Kritisch/Bavarian style).
 };
 
-/// House rules. Defaults follow the most common South Tyrolean conventions.
+/// What happens near the end of a match ("gestrichen"/"gespannt").
+enum class LimitRule : std::uint8_t {
+    /// South Tyrol: once a team is gestrichen nobody may raise; if exactly one
+    /// team is gestrichen and the other is >= 4 behind, "es gehen die Vier":
+    /// the gestrichen team decides after the announcements whether to play
+    /// for 4 or give up (opponents score `vierFoldPoints`).
+    Vier,
+    /// Austria (pagat): only the gespannt team may not raise.
+    NoRaise,
+};
+
+/// House rules. Defaults follow South Tyrolean open Watten as described by
+/// watten.org and watten-suedtirol.com; see docs/games/wattn-rules.md.
 struct Rules {
-    int targetScore = 15;   ///< Points needed to win the match.
-    int baseValue = 2;      ///< Value of a hand before raising.
-    int gespanntMargin = 2; ///< A team with >= target - margin points is "gespannt" and may not raise.
-    TrumpObligation trumpObligation = TrumpObligation::Always;
-    bool guater = true;     ///< The trump one rank above the Schlag is the highest card.
+    int targetScore = 15;    ///< Points needed to win the match (11, 15 or 18).
+    int baseValue = 2;       ///< Value of a hand before raising.
+    int gespanntMargin = 2;  ///< Gestrichen at target - margin points or more.
+    TrumpObligation trumpObligation = TrumpObligation::AllPlayers;
+    LimitRule limitRule = LimitRule::Vier;
+    int vierFoldPoints = 2;  ///< Points for the other team when "the four" are refused (some play 3).
+    bool guater = true;      ///< The trump one rank above the Schlag beats even the Rechter.
+    bool guaterLeadForcesTrump = true;  ///< Leading the Guater obliges others to answer trumps.
+    bool weliAlwaysTrump = false;       ///< Weli counts as lowest trump (else: lowest Schell).
+    bool weliSchlagHasGuater = false;   ///< With Weli as Schlag, the trump 7 is the Guater.
+    bool schellAssGuaterIsWeli = false; ///< Schlag Ass with Schell trumps: the Weli is the Guater.
+    bool cutterSeesBottomCard = true;   ///< The cutter may look at the bottom card (not in play).
+    bool dealerSeesTopAndBottom = false;///< The dealer may look at the top and bottom card.
 };
 
 /// Schlag (rank) and Trumpf (suit) of the current hand.
@@ -50,16 +71,16 @@ struct Contract {
     Suit trump;
 };
 
-/// The Guater for a contract, if any: the trump one rank above the Schlag
-/// (trump 7 when the Schlag is Ass; none when the Weli/6 is the Schlag).
-std::optional<Card> guaterOf(const Contract& c);
+/// The Guater for a contract, if any (see Rules for the regional variants).
+std::optional<Card> guaterOf(const Contract& c, const Rules& rules);
 /// The Rechter (Hauptschlag): the Schlag rank in the trump suit. When the
 /// Schlag is 6 the Weli is the only Schlag card and therefore the Rechter.
 Card rechterOf(const Contract& c);
 
 bool isSchlag(Card card, const Contract& c);
-/// Trump-suit cards, including Rechter and Guater.
-bool isTrump(Card card, const Contract& c);
+/// Cards that count as trumps: the trump suit, Rechter, Guater, and the Weli
+/// if it is always a trump.
+bool isTrump(Card card, const Contract& c, const Rules& rules);
 
 /// Strength of `card` in a trick whose first card had suit `led`. Higher wins;
 /// on equal strength the earlier card wins (that is how Blinde tie). Cards
@@ -73,13 +94,15 @@ enum class Phase : std::uint8_t {
     AnnounceSchlag,  ///< Vorhand (left of dealer) names the Schlag.
     AnnounceTrump,   ///< Dealer names the trump suit.
     Play,            ///< Current seat plays a card (or raises first).
-    RaisePending,    ///< Current seat must accept or refuse a raise.
+    RaisePending,    ///< Current seat must accept or refuse a raise (or "the four").
     HandOver,        ///< Hand finished; call startHand() for the next.
     MatchOver,
 };
 
 struct Action {
-    enum class Kind : std::uint8_t { AnnounceSchlag, AnnounceTrump, Play, Raise, Accept, Fold };
+    /// Concede: the seat's team gives up the hand ("aufgeben"); the other
+    /// team scores the current value.
+    enum class Kind : std::uint8_t { AnnounceSchlag, AnnounceTrump, Play, Raise, Accept, Fold, Concede };
     Kind kind;
     Card card{};
     Rank rank = Rank::Seven;
@@ -91,6 +114,7 @@ struct Action {
     static Action raise() { return {Kind::Raise}; }
     static Action accept() { return {Kind::Accept}; }
     static Action fold() { return {Kind::Fold}; }
+    static Action concede() { return {Kind::Concede}; }
 };
 
 /// Up to five cards held by one player, in the order they were dealt.
@@ -128,6 +152,8 @@ struct PlayerView {
     Phase phase;
     int currentSeat;
     std::span<const Card> hand;
+    CardSet legal;               ///< Cards this seat may play right now.
+    bool canRaise;               ///< This seat may raise right now.
     std::array<int, kSeats> handSizes;
     std::optional<Rank> schlag;  ///< Announced Schlag, if any.
     std::optional<Suit> trump;   ///< Announced trump, if any.
@@ -138,6 +164,8 @@ struct PlayerView {
     std::array<int, 2> scores;
     int handValue;
     int lastRaiseTeam;           ///< -1 if nobody has raised this hand.
+    bool vierDecision;           ///< The pending decision is "the four", not a raise.
+    std::span<const Card> knownOut;  ///< Cards this seat saw that are out of play (cut).
     const Rules* rules;
 };
 
@@ -180,6 +208,18 @@ public:
     bool handEndedByFold() const { return handEndedByFold_; }
     int matchWinner() const { return phase_ == Phase::MatchOver ? handWinner_ : -1; }
     bool isGespannt(int team) const;
+    /// True if any team is gestrichen and the limit rule forbids raising.
+    bool raisingBlocked() const;
+    /// The pending RaisePending decision is "es gehen die Vier".
+    bool vierDecision() const { return phase_ == Phase::RaisePending && raiser_ < 0; }
+    /// Seat that raised (or -1 for "the four") while a decision is pending.
+    int raiser() const { return raiser_; }
+    /// Seat that cut the cards this hand (right of the dealer).
+    int cutter() const { return (dealer_ + kSeats - 1) % kSeats; }
+    /// Cards `seat` has seen that are out of play (cutter / dealer peeks).
+    std::span<const Card> knownOut(int seat) const;
+    /// Who must answer a led trump in the current hand.
+    bool mustAnswerTrump(int seat) const;
     int handsPlayed() const { return handsPlayed_; }
 
     PlayerView view(int seat) const;
@@ -205,6 +245,10 @@ private:
     int handValue_ = 2;
     int lastRaiseTeam_ = -1;
     int raiser_ = -1;
+    int resume_ = -1;     ///< Seat to continue with after a raise decision.
+    int vierDecider_ = -1;///< Seat deciding "the four" this hand, or -1.
+    std::array<std::array<Card, 2>, kSeats> peeks_{};
+    std::array<int, kSeats> peekCount_{};
     int handWinner_ = -1;
     bool handEndedByFold_ = false;
     int handsPlayed_ = 0;

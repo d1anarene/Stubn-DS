@@ -171,7 +171,7 @@ TEST(wattn_strings_fit_their_buttons) {
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::MultiplayerIntro)) <= 216 - 8);
         for (Text t : {Text::HelpTarget, Text::HelpTrumpRule, Text::HelpGuater, Text::AboutBody})
             CHECK(stubn::gfx::measureText(font, tr(lang, t)) <= 216 - 16);
-        for (Text v : {Text::Always, Text::FirstTrickOnly, Text::Never})
+        for (Text v : {Text::ObligationAll, Text::ObligationAnnouncers, Text::ObligationNone})
             CHECK(stubn::gfx::measureText(font, std::string(tr(lang, Text::TrumpRule)) + ": " + std::string(tr(lang, v))) <= 184 - 8);
         CHECK(stubn::gfx::measureText(font, std::string(tr(lang, Text::Guater)) + ": " + std::string(tr(lang, Text::Yes))) <= 184 - 8);
         for (Text t : {Text::WaitingForHost, Text::WaitingForPlayers, Text::ConnectionLost, Text::ConnectFailed,
@@ -192,14 +192,14 @@ TEST(settings_change_house_rules_used_by_new_matches) {
     h.tap(items[SettingsScreen::kGuater].center());     // on -> off
     const Settings& s = h.app.context().settings;
     CHECK_EQ(s.targetScore, 18);
-    CHECK(s.trumpObligation == wattn::TrumpObligation::FirstTrickOnly);
+    CHECK(s.trumpObligation == wattn::TrumpObligation::AnnouncersOnly);
     CHECK(!s.guater);
     h.press(kButtonB);
     CHECK(h.app.screen() == ScreenId::Title);
     h.tap(TitleScreen::itemRects()[TitleScreen::kPlay].center());
     const wattn::Rules& r = h.app.wattn().game().rules();
     CHECK_EQ(r.targetScore, 18);
-    CHECK(r.trumpObligation == wattn::TrumpObligation::FirstTrickOnly);
+    CHECK(r.trumpObligation == wattn::TrumpObligation::AnnouncersOnly);
     CHECK(!r.guater);
 }
 

@@ -7,7 +7,7 @@ namespace kortnen {
 
 namespace {
 
-constexpr std::uint8_t kVersion = 3;
+constexpr std::uint8_t kVersion = 4;
 constexpr std::size_t kV2Size = 8;  // versions 1-2 were 8 bytes long
 
 // Checksum over the first `size - 1` bytes (the last byte holds it).
@@ -34,7 +34,9 @@ SettingsBlob encodeSettings(const Settings& s) {
                    kVersion,
                    static_cast<std::uint8_t>(s.language),
                    static_cast<std::uint8_t>(s.targetScore),
-                   static_cast<std::uint8_t>(static_cast<unsigned>(s.trumpObligation) | (s.guater ? 0x10u : 0u))};
+                   static_cast<std::uint8_t>(static_cast<unsigned>(s.trumpObligation) | (s.guater ? 0x10u : 0u) |
+                                             (s.weliAlwaysTrump ? 0x20u : 0u) |
+                                             (s.limitRule == wattn::LimitRule::NoRaise ? 0x40u : 0u))};
     b[7] = static_cast<std::uint8_t>(s.matchesPlayed);
     b[8] = static_cast<std::uint8_t>(s.matchesPlayed >> 8);
     b[9] = static_cast<std::uint8_t>(s.matchesWon);
@@ -53,9 +55,17 @@ std::optional<Settings> decodeSettings(const SettingsBlob& b) {
     if (b[3] >= 2) {
         bool knownTarget = false;
         for (int t : kTargetScores) knownTarget = knownTarget || t == b[5];
-        if (!knownTarget || (b[6] & 0x0F) > static_cast<unsigned>(wattn::TrumpObligation::Never)) return std::nullopt;
+        if (!knownTarget || (b[6] & 0x0F) > 2) return std::nullopt;
         s.targetScore = b[5];
-        s.trumpObligation = static_cast<wattn::TrumpObligation>(b[6] & 0x0F);
+        const unsigned obligation = b[6] & 0x0F;
+        if (b[3] >= 4) {
+            s.trumpObligation = static_cast<wattn::TrumpObligation>(obligation);
+            s.weliAlwaysTrump = (b[6] & 0x20) != 0;
+            s.limitRule = (b[6] & 0x40) ? wattn::LimitRule::NoRaise : wattn::LimitRule::Vier;
+        } else {
+            // v2/v3 stored always / first trick only / never.
+            s.trumpObligation = obligation == 2 ? wattn::TrumpObligation::None : wattn::TrumpObligation::AllPlayers;
+        }
         s.guater = (b[6] & 0x10) != 0;
     }
     if (b[3] >= 3) {

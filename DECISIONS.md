@@ -74,3 +74,21 @@ works on DS and desktop alike, so the same `SettingsFile` code is unit-tested
 natively. 8-byte versioned blob with checksum; corrupt or foreign data is
 ignored. No filesystem (e.g. emulator without SD image) simply means nothing
 is remembered.
+
+## D11 — South Tyrolean open Watten as the default, variants as house rules (2026-12-02)
+
+Rules were verified against watten.org (wattn.org), watten-suedtirol.com,
+pagat.com and Wikipedia (see docs/games/wattn-rules.md for a per-rule source
+table). Defaults follow the South Tyrolean sources: everybody answers trumps
+in open Watten, bidding at any time by either team, "es gehen die Vier" when
+gestrichen, cutter sees the bottom card. Every regional difference is an
+explicit `wattn::Rules` option with its own tests, never a silent mix. The
+previously implemented "first trick only" obligation had no source and was
+replaced.
+
+## D12 — One Advisor for CPU players and beginner help (2026-12-02)
+
+`wattn::Advisor` turns a PlayerView into a recommendation plus a reason code.
+CPU players act on it (with a little randomness), the assistance mode shows
+it with a sentence. Advice and computer play can't drift apart, and since the
+input is a PlayerView, advice can never use hidden information.

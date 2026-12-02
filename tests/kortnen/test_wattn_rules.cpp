@@ -102,10 +102,10 @@ TEST(rng_is_deterministic_and_shuffle_is_permutation) {
 }
 
 TEST(guater_is_trump_one_rank_above_schlag) {
-    CHECK(*guaterOf({Rank::Unter, Suit::Herz}) == C(Suit::Herz, Rank::Ober));
-    CHECK(*guaterOf({Rank::Ass, Suit::Laab}) == C(Suit::Laab, Rank::Seven));
-    CHECK(*guaterOf({Rank::Ten, Suit::Oachl}) == C(Suit::Oachl, Rank::Unter));
-    CHECK(!guaterOf({Rank::Six, Suit::Herz}).has_value());
+    CHECK(*guaterOf({Rank::Unter, Suit::Herz}, Rules{}) == C(Suit::Herz, Rank::Ober));
+    CHECK(*guaterOf({Rank::Ass, Suit::Laab}, Rules{}) == C(Suit::Laab, Rank::Seven));
+    CHECK(*guaterOf({Rank::Ten, Suit::Oachl}, Rules{}) == C(Suit::Oachl, Rank::Unter));
+    CHECK(!guaterOf({Rank::Six, Suit::Herz}, Rules{}).has_value());
 }
 
 TEST(rechter_is_schlag_in_trump_or_weli) {
@@ -151,7 +151,7 @@ TEST(weli_is_schelln_six_unless_schlag) {
     // Weli as Schlag: it is the Rechter and the highest card.
     Contract weliSchlag{Rank::Six, Suit::Laab};
     CHECK_EQ(winner({C(Suit::Laab, Rank::Ass), Card::weli()}, weliSchlag), 1);
-    CHECK(isTrump(Card::weli(), weliSchlag));
+    CHECK(isTrump(Card::weli(), weliSchlag, Rules{}));
 }
 
 TEST(guater_can_be_disabled) {
@@ -198,51 +198,6 @@ TEST(same_seed_same_deal) {
         for (int i = 0; i < 5; ++i) CHECK(a.hand(s).cards()[static_cast<std::size_t>(i)] == b.hand(s).cards()[static_cast<std::size_t>(i)]);
 }
 
-TEST(raise_accept_and_fold) {
-    Game g(kDefault, 77, 0);
-    g.startHand();
-    g.apply(1, Action::schlag(Rank::Koenig));
-    g.apply(0, Action::trump(Suit::Herz));
-    CHECK(g.canRaise(1));
-    CHECK(!g.canRaise(2));
-    CHECK(g.apply(1, Action::raise()));
-    CHECK(g.phase() == Phase::RaisePending);
-    CHECK_EQ(g.currentSeat(), 2);
-    CHECK(g.apply(2, Action::accept()));
-    CHECK_EQ(g.handValue(), 3);
-    CHECK_EQ(g.currentSeat(), 1);
-    CHECK(!g.canRaise(1));  // same team cannot raise twice in a row
-    Card first = g.hand(1).cards()[0];
-    CHECK(g.apply(1, Action::play(first)));
-    CHECK(g.canRaise(2));
-    CHECK(g.apply(2, Action::raise()));
-    CHECK_EQ(g.currentSeat(), 3);
-    CHECK(g.apply(3, Action::fold()));
-    CHECK(g.phase() == Phase::HandOver);
-    CHECK_EQ(g.scores()[0], 3);  // team 0 (seat 2) wins the pre-raise value
-    CHECK(g.handEndedByFold());
-}
-
-TEST(gespannt_team_cannot_raise) {
-    Rules r;
-    r.targetScore = 3;  // gespannt at >= 1 point
-    Game g(r, 3, 0);
-    g.startHand();
-    g.apply(1, Action::schlag(Rank::Koenig));
-    g.apply(0, Action::trump(Suit::Herz));
-    g.apply(1, Action::raise());
-    g.apply(2, Action::fold());  // team 1 gets 2 points
-    CHECK_EQ(g.scores()[1], 2);
-    CHECK(g.isGespannt(1));
-    CHECK(!g.isGespannt(0));
-    g.startHand();  // dealer 1, Vorhand 2
-    g.apply(2, Action::schlag(Rank::Ass));
-    g.apply(1, Action::trump(Suit::Laab));
-    CHECK(g.canRaise(2));
-    g.apply(2, Action::play(g.hand(2).cards()[0]));
-    CHECK(!g.canRaise(3));
-}
-
 TEST(trump_obligation) {
     // Build a position by searching seeds for a hand where seat 2 holds both
     // trump and non-trump; seat 1 leads a plain trump.
@@ -257,13 +212,13 @@ TEST(trump_obligation) {
             if (x.suit == Suit::Herz) lead = x;
         bool twoHasTrump = false, twoHasOther = false;
         for (Card x : g.hand(2).cards()) {
-            if (isTrump(x, c)) twoHasTrump = true;
+            if (isTrump(x, c, Rules{})) twoHasTrump = true;
             else twoHasOther = true;
         }
         if (!lead || !twoHasTrump || !twoHasOther) continue;
         CHECK(g.apply(1, Action::play(*lead)));
         CardSet legal = g.legalPlays(2);
-        for (Card x : g.hand(2).cards()) CHECK_EQ(legal.contains(x), isTrump(x, c));
+        for (Card x : g.hand(2).cards()) CHECK_EQ(legal.contains(x), isTrump(x, c, Rules{}));
         return;
     }
     CHECK(false);  // no suitable seed found
@@ -283,7 +238,7 @@ TEST(rechter_need_not_be_given) {
         int trumps = 0;
         bool hasWeli = false;
         for (Card x : g.hand(2).cards()) {
-            if (isTrump(x, c)) ++trumps;
+            if (isTrump(x, c, Rules{})) ++trumps;
             if (x == Card::weli()) hasWeli = true;
         }
         if (!lead || !hasWeli || trumps != 1) continue;
@@ -316,11 +271,12 @@ TEST(trick_winner_leads_and_three_tricks_end_hand) {
 TEST(many_random_games_respect_invariants) {
     for (std::uint64_t seed = 1; seed <= 300; ++seed) playRandomGame(seed, kDefault);
     Rules first;
-    first.trumpObligation = TrumpObligation::FirstTrickOnly;
+    first.trumpObligation = TrumpObligation::AnnouncersOnly;
+    first.limitRule = LimitRule::NoRaise;
     first.targetScore = 11;
     for (std::uint64_t seed = 1; seed <= 100; ++seed) playRandomGame(seed, first);
     Rules none;
-    none.trumpObligation = TrumpObligation::Never;
+    none.trumpObligation = TrumpObligation::None;
     none.guater = false;
     for (std::uint64_t seed = 1; seed <= 100; ++seed) playRandomGame(seed, none);
 }

@@ -141,14 +141,14 @@ void TitleScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
 SettingsScreen::SettingsScreen() : list_(kItemCount) {}
 
 std::array<Rect, SettingsScreen::kItemCount> SettingsScreen::itemRects() {
+    // Six options: compact buttons that still meet the 24 px touch target.
     constexpr int x = (stubn::gfx::kScreenWidth - kButtonWidth) / 2;
-    constexpr int h = tok::size::button;
-    constexpr int step = h + tok::space::md;
-    constexpr int top = 26;
-    return {{{x, top, kButtonWidth, h},
-             {x, top + step, kButtonWidth, h},
-             {x, top + 2 * step, kButtonWidth, h},
-             {x, top + 3 * step, kButtonWidth, h}}};
+    constexpr int h = tok::size::touchTarget;
+    constexpr int step = h + 2;
+    constexpr int top = 12;
+    std::array<Rect, kItemCount> r{};
+    for (int i = 0; i < kItemCount; ++i) r[static_cast<std::size_t>(i)] = {x, top + i * step, kButtonWidth, h};
+    return r;
 }
 
 SettingsScreen::Outcome SettingsScreen::update(const InputFrame& input, Context& ctx) {
@@ -176,6 +176,14 @@ SettingsScreen::Outcome SettingsScreen::update(const InputFrame& input, Context&
             s.guater = !s.guater;
             out.changed = true;
             break;
+        case kLimit:
+            s.limitRule = s.limitRule == wattn::LimitRule::Vier ? wattn::LimitRule::NoRaise : wattn::LimitRule::Vier;
+            out.changed = true;
+            break;
+        case kWeli:
+            s.weliAlwaysTrump = !s.weliAlwaysTrump;
+            out.changed = true;
+            break;
         case kBack:
             out.back = true;
             break;
@@ -199,6 +207,8 @@ void SettingsScreen::drawTop(Canvas& canvas, const Context& ctx) const {
         case kTarget: title = Text::PlayTo; body = Text::HelpTarget; break;
         case kTrumpRule: title = Text::TrumpRule; body = Text::HelpTrumpRule; break;
         case kGuater: title = Text::Guater; body = Text::HelpGuater; break;
+        case kLimit: title = Text::LimitLabel; body = Text::HelpLimit; break;
+        case kWeli: title = Text::WeliLabel; body = Text::HelpWeli; break;
         default: title = Text::AboutTitle; break;
     }
     stubn::gfx::drawTextIn(canvas, font(), tr(lang, title), {card.x, card.y + 8, card.w, 20}, col::red);
@@ -219,13 +229,18 @@ void SettingsScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
     const Settings& s = ctx.settings;
     art::drawFelt(canvas);
     auto rects = itemRects();
-    const Text rule = s.trumpObligation == wattn::TrumpObligation::Always       ? Text::Always
-                      : s.trumpObligation == wattn::TrumpObligation::FirstTrickOnly ? Text::FirstTrickOnly
-                                                                                    : Text::Never;
+    const Text rule = s.trumpObligation == wattn::TrumpObligation::AllPlayers       ? Text::ObligationAll
+                      : s.trumpObligation == wattn::TrumpObligation::AnnouncersOnly ? Text::ObligationAnnouncers
+                                                                                    : Text::ObligationNone;
+    auto item = [&](Text label, std::string_view value) {
+        return std::string(tr(lang, label)) + ": " + std::string(value);
+    };
     const std::string labels[kItemCount] = {
-        std::string(tr(lang, Text::PlayTo)) + ": " + std::to_string(s.targetScore),
-        std::string(tr(lang, Text::TrumpRule)) + ": " + std::string(tr(lang, rule)),
-        std::string(tr(lang, Text::Guater)) + ": " + std::string(tr(lang, s.guater ? Text::Yes : Text::No)),
+        item(Text::PlayTo, std::to_string(s.targetScore)),
+        item(Text::TrumpRule, tr(lang, rule)),
+        item(Text::Guater, tr(lang, s.guater ? Text::Yes : Text::No)),
+        item(Text::LimitLabel, tr(lang, s.limitRule == wattn::LimitRule::Vier ? Text::LimitVier : Text::LimitNoRaise)),
+        item(Text::WeliLabel, tr(lang, s.weliAlwaysTrump ? Text::WeliTrump : Text::WeliSchell)),
         std::string(tr(lang, Text::Back)),
     };
     for (int i = 0; i < kItemCount; ++i) {

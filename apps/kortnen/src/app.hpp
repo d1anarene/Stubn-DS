@@ -41,7 +41,7 @@ private:
 /// option (or shows the about text when "Back" is focused).
 class SettingsScreen {
 public:
-    enum Item { kTarget, kTrumpRule, kGuater, kBack, kItemCount };
+    enum Item { kTarget, kTrumpRule, kGuater, kLimit, kWeli, kBack, kItemCount };
 
     SettingsScreen();
 

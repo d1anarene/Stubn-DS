@@ -1,0 +1,203 @@
+#include "wattn/advisor.hpp"
+
+#include <array>
+
+namespace kortnen::wattn {
+
+namespace {
+
+Contract contractOf(const PlayerView& v) { return {*v.schlag, *v.trump}; }
+
+/// How valuable a card is to keep; used to pick what to throw away.
+int keepValue(Card card, const Contract& c, const Rules& rules) {
+    const int s = strength(card, c, card.suit, rules);
+    return isTrump(card, c, rules) || isSchlag(card, c) ? s : static_cast<int>(card.rank);
+}
+
+int myTeam(const PlayerView& v) { return teamOf(v.seat); }
+
+}  // namespace
+
+CardRole roleOf(Card card, const Contract& c, const Rules& rules) {
+    if (auto g = guaterOf(c, rules); g && card == *g) return CardRole::Guater;
+    if (card == rechterOf(c)) return CardRole::Rechter;
+    if (isSchlag(card, c)) return CardRole::Blind;
+    if (isTrump(card, c, rules)) return CardRole::Trump;
+    return CardRole::Plain;
+}
+
+CardSet unseenCards(const PlayerView& v) {
+    CardSet unseen;
+    for (Card c : cards::wattenDeck()) unseen.insert(c);
+    for (Card c : v.hand) unseen.erase(c);
+    for (int i = 0; i < v.trick->count; ++i) unseen.erase(v.trick->cards[static_cast<std::size_t>(i)].card);
+    for (Card c : v.knownOut) unseen.erase(c);
+    for (Card c : cards::wattenDeck())
+        if (v.playedCards.contains(c)) unseen.erase(c);
+    return unseen;
+}
+
+bool isSureWinner(Card card, const Contract& c, const PlayerView& v) {
+    const CardSet unseen = unseenCards(v);
+    const int mine = strength(card, c, card.suit, *v.rules);
+    for (Card u : cards::wattenDeck()) {
+        if (unseen.contains(u) && strength(u, c, card.suit, *v.rules) > mine) return false;
+    }
+    return true;
+}
+
+int countSureWinners(const PlayerView& v) {
+    const Contract c = contractOf(v);
+    int n = 0;
+    for (Card card : v.hand)
+        if (isSureWinner(card, c, v)) ++n;
+    return n;
+}
+
+Advice adviseSchlag(const PlayerView& v) {
+    std::array<int, cards::kRankCount> count{};
+    std::array<int, cards::kRankCount> score{};
+    for (Card c : v.hand) {
+        ++count[static_cast<std::size_t>(c.rank)];
+        score[static_cast<std::size_t>(c.rank)] += 4;
+        // A card one rank higher could become the Guater.
+        if (c.rank != Rank::Six) {
+            Rank below = c.rank == Rank::Seven ? Rank::Ass : static_cast<Rank>(static_cast<int>(c.rank) - 1);
+            if (below != Rank::Six) score[static_cast<std::size_t>(below)] += 1;
+        }
+    }
+    // Holding the Weli and calling it as Schlag makes it the top card.
+    if (count[0] > 0) score[0] += 3;
+    int best = static_cast<int>(Rank::Seven);
+    for (int r = 0; r < cards::kRankCount; ++r) {
+        // Prefer higher ranks on ties: their Blinde/trumps are stronger.
+        if (score[static_cast<std::size_t>(r)] >= score[static_cast<std::size_t>(best)]) best = r;
+    }
+    const Rank rank = static_cast<Rank>(best);
+    Reason why = rank == Rank::Six              ? Reason::SchlagWeli
+                 : count[static_cast<std::size_t>(best)] >= 2 ? Reason::SchlagPair
+                                                              : Reason::SchlagHigh;
+    return {Action::schlag(rank), why, count[static_cast<std::size_t>(best)]};
+}
+
+Advice adviseTrump(const PlayerView& v) {
+    std::array<int, cards::kSuitCount> score{};
+    std::array<Reason, cards::kSuitCount> why{};
+    std::array<int, cards::kSuitCount> trumps{};
+    for (int s = 0; s < cards::kSuitCount; ++s) {
+        Contract c{*v.schlag, static_cast<Suit>(s)};
+        why[static_cast<std::size_t>(s)] = Reason::TrumpLength;
+        bool rechter = false, guater = false;
+        for (Card card : v.hand) {
+            int w = 0;
+            switch (roleOf(card, c, *v.rules)) {
+                case CardRole::Guater: w = 12; guater = true; break;
+                case CardRole::Rechter: w = 10; rechter = true; break;
+                case CardRole::Blind: w = 5; break;
+                case CardRole::Trump: w = 2 + static_cast<int>(card.rank) / 3; break;
+                default: break;
+            }
+            if (isTrump(card, c, *v.rules)) ++trumps[static_cast<std::size_t>(s)];
+            score[static_cast<std::size_t>(s)] += w;
+        }
+        if (guater) why[static_cast<std::size_t>(s)] = Reason::TrumpGuater;
+        else if (rechter) why[static_cast<std::size_t>(s)] = Reason::TrumpRechter;
+    }
+    int best = 0;
+    for (int s = 1; s < cards::kSuitCount; ++s)
+        if (score[static_cast<std::size_t>(s)] > score[static_cast<std::size_t>(best)]) best = s;
+    return {Action::trump(static_cast<Suit>(best)), why[static_cast<std::size_t>(best)],
+            trumps[static_cast<std::size_t>(best)]};
+}
+
+Advice advisePlay(const PlayerView& v) {
+    const Contract c = contractOf(v);
+    const Rules& rules = *v.rules;
+    const Trick& t = *v.trick;
+
+    std::array<Card, kHandSize> options{};
+    int n = 0;
+    for (Card card : v.hand)
+        if (v.legal.contains(card)) options[static_cast<std::size_t>(n++)] = card;
+    const bool restricted = n < static_cast<int>(v.hand.size());
+
+    auto lowest = [&] {
+        Card best = options[0];
+        for (int i = 1; i < n; ++i)
+            if (keepValue(options[static_cast<std::size_t>(i)], c, rules) < keepValue(best, c, rules))
+                best = options[static_cast<std::size_t>(i)];
+        return best;
+    };
+
+    if (t.count == 0) {
+        // Leading: cash a sure winner, otherwise lead the least useful card.
+        for (int i = 0; i < n; ++i)
+            if (isSureWinner(options[static_cast<std::size_t>(i)], c, v))
+                return {Action::play(options[static_cast<std::size_t>(i)]), Reason::LeadSureWinner};
+        return {Action::play(lowest()), Reason::LeadLow};
+    }
+
+    const Suit led = t.cards[0].card.suit;
+    int winIdx = 0;
+    int winStrength = strength(t.cards[0].card, c, led, rules);
+    for (int i = 1; i < t.count; ++i) {
+        int s = strength(t.cards[static_cast<std::size_t>(i)].card, c, led, rules);
+        if (s > winStrength) {
+            winIdx = i;
+            winStrength = s;
+        }
+    }
+    const bool partnerWinning = teamOf(t.cards[static_cast<std::size_t>(winIdx)].seat) == myTeam(v);
+    const bool lastToPlay = t.count == kSeats - 1;
+    if (partnerWinning && (lastToPlay || winStrength >= 300)) {
+        return {Action::play(lowest()), restricted ? Reason::MustAnswerTrump : Reason::PartnerWinning};
+    }
+
+    // Win with the cheapest card that beats the current best.
+    std::optional<Card> cheapest;
+    for (int i = 0; i < n; ++i) {
+        Card card = options[static_cast<std::size_t>(i)];
+        if (strength(card, c, led, rules) > winStrength &&
+            (!cheapest || strength(card, c, led, rules) < strength(*cheapest, c, led, rules)))
+            cheapest = card;
+    }
+    if (cheapest) return {Action::play(*cheapest), Reason::BeatCheapest};
+    return {Action::play(lowest()), restricted ? Reason::MustAnswerTrump : Reason::CannotBeat};
+}
+
+Advice adviseRaise(const PlayerView& v) {
+    const int have = v.tricksWon[static_cast<std::size_t>(myTeam(v))];
+    const int winners = countSureWinners(v);
+    if (v.canRaise && have + winners >= kTricksToWin) return {Action::raise(), Reason::RaiseSafe, winners};
+    return {Action::accept(), Reason::RaiseNotNow, winners};
+}
+
+Advice adviseAnswer(const PlayerView& v) {
+    const Contract c = contractOf(v);
+    const int team = myTeam(v);
+    const int have = v.tricksWon[static_cast<std::size_t>(team)];
+    const int theirs = v.tricksWon[static_cast<std::size_t>(1 - team)];
+    const int winners = countSureWinners(v);
+    if (have + winners >= kTricksToWin) return {Action::accept(), Reason::AcceptStrong, winners};
+    if (theirs == kTricksToWin - 1 && winners == 0) return {Action::fold(), Reason::FoldWeak, winners};
+    // Trumps and Schläge give a fighting chance; the partner holds cards too.
+    int strong = 0;
+    for (Card card : v.hand)
+        if (strength(card, c, card.suit, *v.rules) >= 300) ++strong;
+    if (have + strong >= 2) return {Action::accept(), Reason::AcceptChance, strong};
+    return {Action::fold(), Reason::FoldWeak, strong};
+}
+
+TrickExplanation explainTrick(const Trick& t, const Contract& c, const Rules& rules) {
+    std::array<Card, kSeats> cards{};
+    for (int i = 0; i < t.count; ++i) cards[static_cast<std::size_t>(i)] = t.cards[static_cast<std::size_t>(i)].card;
+    const int w = trickWinner(std::span<const Card>(cards.data(), static_cast<std::size_t>(t.count)), c, rules);
+    const Card card = cards[static_cast<std::size_t>(w)];
+    const CardRole role = roleOf(card, c, rules);
+    int blinde = 0;
+    for (int i = 0; i < t.count; ++i)
+        if (roleOf(cards[static_cast<std::size_t>(i)], c, rules) == CardRole::Blind) ++blinde;
+    return {t.cards[static_cast<std::size_t>(w)].seat, card, role, role == CardRole::Blind && blinde > 1};
+}
+
+}  // namespace kortnen::wattn

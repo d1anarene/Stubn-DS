@@ -422,9 +422,7 @@ void drawRanking(Canvas& canvas, const Context& ctx, const Game& g) {
     };
     std::array<Slot, 5> slots{};
     int n = 0;
-    if (rules.guater) {
-        if (auto gu = guaterOf(c)) slots[static_cast<std::size_t>(n++)] = {*gu, Text::Guater};
-    }
+    if (auto gu = guaterOf(c, rules)) slots[static_cast<std::size_t>(n++)] = {*gu, Text::Guater};
     slots[static_cast<std::size_t>(n++)] = {rechterOf(c), Text::Rechter};
     if (c.schlag != Rank::Six) {
         for (int s = 0; s < cards::kSuitCount; ++s) {
@@ -448,7 +446,7 @@ void drawRanking(Canvas& canvas, const Context& ctx, const Game& g) {
 
     // Row 2: remaining trumps, high to low.
     std::string trumps = std::string(tr(lang, Text::ThenTrumps)) + " ";
-    const auto guater = rules.guater ? guaterOf(c) : std::nullopt;
+    const auto guater = guaterOf(c, rules);
     bool first = true;
     for (int r = cards::kRankCount - 1; r >= 0; --r) {
         Card card{c.trump, static_cast<Rank>(r)};

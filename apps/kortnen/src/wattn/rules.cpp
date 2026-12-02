@@ -17,10 +17,17 @@ int rankValue(Rank r) { return static_cast<int>(r); }
 // ---------------------------------------------------------------------------
 // Card ranking
 
-std::optional<Card> guaterOf(const Contract& c) {
-    if (c.schlag == Rank::Six) return std::nullopt;
-    Rank above = c.schlag == Rank::Ass ? Rank::Seven : static_cast<Rank>(rankValue(c.schlag) + 1);
-    return Card{c.trump, above};
+std::optional<Card> guaterOf(const Contract& c, const Rules& rules) {
+    if (!rules.guater) return std::nullopt;
+    if (c.schlag == Rank::Six) {
+        if (rules.weliSchlagHasGuater) return Card{c.trump, Rank::Seven};
+        return std::nullopt;
+    }
+    if (c.schlag == Rank::Ass) {
+        if (c.trump == Suit::Schelln && rules.schellAssGuaterIsWeli) return Card::weli();
+        return Card{c.trump, Rank::Seven};
+    }
+    return Card{c.trump, static_cast<Rank>(rankValue(c.schlag) + 1)};
 }
 
 Card rechterOf(const Contract& c) {
@@ -30,16 +37,18 @@ Card rechterOf(const Contract& c) {
 
 bool isSchlag(Card card, const Contract& c) { return card.rank == c.schlag; }
 
-bool isTrump(Card card, const Contract& c) {
-    return card.suit == c.trump || card == rechterOf(c);
+bool isTrump(Card card, const Contract& c, const Rules& rules) {
+    if (card.suit == c.trump || card == rechterOf(c)) return true;
+    if (card.isWeli() && rules.weliAlwaysTrump) return true;
+    auto g = guaterOf(c, rules);
+    return g && card == *g;
 }
 
 int strength(Card card, const Contract& c, Suit led, const Rules& rules) {
-    if (rules.guater) {
-        if (auto g = guaterOf(c); g && card == *g) return kRankGuater;
-    }
+    if (auto g = guaterOf(c, rules); g && card == *g) return kRankGuater;
     if (card == rechterOf(c)) return kRankRechter;
     if (isSchlag(card, c)) return kRankBlind;
+    if (card.isWeli() && rules.weliAlwaysTrump) return kRankTrump;  // lowest trump
     if (card.suit == c.trump) return kRankTrump + rankValue(card.rank);
     if (card.suit == led) return kRankLed + rankValue(card.rank);
     return 0;
@@ -117,6 +126,32 @@ void Game::startHand() {
         }
     }
 
+    // The cutter (right of the dealer) may look at the bottom card, which
+    // stays out of play; in some places the dealer also sees the top card of
+    // the remaining stock and the bottom card.
+    peekCount_ = {};
+    if (rules_.cutterSeesBottomCard) {
+        peeks_[static_cast<std::size_t>(cutter())][0] = deck[cards::kWattenDeckSize - 1];
+        peekCount_[static_cast<std::size_t>(cutter())] = 1;
+    }
+    if (rules_.dealerSeesTopAndBottom) {
+        auto& d = peeks_[static_cast<std::size_t>(dealer_)];
+        d[0] = deck[next];
+        d[1] = deck[cards::kWattenDeckSize - 1];
+        peekCount_[static_cast<std::size_t>(dealer_)] = 2;
+    }
+
+    // "Es gehen die Vier": exactly one team gestrichen, the other >= 4 behind.
+    vierDecider_ = -1;
+    if (rules_.limitRule == LimitRule::Vier && isGespannt(0) != isGespannt(1)) {
+        const int team = isGespannt(0) ? 0 : 1;
+        if (scores_[static_cast<std::size_t>(team)] - scores_[static_cast<std::size_t>(1 - team)] >= 4) {
+            // The announcer (dealer or Vorhand) of the gestrichen team decides.
+            vierDecider_ = teamOf(dealer_) == team ? dealer_ : nextSeat(dealer_);
+        }
+    }
+    resume_ = -1;
+
     schlag_.reset();
     trump_.reset();
     trick_ = Trick{};
@@ -134,10 +169,27 @@ void Game::startHand() {
     trick_.leader = vorhand();
 }
 
+bool Game::raisingBlocked() const {
+    return rules_.limitRule == LimitRule::Vier && (isGespannt(0) || isGespannt(1));
+}
+
 bool Game::canRaise(int seat) const {
-    if (phase_ != Phase::Play || seat != current_) return false;
+    // Any player may raise at any time during the play, teams alternating.
+    if (phase_ != Phase::Play || seat < 0 || seat >= kSeats) return false;
     const int team = teamOf(seat);
-    return lastRaiseTeam_ != team && !isGespannt(team);
+    return lastRaiseTeam_ != team && !isGespannt(team) && !raisingBlocked();
+}
+
+std::span<const Card> Game::knownOut(int seat) const {
+    return {peeks_[static_cast<std::size_t>(seat)].data(), static_cast<std::size_t>(peekCount_[static_cast<std::size_t>(seat)])};
+}
+
+bool Game::mustAnswerTrump(int seat) const {
+    switch (rules_.trumpObligation) {
+        case TrumpObligation::AllPlayers: return true;
+        case TrumpObligation::AnnouncersOnly: return seat == dealer_ || seat == vorhand();
+        case TrumpObligation::None: default: return false;
+    }
 }
 
 CardSet Game::legalPlays(int seat) const {
@@ -145,22 +197,21 @@ CardSet Game::legalPlays(int seat) const {
     if (phase_ != Phase::Play || seat != current_) return out;
     const Hand& hand = hands_[static_cast<std::size_t>(seat)];
     for (Card c : hand.cards()) out.insert(c);
-    if (trick_.count == 0) return out;
+    if (trick_.count == 0 || !mustAnswerTrump(seat)) return out;
 
     const Contract c = *contract();
-    const bool obligation =
-        rules_.trumpObligation == TrumpObligation::Always ||
-        (rules_.trumpObligation == TrumpObligation::FirstTrickOnly && trickNumber_ == 0);
-    if (!obligation || !isTrump(trick_.cards[0].card, c)) return out;
+    const Card lead = trick_.cards[0].card;
+    if (!isTrump(lead, c, rules_)) return out;
+    const std::optional<Card> guater = guaterOf(c, rules_);
+    if (guater && lead == *guater && !rules_.guaterLeadForcesTrump) return out;
 
-    // Trump was led: answer with a trump or a Schlag if you hold one that you
-    // are obliged to give. Rechter and Guater never have to be given.
-    const std::optional<Card> guater = rules_.guater ? guaterOf(c) : std::nullopt;
+    // Trump was led: answer with a trump or beat it with a Schlag. Rechter
+    // and Guater never have to be given.
     auto exempt = [&](Card card) { return card == rechterOf(c) || (guater && card == *guater); };
     CardSet answers;
     bool obliged = false;
     for (Card card : hand.cards()) {
-        if (isTrump(card, c) || isSchlag(card, c)) {
+        if (isTrump(card, c, rules_) || isSchlag(card, c)) {
             answers.insert(card);
             if (!exempt(card)) obliged = true;
         }
@@ -169,7 +220,9 @@ CardSet Game::legalPlays(int seat) const {
 }
 
 bool Game::isLegal(int seat, const Action& a) const {
-    if (seat != current_) return false;
+    if (seat < 0 || seat >= kSeats) return false;
+    // Raising and conceding are allowed out of turn; everything else isn't.
+    if (a.kind != Action::Kind::Raise && a.kind != Action::Kind::Concede && seat != current_) return false;
     switch (a.kind) {
         case Action::Kind::AnnounceSchlag:
             return phase_ == Phase::AnnounceSchlag;
@@ -182,6 +235,8 @@ bool Game::isLegal(int seat, const Action& a) const {
         case Action::Kind::Accept:
         case Action::Kind::Fold:
             return phase_ == Phase::RaisePending;
+        case Action::Kind::Concede:
+            return phase_ == Phase::Play;
     }
     return false;
 }
@@ -198,6 +253,13 @@ bool Game::apply(int seat, const Action& a) {
             trump_ = a.suit;
             phase_ = Phase::Play;
             current_ = trick_.leader;
+            if (vierDecider_ >= 0) {
+                // The gestrichen team decides before the first card.
+                phase_ = Phase::RaisePending;
+                raiser_ = -1;
+                resume_ = trick_.leader;
+                current_ = vierDecider_;
+            }
             break;
         case Action::Kind::Play:
             hands_[static_cast<std::size_t>(seat)].remove(a.card);
@@ -210,19 +272,35 @@ bool Game::apply(int seat, const Action& a) {
             break;
         case Action::Kind::Raise:
             raiser_ = seat;
+            resume_ = current_;
             phase_ = Phase::RaisePending;
-            current_ = nextSeat(seat);  // first opponent to the left answers
+            current_ = nextSeat(seat);  // the opponent to the raiser's left answers
             break;
         case Action::Kind::Accept:
-            ++handValue_;
-            lastRaiseTeam_ = teamOf(raiser_);
+            if (raiser_ < 0) {
+                // "Es gehen die Vier": the gestrichen team holds.
+                handValue_ = 4;
+                lastRaiseTeam_ = 1 - teamOf(vierDecider_);
+            } else {
+                ++handValue_;
+                lastRaiseTeam_ = teamOf(raiser_);
+            }
             phase_ = Phase::Play;
-            current_ = raiser_;
+            current_ = resume_;
             raiser_ = -1;
             break;
         case Action::Kind::Fold:
-            // Refusing a raise concedes the hand at its value before the raise.
-            finishHand(teamOf(raiser_), true);
+            if (raiser_ < 0) {
+                // Refusing "the four": the other team scores the agreed points.
+                handValue_ = rules_.vierFoldPoints;
+                finishHand(1 - teamOf(vierDecider_), true);
+            } else {
+                // Refusing a raise concedes the hand at its value before the raise.
+                finishHand(teamOf(raiser_), true);
+            }
+            break;
+        case Action::Kind::Concede:
+            finishHand(1 - teamOf(seat), true);
             break;
     }
     return true;
@@ -268,6 +346,8 @@ PlayerView Game::view(int seat) const {
     v.phase = phase_;
     v.currentSeat = current_;
     v.hand = hands_[static_cast<std::size_t>(seat)].cards();
+    v.legal = legalPlays(seat);
+    v.canRaise = canRaise(seat);
     for (int s = 0; s < kSeats; ++s) v.handSizes[static_cast<std::size_t>(s)] = hands_[static_cast<std::size_t>(s)].size();
     v.schlag = schlag_;
     v.trump = trump_;
@@ -278,6 +358,8 @@ PlayerView Game::view(int seat) const {
     v.scores = scores_;
     v.handValue = handValue_;
     v.lastRaiseTeam = lastRaiseTeam_;
+    v.vierDecision = vierDecision();
+    v.knownOut = knownOut(seat);
     v.rules = &rules_;
     return v;
 }

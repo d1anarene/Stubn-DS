@@ -15,8 +15,10 @@ struct Settings {
     Language language = Language::German;
     /// House rules used for new Wattn matches (and shared when hosting).
     int targetScore = 15;
-    wattn::TrumpObligation trumpObligation = wattn::TrumpObligation::Always;
+    wattn::TrumpObligation trumpObligation = wattn::TrumpObligation::AllPlayers;
     bool guater = true;
+    wattn::LimitRule limitRule = wattn::LimitRule::Vier;
+    bool weliAlwaysTrump = false;
     /// Statistics: finished matches (any mode) and how many we won.
     int matchesPlayed = 0;
     int matchesWon = 0;
@@ -26,6 +28,8 @@ struct Settings {
         r.targetScore = targetScore;
         r.trumpObligation = trumpObligation;
         r.guater = guater;
+        r.limitRule = limitRule;
+        r.weliAlwaysTrump = weliAlwaysTrump;
         return r;
     }
 

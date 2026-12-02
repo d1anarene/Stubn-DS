@@ -26,6 +26,25 @@ std::uint32_t get32(const std::uint8_t* p) {
            (static_cast<std::uint32_t>(p[2]) << 16) | (static_cast<std::uint32_t>(p[3]) << 24);
 }
 
+std::uint8_t encodeRuleFlags(const Rules& r) {
+    return static_cast<std::uint8_t>((r.guater ? 1 : 0) | (r.weliAlwaysTrump ? 2 : 0) |
+                                     (r.limitRule == LimitRule::NoRaise ? 4 : 0) |
+                                     (r.guaterLeadForcesTrump ? 8 : 0) | (r.weliSchlagHasGuater ? 16 : 0) |
+                                     (r.schellAssGuaterIsWeli ? 32 : 0) | (r.cutterSeesBottomCard ? 64 : 0) |
+                                     (r.dealerSeesTopAndBottom ? 128 : 0));
+}
+
+void decodeRuleFlags(std::uint8_t f, Rules& r) {
+    r.guater = f & 1;
+    r.weliAlwaysTrump = f & 2;
+    r.limitRule = (f & 4) ? LimitRule::NoRaise : LimitRule::Vier;
+    r.guaterLeadForcesTrump = f & 8;
+    r.weliSchlagHasGuater = f & 16;
+    r.schellAssGuaterIsWeli = f & 32;
+    r.cutterSeesBottomCard = f & 64;
+    r.dealerSeesTopAndBottom = f & 128;
+}
+
 constexpr int kTwoPartners[] = {0, 2};
 constexpr int kTwoOpponents[] = {0, 1};
 constexpr int kFour[] = {0, 1, 2, 3};
@@ -99,6 +118,7 @@ std::optional<Action> decodeAction(std::uint8_t kind, std::uint8_t payload) {
         case Action::Kind::Raise: return Action::raise();
         case Action::Kind::Accept: return Action::accept();
         case Action::Kind::Fold: return Action::fold();
+        case Action::Kind::Concede: return Action::concede();
     }
     return std::nullopt;
 }
@@ -201,8 +221,8 @@ HostBuffer HostSession::buildPacket() const {
     put32(&b[20], static_cast<std::uint32_t>(setup.seed));
     b[24] = static_cast<std::uint8_t>(setup.rules.targetScore);
     b[25] = static_cast<std::uint8_t>(setup.rules.trumpObligation);
-    b[26] = setup.rules.guater ? 1 : 0;
-    b[27] = replaced_;
+    b[26] = encodeRuleFlags(setup.rules);
+    b[27] = static_cast<std::uint8_t>((replaced_ & 0x0F) | ((setup.rules.vierFoldPoints & 0x0F) << 4));
 
     // Send the log from the slowest client onwards.
     const auto& log = match_->log();
@@ -265,7 +285,8 @@ void ClientSession::receive(std::span<const std::uint8_t> p) {
         setup.seed = get32(&p[20]);
         setup.rules.targetScore = p[24];
         setup.rules.trumpObligation = static_cast<TrumpObligation>(p[25]);
-        setup.rules.guater = p[26] != 0;
+        decodeRuleFlags(p[26], setup.rules);
+        setup.rules.vierFoldPoints = p[27] >> 4;
         setup.rules.baseValue = p[31] & 0x0F;
         setup.rules.gespanntMargin = p[31] >> 4;
         setup.firstDealer = 3;
