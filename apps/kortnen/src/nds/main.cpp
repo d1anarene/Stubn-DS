@@ -1,6 +1,7 @@
 // Kortnen DS — Nintendo DS entry point. All game/UI logic lives in the
 // platform-independent `kortnen::App`; this file only wires it to hardware.
 
+#include <fat.h>
 #include <nds.h>
 
 #include "app.hpp"
@@ -14,8 +15,13 @@ int main() {
 
     stubn::nds::Display display;
     stubn::nds::InputReader input;
+    // Settings live on the card the ROM runs from (DLDI). Without a card
+    // filesystem the game still runs, it just doesn't remember anything.
+    const bool haveFs = fatInitDefault();
+    kortnen::SettingsFile settingsFile("/data/kortnen/settings.dat");
+
     kortnen::NdsRadio radio;
-    kortnen::App app(&radio);
+    kortnen::App app(&radio, haveFs ? &settingsFile : nullptr);
 
     app.draw(display.top(), display.bottom(), {true, true});
     display.invalidateAll();

@@ -64,6 +64,12 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    four instances (System → Multiplayer) until more hardware is available.
 - Result: _not yet tested_
 
+### HW-10 — Language is remembered (v0.1.0+)
+1. On the DSpico, switch the language to Italiano, power off, start again.
+2. Expect: Italian on start; `/data/kortnen/settings.dat` (8 bytes) on the card.
+3. In melonDS without an SD image: the game must still start (nothing saved).
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

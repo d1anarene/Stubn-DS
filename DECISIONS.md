@@ -66,3 +66,11 @@ packet loss needs no retransmission logic. Protocol logic is pure C++ tested
 natively with a lossy simulated link; only `NdsRadio` touches DSWifi. Linked
 against `dswifi9_noip` with `WIFI_LOCAL_ONLY` (no IP stack: −65 KB code, less
 RAM). Local multiplayer runs in DS-compatibility mode on a DSi (DSWifi limit).
+
+## D10 — Settings as a tiny checksummed file via stdio (2026-12-02)
+
+`fatInitDefault()` mounts the card the ROM runs from; afterwards plain stdio
+works on DS and desktop alike, so the same `SettingsFile` code is unit-tested
+natively. 8-byte versioned blob with checksum; corrupt or foreign data is
+ignored. No filesystem (e.g. emulator without SD image) simply means nothing
+is remembered.

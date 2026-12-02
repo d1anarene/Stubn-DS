@@ -10,6 +10,7 @@
 #include "strings.hpp"
 #include "multiplayer_screen.hpp"
 #include "radio.hpp"
+#include "settings.hpp"
 #include "wattn_screen.hpp"
 
 namespace kortnen {
@@ -61,8 +62,9 @@ private:
 /// InputFrame per frame and draw when it reports changes.
 class App {
 public:
-    /// `radio` must outlive the App; null means no wireless (desktop).
-    explicit App(Radio* radio = nullptr);
+    /// `radio` and `settings` must outlive the App. Null radio means no
+    /// wireless (desktop); null settings means nothing is remembered.
+    explicit App(Radio* radio = nullptr, const SettingsFile* settings = nullptr);
 
     /// Advances one frame. Returns which screens must be redrawn.
     Redraw update(const stubn::ui::InputFrame& input);
@@ -77,6 +79,7 @@ private:
     Context ctx_;
     ScreenId screen_ = ScreenId::Title;
     TitleScreen title_;
+    const SettingsFile* settingsFile_;
     NullRadio noRadio_;
     Radio& radio_;
     WattnScreen wattn_;

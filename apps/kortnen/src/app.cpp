@@ -177,14 +177,23 @@ void MessageScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
 // ---------------------------------------------------------------------------
 // App
 
-App::App(Radio* radio)
-    : radio_(radio ? *radio : noRadio_), multiplayer_(radio_), about_(Text::AboutTitle, Text::AboutBody) {}
+App::App(Radio* radio, const SettingsFile* settings)
+    : settingsFile_(settings),
+      radio_(radio ? *radio : noRadio_),
+      multiplayer_(radio_),
+      about_(Text::AboutTitle, Text::AboutBody) {
+    if (settingsFile_) {
+        if (auto s = settingsFile_->load()) ctx_.language = s->language;
+    }
+}
 
 Redraw App::update(const InputFrame& input) {
     ++frames_;
     switch (screen_) {
         case ScreenId::Title: {
+            const Language before = ctx_.language;
             TitleScreen::Outcome o = title_.update(input, ctx_);
+            if (ctx_.language != before && settingsFile_) settingsFile_->save(Settings{ctx_.language});
             if (o.navigate) {
                 screen_ = *o.navigate;
                 // The frame count when the player starts varies from game to

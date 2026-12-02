@@ -42,11 +42,12 @@ Milestones are internal checkpoints; work continues across them.
 - ✅ Hand and decisions on touchscreen: Schlag grid, trump buttons, raise (X / tap),
   accept/fold, results; pause menu (Start)
 - ✅ Full matches playable with buttons only and with touch only (tested end-to-end)
-- ⏳ Card animations (deal, play, collect trick)
+- ✅ Card animations (play, collect trick)
+- ✅ Card ranking help for the current contract (shown while paused)
+- ✅ Language remembered on the card (`/data/kortnen/settings.dat`, FAT via DLDI)
 - ⏳ Sound effects (Maxmod)
-- ⏳ Settings + save data (language, house rules, statistics)
+- ⏳ House rules and statistics in settings
 - ⏳ Seat configuration screen and difficulty levels
-- ⏳ Help screen explaining the card ranking
 
 ## M5 — Local wireless multiplayer ✅ (pending hardware verification)
 

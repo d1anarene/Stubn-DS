@@ -10,6 +10,7 @@ add_library(kortnen_core STATIC
     src/wattn/rules.cpp
     src/art.cpp
     src/multiplayer_screen.cpp
+    src/settings.cpp
     src/strings.cpp
     src/wattn_screen.cpp
 )
