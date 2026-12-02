@@ -15,9 +15,7 @@ bool applyEntry(Game& game, const LogEntry& e, const std::vector<Deal>& deals) {
 
 Match::Match(const MatchSetup& setup)
     : setup_(setup),
-      game_(setup.rules, setup.seed, setup.firstDealer),
-      cpus_{CpuPlayer(setup.seed * 31 + 1, setup.difficulty), CpuPlayer(setup.seed * 31 + 2, setup.difficulty),
-            CpuPlayer(setup.seed * 31 + 3, setup.difficulty), CpuPlayer(setup.seed * 31 + 4, setup.difficulty)} {
+      game_(setup.rules, setup.seed, setup.firstDealer) {
     if (!setup_.deals.empty()) game_.setNextDeal(setup_.deals[0]);
     game_.startHand();
     log_.reserve(512);
@@ -49,7 +47,12 @@ void Match::runCpus() {
         if (p == Phase::HandOver || p == Phase::MatchOver) return;
         const int seat = game_.currentSeat();
         if (setup_.seats[static_cast<std::size_t>(seat)] != SeatKind::Cpu) return;
-        if (!submit(seat, cpus_[static_cast<std::size_t>(seat)].decide(game_.view(seat)))) return;
+        // Each decision's randomness depends only on the seed and the
+        // position in the log, so a restored save plays on identically.
+        const std::uint64_t mix = (setup_.seed ^ 0x9E3779B97F4A7C15ull) * (log_.size() + 1) * 31 +
+                                  static_cast<std::uint64_t>(seat);
+        CpuPlayer cpu(mix, setup_.difficulty);
+        if (!submit(seat, cpu.decide(game_.view(seat)))) return;
     }
 }
 

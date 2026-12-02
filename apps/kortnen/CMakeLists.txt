@@ -12,6 +12,7 @@ add_library(kortnen_core STATIC
     src/art.cpp
     src/assistant.cpp
     src/multiplayer_screen.cpp
+    src/savegame.cpp
     src/settings.cpp
     src/sound.cpp
     src/help_strings.cpp

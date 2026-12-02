@@ -68,7 +68,6 @@ private:
     MatchSetup setup_;
     Game game_;
     std::vector<LogEntry> log_;
-    std::array<CpuPlayer, kSeats> cpus_;
 };
 
 }  // namespace kortnen::wattn
