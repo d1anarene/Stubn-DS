@@ -29,6 +29,7 @@ enum Tag : std::uint8_t {
     kWeliTrump,
     kPlayed,
     kWon,
+    kCardFigures,
 };
 
 std::uint16_t sum16(std::span<const std::uint8_t> d) {
@@ -104,6 +105,7 @@ std::vector<std::uint8_t> encodeSettings(const Settings& s) {
     put(out, kTable, s.tableTheme);
     put(out, kSound, s.sound);
     put(out, kAnimations, s.animations);
+    put(out, kCardFigures, s.cardFigures);
     put(out, kDifficulty, static_cast<int>(s.difficulty));
     put(out, kSpeed, static_cast<int>(s.speed));
     put(out, kManualTricks, s.manualTricks);
@@ -144,6 +146,7 @@ std::optional<Settings> decodeSettings(std::span<const std::uint8_t> d) {
             case kTable: s.tableTheme = num; break;
             case kSound: s.sound = num != 0; break;
             case kAnimations: s.animations = num != 0; break;
+            case kCardFigures: s.cardFigures = num != 0; break;
             case kDifficulty: s.difficulty = pick(num, wattn::Difficulty::Hard, wattn::Difficulty::Normal); break;
             case kSpeed: s.speed = pick(num, Speed::Instant, Speed::Normal); break;
             case kManualTricks: s.manualTricks = num != 0; break;

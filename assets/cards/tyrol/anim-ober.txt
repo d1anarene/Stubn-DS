@@ -1,0 +1,35 @@
+# Ober animation: he lifts his suit symbol a little higher when chosen.
+layer torso 2 0 17 22 base
+layer eyes 8 10 6 1 parent torso
+layer arm 19 11 10 10 base          # the raised arm; the symbol follows it
+attach symbol arm
+
+clip torso breathe loop
+frame 1500
+frame 1500 0 -1
+clip torso bow once
+frame 90 0 -2
+frame 90 0 -1
+frame 90
+clip torso cheer loop
+frame 200 0 -1
+frame 200
+
+clip eyes blink loop
+frame 2900
+frame 130
+S....S
+clip eyes open once
+frame 1000
+
+clip arm lift loop
+frame 260 0 -1
+frame 260
+clip arm high loop
+frame 180 0 -2
+frame 180 0 -1
+
+sequence idle torso=breathe eyes=blink
+sequence selected torso=breathe eyes=open arm=lift
+sequence played torso=bow eyes=blink
+sequence winning torso=cheer eyes=open arm=high

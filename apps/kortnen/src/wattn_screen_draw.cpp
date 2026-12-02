@@ -261,7 +261,9 @@ void WattnScreen::drawTrick(Canvas& canvas) const {
             canvas.fillRoundRect(r.inset(-3), 6, bright ? col::brass : col::red);
             canvas.fillRoundRect(r.inset(-1), 4, col::white);
         }
-        art::drawCard(canvas, pc.card, r);
+        std::uint32_t tick = 0;
+        const auto motion = tableMotion(t, i, tick);
+        art::drawCard(canvas, pc.card, r, motion, tick);
     }
 }
 
@@ -508,7 +510,9 @@ void WattnScreen::drawHand(Canvas& canvas, const std::optional<Advice>& tip) con
         const bool pressed = interactive && hand_.pressed() == i;
         if (focused) r = r.translated(0, pressed ? -4 : -8);
         if (focused) canvas.fillRoundRect(r.inset(-2), 5, selected_ == i ? col::red : col::brass);
-        art::drawCard(canvas, card, r);
+        std::uint32_t tick = 0;
+        const auto motion = handMotion(i, tick);
+        art::drawCard(canvas, card, r, motion, tick);
 
         // What the card means this hand: ribbon for Guater/Rechter/Blinde,
         // brass frame for other trumps.

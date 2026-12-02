@@ -131,6 +131,57 @@ void WattnScreen::start(MatchPort* port, TableGuide* guide) {
     coach_.clear();
 }
 
+stubn::theme::CardMotion WattnScreen::tableMotion(const Trick& t, int i, std::uint32_t& tick) const {
+    using stubn::theme::CardMotion;
+    const PlayedCard& pc = t.cards[static_cast<std::size_t>(i)];
+    if (anim_.kind == Animation::Kind::Collect || (anim_.kind == Animation::Kind::Play && i == t.count - 1)) {
+        tick = 0;  // in flight: still picture
+        return CardMotion::Idle;
+    }
+    if (showTrick_ && pc.seat == t.winner) {
+        tick = ticks_ - trickShownAt_;
+        return CardMotion::Winning;
+    }
+    const std::uint32_t landed = landedAt_[static_cast<std::size_t>(pc.seat)];
+    tick = ticks_ >= landed ? ticks_ - landed : 0;
+    return CardMotion::Played;
+}
+
+stubn::theme::CardMotion WattnScreen::handMotion(int i, std::uint32_t& tick) const {
+    using stubn::theme::CardMotion;
+    if (anim_.kind == Animation::Kind::Deal) {
+        tick = 0;
+        return CardMotion::Idle;
+    }
+    const bool focused = mode() == Mode::Play && (hand_.focused() == i || selected_ == i);
+    // Offsets per card, so the figures don't blink in unison.
+    tick = ticks_ + static_cast<std::uint32_t>(i) * 53u;
+    return focused ? CardMotion::Selected : CardMotion::Idle;
+}
+
+std::uint32_t WattnScreen::tableAnimKey() const {
+    const Game& g = *view_;
+    const Trick& t = showTrick_ ? g.lastTrick() : g.trick();
+    std::uint32_t key = 0;
+    for (int i = 0; i < t.count; ++i) {
+        std::uint32_t tick = 0;
+        const auto motion = tableMotion(t, i, tick);
+        key = key * 131u + art::cardAnimationKey(t.cards[static_cast<std::size_t>(i)].card, motion, tick);
+    }
+    return key;
+}
+
+std::uint32_t WattnScreen::handAnimKey() const {
+    auto cards = view_->hand(port_->localSeat()).cards();
+    std::uint32_t key = 0;
+    for (int i = 0; i < static_cast<int>(cards.size()); ++i) {
+        std::uint32_t tick = 0;
+        const auto motion = handMotion(i, tick);
+        key = key * 131u + art::cardAnimationKey(cards[static_cast<std::size_t>(i)], motion, tick);
+    }
+    return key;
+}
+
 void WattnScreen::startDeal() {
     // Cards slide into the hand one by one (cancelled if animations are off).
     anim_ = {Animation::Kind::Deal, 0, kDealStep * wattn::kHandSize};
@@ -276,6 +327,7 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ct
     TableGuide* guide = activeGuide(ctx);
     if (g.trickNumber() > trickBefore) {
         showTrick_ = true;
+        trickShownAt_ = ticks_;
         timer_ = trickDelay_;
         handTricks_.push_back(g.lastTrick());
         const TrickExplanation why = explainTrick(g.lastTrick(), *g.contract(), g.rules());
@@ -290,8 +342,11 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ct
         timer_ = cpuDelay_;
     }
     if (guide) guide->onEntryShown(env(ctx, namer), e);
-    if (e.seat != LogEntry::kNextHand && e.action.kind == Action::Kind::Play && animate_)
-        anim_ = {Animation::Kind::Play, 0, kPlayFrames};
+    if (e.seat != LogEntry::kNextHand && e.action.kind == Action::Kind::Play) {
+        if (animate_) anim_ = {Animation::Kind::Play, 0, kPlayFrames};
+        // The figure bows once it has landed.
+        landedAt_[static_cast<std::size_t>(e.seat)] = ticks_ + (animate_ ? kPlayFrames : 0);
+    }
     hand_.setCount(g.hand(port_->localSeat()).size());
     continue_.setFocused(0);
     humanTurn_ = false;
@@ -357,9 +412,19 @@ void WattnScreen::handlePlay(const InputFrame& input, Outcome& out) {
 
 WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) {
     Outcome out;
+    ++ticks_;
     port_->update();
     assistOn_ = ctx.settings.assist || tutorial_;
     applyPace(ctx);
+    // Living figures: redraw a screen only when one of its pictures changes.
+    if (const std::uint32_t k = tableAnimKey(); k != topAnimKey_) {
+        topAnimKey_ = k;
+        out.redraw.top = true;
+    }
+    if (const std::uint32_t k = handAnimKey(); k != bottomAnimKey_) {
+        bottomAnimKey_ = k;
+        out.redraw.bottom = true;
+    }
     const bool finished = caughtUp() && view_->phase() == Phase::MatchOver;
     if (!port_->connected() && !finished) {
         out.exitToMenu = true;

@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "stubn/gfx/animation.hpp"
 #include "tyrol_art.hpp"
 
 namespace stubn::carddeck {
@@ -27,37 +28,58 @@ constexpr int kUnter = 5, kAss = 8;
 const std::array<const Sprite*, 4> kSuits{&art::suit_herz, &art::suit_schelln, &art::suit_laab, &art::suit_oachl};
 const std::array<const Sprite*, 4> kOrnaments{&art::ornament_herz, &art::ornament_schelln, &art::ornament_laab,
                                               &art::ornament_oachl};
-const std::array<std::array<const Sprite*, 4>, 3> kFigures{{
-    {&art::unter_herz, &art::unter_schelln, &art::unter_laab, &art::unter_oachl},
-    {&art::ober_herz, &art::ober_schelln, &art::ober_laab, &art::ober_oachl},
-    {&art::koenig_herz, &art::koenig_schelln, &art::koenig_laab, &art::koenig_oachl},
-}};
 // Bold 9 px index glyphs with Arabic numerals: readable on the DS screen.
 const std::array<const Sprite*, 9> kRanks{&art::rank_w, &art::rank_7, &art::rank_8, &art::rank_9, &art::rank_10,
                                           &art::rank_u, &art::rank_o, &art::rank_k, &art::rank_a};
 
 int clampSuit(int s) { return s >= 0 && s < 4 ? s : 0; }
 
-/// Draws `sprite` centred horizontally in `area`, standing on its bottom
-/// edge; taller sprites are cropped at the bottom instead of scaled.
+/// Where an illustration of `w` x `h` goes in `area`: centred, standing on
+/// a strip of meadow if there is room, else on the bottom edge; taller ones
+/// are cropped at the bottom instead of scaled.
+gfx::Point placeIllustration(Canvas& canvas, int w, int h, const Rect& area) {
+    const int x = area.x + (area.w - w) / 2;
+    int y = area.y;
+    if (h + 2 <= area.h) {
+        y = area.bottom() - 2 - h;
+        canvas.fillRect({area.x + 2, area.bottom() - 3, area.w - 4, 2}, kGrass);
+        canvas.hline(area.x + 3, area.bottom() - 1, area.w - 6, kGrassDark);
+    } else if (h <= area.h) {
+        y = area.bottom() - h;
+    }
+    return {x, y};
+}
+
 void drawIllustration(Canvas& canvas, const Sprite& sprite, const Rect& area) {
     const Rect saved = canvas.clip();
     canvas.setClip(area.intersect(saved));
-    const int x = area.x + (area.w - sprite.width) / 2;
-    int y = area.y;
-    if (sprite.height + 2 <= area.h) {
-        // Room to stand on a strip of meadow, as the old cards show.
-        y = area.bottom() - 2 - sprite.height;
-        canvas.fillRect({area.x + 2, area.bottom() - 3, area.w - 4, 2}, kGrass);
-        canvas.hline(area.x + 3, area.bottom() - 1, area.w - 6, kGrassDark);
-    } else if (sprite.height <= area.h) {
-        y = area.bottom() - sprite.height;
-    }
-    canvas.drawSprite(sprite, x, y);
+    const gfx::Point p = placeIllustration(canvas, sprite.width, sprite.height, area);
+    canvas.drawSprite(sprite, p.x, p.y);
     canvas.setClip(saved);
 }
 
-void drawFace(Canvas& canvas, theme::CardFace card, const Rect& r) {
+/// Unter, Ober or König of `suit` playing `sequence`. The figure is clipped
+/// to the picture area, so the index above it never moves or gets covered.
+void drawFigure(Canvas& canvas, int figure, int suit, const Rect& area, int sequence, std::uint32_t tick) {
+    const art::FigureArt& fa = art::figures[figure];
+    const gfx::AnimFigure& anim = *fa.anim;
+    const Rect saved = canvas.clip();
+    canvas.setClip(area.intersect(saved));
+    const gfx::Point p = placeIllustration(canvas, anim.width, anim.height, area);
+    gfx::Point offsets[gfx::kMaxAnimLayers]{};
+    gfx::drawFigure(canvas, anim, art::figurePalette[suit], sequence, tick, p.x, p.y, offsets);
+    auto offsetOf = [&](int layer) { return layer >= 0 ? offsets[layer] : gfx::Point{}; };
+    const art::Decor& d = fa.decor[suit];
+    if (d.sprite) {
+        const gfx::Point o = offsetOf(d.layer);
+        canvas.drawSprite(*d.sprite, p.x + d.x + o.x, p.y + d.y + o.y);
+    }
+    const gfx::Point o = offsetOf(fa.holdLayer);
+    canvas.drawSprite(*kSuits[static_cast<std::size_t>(suit)], p.x + fa.holdX + o.x, p.y + fa.holdY + o.y);
+    canvas.setClip(saved);
+}
+
+void drawCard(Canvas& canvas, theme::CardFace card, const Rect& r, int sequence, std::uint32_t tick) {
     const int suit = clampSuit(card.rank == 0 ? 1 : card.suit);
     const int rank = card.rank >= 0 && card.rank <= kAss ? card.rank : 1;
     const Sprite& symbol = *kSuits[static_cast<std::size_t>(suit)];
@@ -89,8 +111,7 @@ void drawFace(Canvas& canvas, theme::CardFace card, const Rect& r) {
         canvas.drawSprite(symbol, area.x + (area.w - 22) / 2, ornY - 6, 2);
         canvas.setClip(saved);
     } else {
-        const int figure = rank - kUnter;  // 0 Unter, 1 Ober, 2 König
-        drawIllustration(canvas, *kFigures[static_cast<std::size_t>(figure)][static_cast<std::size_t>(suit)], area);
+        drawFigure(canvas, rank - kUnter, suit, area, sequence, tick);  // 0 Unter, 1 Ober, 2 König
     }
 }
 
@@ -98,7 +119,19 @@ void drawSuit(Canvas& canvas, int suit, int x, int y, int scale) {
     canvas.drawSprite(*kSuits[static_cast<std::size_t>(clampSuit(suit))], x, y, scale);
 }
 
-constexpr theme::DeckTheme kTyrol{{"Tirol", "Tirolo", "Tyrol", "Tirol"}, drawFace, drawSuit};
+void drawFace(Canvas& canvas, theme::CardFace card, const Rect& r) { drawCard(canvas, card, r, art::kIdle, 0); }
+
+void drawAnimated(Canvas& canvas, theme::CardFace card, const Rect& r, theme::CardMotion motion,
+                  std::uint32_t tick) {
+    drawCard(canvas, card, r, static_cast<int>(motion), tick);
+}
+
+std::uint32_t animationKey(theme::CardFace card, theme::CardMotion motion, std::uint32_t tick) {
+    if (card.rank < kUnter || card.rank >= kAss) return 0;  // only the figures move
+    return gfx::figureKey(*art::figures[card.rank - kUnter].anim, static_cast<int>(motion), tick);
+}
+
+constexpr theme::DeckTheme kTyrol{{"Tirol", "Tirolo", "Tyrol", "Tirol"}, drawFace, drawSuit, drawAnimated, animationKey};
 
 }  // namespace
 

@@ -1,5 +1,6 @@
 #include "app.hpp"
 
+#include "art.hpp"
 #include "sound.hpp"
 #include "themes.hpp"
 
@@ -25,6 +26,7 @@ App::App(Services services) : services_(std::move(services)), radio_(services_.r
 void App::applyPersonalSettings() {
     themes::select(ctx_.settings.deckTheme, ctx_.settings.backTheme, ctx_.settings.tableTheme);
     setSfxEnabled(ctx_.settings.sound);
+    art::setCardFigures(ctx_.settings.cardFigures);
 }
 
 void App::saveSettings() const {

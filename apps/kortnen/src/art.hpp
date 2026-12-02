@@ -2,6 +2,7 @@
 
 #include "cards/card.hpp"
 #include "stubn/gfx/canvas.hpp"
+#include "stubn/theme/theme.hpp"
 
 namespace kortnen::art {
 
@@ -15,6 +16,15 @@ inline constexpr int kHandCardH = 64;
 
 /// Card face filling `r` (use one of the sizes above). Original artwork.
 void drawCard(stubn::gfx::Canvas& canvas, cards::Card card, const stubn::gfx::Rect& r);
+/// Card face with an animated picture (face-card figures blink, breathe and
+/// move). Falls back to the still picture if the deck has none or figure
+/// animation is switched off. `tick`: frames since the motion started.
+void drawCard(stubn::gfx::Canvas& canvas, cards::Card card, const stubn::gfx::Rect& r,
+              stubn::theme::CardMotion motion, std::uint32_t tick);
+/// Changes exactly when drawCard(…, motion, tick)'s picture changes.
+std::uint32_t cardAnimationKey(cards::Card card, stubn::theme::CardMotion motion, std::uint32_t tick);
+/// Turns the living figures on or off (setting "Animated figures").
+void setCardFigures(bool on);
 /// Card back filling `r`.
 void drawCardBack(stubn::gfx::Canvas& canvas, const stubn::gfx::Rect& r);
 /// The original simple card art ("Schlicht" deck theme).

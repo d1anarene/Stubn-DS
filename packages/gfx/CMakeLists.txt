@@ -1,6 +1,7 @@
 # stubn::gfx — platform-independent software rendering: colors, canvas,
 # bitmap fonts. Builds for host and DS.
 add_library(stubn_gfx STATIC
+    src/animation.cpp
     src/canvas.cpp
     src/font.cpp
     src/font_stubn_sans.cpp

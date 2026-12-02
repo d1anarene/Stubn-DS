@@ -17,6 +17,7 @@ TEST(settings_round_trip_with_every_field) {
     s.tableTheme = 1;
     s.sound = false;
     s.animations = false;
+    s.cardFigures = false;
     s.difficulty = wattn::Difficulty::Hard;
     s.speed = Speed::Slow;
     s.manualTricks = true;

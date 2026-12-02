@@ -1,5 +1,6 @@
 # The Schelln Ober has a gold chain over his coat.
 at 8 18
+layer torso
 .g......g
 ..g....g.
 ...gggg..

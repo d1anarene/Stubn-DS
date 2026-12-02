@@ -97,7 +97,12 @@ Milestones are internal checkpoints; work continues across them.
   text pixel art → generated sprites, CI check); lattice backs
 - ✅ Animations: cards dealt into the hand, cards flying to the table, tricks
   sliding to the winner, screen fades, pressed-button feedback
-- ⏳ melonDS/hardware check of menus, saving and the new deck (HW-13)
+- ✅ Readability pass: bold Arabic index, 11 px suit symbols with distinct
+  silhouettes/colours, one large symbol on number cards, golden Weli, larger
+  cards (40×56 table, 46×64 hand)
+- ✅ Living figures: layered, palette-swapped animation (idle, selected,
+  played, winning) with GIF/sprite-sheet previews; setting to switch off
+- ⏳ melonDS/hardware check of menus, saving, the deck and figure animation (HW-13)
 
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes

@@ -20,6 +20,7 @@ namespace c = stubn::ui::tokens::color;
 
 namespace {
 int gDeck = 0, gBack = 0, gTable = 0;
+bool gFigures = true;
 }  // namespace
 
 namespace {
@@ -232,6 +233,24 @@ void drawSuit(Canvas& canvas, Suit suit, int x, int y, int scale) {
 void drawCard(Canvas& canvas, cards::Card card, const Rect& r) {
     themes::deck(gDeck).draw(canvas, {static_cast<int>(card.suit), static_cast<int>(card.rank)}, r);
 }
+
+void drawCard(Canvas& canvas, cards::Card card, const Rect& r, stubn::theme::CardMotion motion, std::uint32_t tick) {
+    const auto& deck = themes::deck(gDeck);
+    const stubn::theme::CardFace face{static_cast<int>(card.suit), static_cast<int>(card.rank)};
+    if (gFigures && deck.drawAnimated) {
+        deck.drawAnimated(canvas, face, r, motion, tick);
+    } else {
+        deck.draw(canvas, face, r);
+    }
+}
+
+std::uint32_t cardAnimationKey(cards::Card card, stubn::theme::CardMotion motion, std::uint32_t tick) {
+    const auto& deck = themes::deck(gDeck);
+    if (!gFigures || !deck.animationKey) return 0;
+    return deck.animationKey({static_cast<int>(card.suit), static_cast<int>(card.rank)}, motion, tick);
+}
+
+void setCardFigures(bool on) { gFigures = on; }
 
 void drawCardBack(Canvas& canvas, const Rect& r) { themes::back(gBack).draw(canvas, r); }
 

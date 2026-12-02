@@ -90,11 +90,16 @@ void Canvas::drawMask(const Mask16& mask, int x, int y, Color c, int scale) {
 }
 
 void Canvas::drawSprite(const Sprite& sprite, int x, int y, int scale) {
-    const std::uint8_t* px = sprite.pixels;
-    for (int sy = 0; sy < sprite.height; ++sy) {
-        for (int sx = 0; sx < sprite.width; ++sx, ++px) {
-            if (*px == 0) continue;
-            const Color c = sprite.palette[*px];
+    drawIndexed(sprite.pixels, sprite.width, sprite.height, sprite.width, sprite.palette, x, y, scale);
+}
+
+void Canvas::drawIndexed(const std::uint8_t* pixels, int width, int height, int stride, const Color* palette, int x,
+                         int y, int scale) {
+    for (int sy = 0; sy < height; ++sy) {
+        const std::uint8_t* px = pixels + sy * stride;
+        for (int sx = 0; sx < width; ++sx) {
+            if (px[sx] == 0) continue;
+            const Color c = palette[px[sx]];
             if (scale == 1)
                 setPixel(x + sx, y + sy, c);
             else

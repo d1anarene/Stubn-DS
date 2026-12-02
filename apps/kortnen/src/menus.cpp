@@ -399,6 +399,7 @@ std::vector<OptionRow> AppearanceScreen::optionRows(const Context& ctx) const {
         {str(l, Text::TableTheme), std::string(themes::tableName(s.tableTheme, l))},
         {str(l, Text::Sound), onOff(s.sound)},
         {str(l, Text::Animations), onOff(s.animations)},
+        {str(l, Text::CardFigures), onOff(s.cardFigures)},
         {str(l, Text::Back), ""},
     };
 }
@@ -422,12 +423,14 @@ MenuOutcome AppearanceScreen::update(const InputFrame& input, Context& ctx) {
         case Row::Table: s.tableTheme = wrap(s.tableTheme, d, themes::tableCount()); break;
         case Row::Sound: s.sound = !s.sound; break;
         case Row::Animations: s.animations = !s.animations; break;
+        case Row::CardFigures: s.cardFigures = !s.cardFigures; break;
         case Row::Done:
             playSfx(Sfx::Click);
             out.nav = Nav::Back;
             return out;
     }
     themes::select(s.deckTheme, s.backTheme, s.tableTheme);
+    art::setCardFigures(s.cardFigures);
     setSfxEnabled(s.sound);
     playSfx(Sfx::Click);
     out.settingsChanged = true;

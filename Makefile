@@ -30,6 +30,7 @@ test: host
 preview: host
 	@mkdir -p $(PREVIEW_DIR)
 	./build/host/apps/kortnen/kortnen-preview $(PREVIEW_DIR) 2
+	python3 tools/cards/build_deck.py assets/cards/tyrol --animations $(PREVIEW_DIR)/anim
 
 ds:
 	@if [ -z "$$BLOCKSDS" ]; then \

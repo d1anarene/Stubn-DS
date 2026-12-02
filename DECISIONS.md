@@ -119,3 +119,16 @@ costumed figures) but is drawn from scratch. Its source is text pixel art in
 `assets/cards/tyrol/`, converted by a dependency-free Python script into a
 committed C++ file; CI checks the two match. Art is never scaled at runtime
 (figures are cropped on small cards) so it stays crisp on 256×192 screens.
+
+## D16 — Living card figures as layered, palette-swapped clips (2026-12-02)
+
+Face-card figures animate (blink, breathe, wave; idle/selected/played/winning)
+through a small generic runtime in `stubn::gfx` (`AnimFigure`: one indexed
+base image, region or own-pixel layers with parents, clips, sequences),
+authored in the same text pixel-art format and compiled into constant C++ data
+by `build_deck.py`. One image per figure serves all suits via palettes, which
+also cut the deck's art from ~45 KB to ~8 KB. Screens redraw only when a
+figure's `figureKey` changes. Readability comes first and is enforced by
+tests: no frame may alter the index rows or the card edge. A setting switches
+figures off; animation never blocks game flow. Previews: GIFs and a sprite
+sheet from the same tool. PNG import is left as a future loader in one place.

@@ -69,6 +69,11 @@ public:
     /// `scale` x `scale` screen pixels (integer scaling keeps pixel art crisp).
     void drawSprite(const Sprite& sprite, int x, int y, int scale = 1);
 
+    /// Draws `width` x `height` palette indices read with row `stride` (index
+    /// 0 transparent). Lets animation layers reuse parts of a larger image.
+    void drawIndexed(const std::uint8_t* pixels, int width, int height, int stride, const Color* palette, int x,
+                     int y, int scale = 1);
+
     /// Blends every pixel in `r` toward `c` by `t`/256 (e.g. to dim an area).
     void tint(const Rect& r, Color c, int t);
 

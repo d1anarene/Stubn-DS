@@ -37,6 +37,8 @@ struct Settings {
     int tableTheme = 0;      ///< Index into the table themes.
     bool sound = true;
     bool animations = true;
+    /// Face-card figures blink, breathe and move (purely cosmetic).
+    bool cardFigures = true;
 
     // --- Wattn: how new games are set up ---
     wattn::Difficulty difficulty = wattn::Difficulty::Normal;

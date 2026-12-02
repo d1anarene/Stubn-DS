@@ -137,6 +137,7 @@ constexpr std::array<Row, kTexts> kStrings{{
     {"Spiel starten", "Inizia", "Start game", "Lousgian"},
     {"Ton", "Suono", "Sound", "Ton"},
     {"Animationen", "Animazioni", "Animations", "Animationen"},
+    {"Lebende Figuren", "Figure animate", "Animated figures", "Lebige Figurn"},
     {"Karten", "Carte", "Cards", "Kortn"},
     {"Rückseite", "Dorso", "Card back", "Ruckseitn"},
     {"Tisch", "Tavolo", "Table", "Tisch"},

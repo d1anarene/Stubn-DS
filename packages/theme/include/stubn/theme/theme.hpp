@@ -26,12 +26,27 @@ struct CardFace {
     int rank;
 };
 
+/// What a card is doing, for decks with animated pictures. `tick` passed with
+/// it counts display frames (60 per second) since the motion started.
+enum class CardMotion : std::uint8_t {
+    Idle,      ///< In the hand or lying on the table.
+    Selected,  ///< Focused / chosen in the hand.
+    Played,    ///< Just landed on the table.
+    Winning,   ///< Wins the trick on show.
+};
+
 struct DeckTheme {
     Names names;
-    /// Draws the face of `card` filling `r` (table cards ~36x50, hand cards ~42x60).
+    /// Draws the face of `card` filling `r` (table cards 40x56, hand cards 46x64).
     void (*draw)(gfx::Canvas& canvas, CardFace card, const gfx::Rect& r);
     /// Draws a suit symbol (for headers, chips, buttons) at roughly 11x11 * scale.
     void (*drawSuit)(gfx::Canvas& canvas, int suit, int x, int y, int scale);
+    /// Optional: animated face. Must keep rank and suit readable in every frame.
+    void (*drawAnimated)(gfx::Canvas& canvas, CardFace card, const gfx::Rect& r, CardMotion motion,
+                         std::uint32_t tick) = nullptr;
+    /// Optional: changes exactly when drawAnimated's picture changes, so
+    /// screens redraw only on real changes (0 = never animated).
+    std::uint32_t (*animationKey)(CardFace card, CardMotion motion, std::uint32_t tick) = nullptr;
 };
 
 struct BackTheme {

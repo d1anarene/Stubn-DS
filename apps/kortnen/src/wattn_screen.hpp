@@ -9,6 +9,7 @@
 #include "screen.hpp"
 #include "stubn/gfx/canvas.hpp"
 #include "stubn/ui/coach.hpp"
+#include "stubn/theme/theme.hpp"
 #include "stubn/ui/focus_list.hpp"
 #include "table_guide.hpp"
 #include "wattn/cpu.hpp"
@@ -134,6 +135,11 @@ private:
     void drawMatchResult(stubn::gfx::Canvas& canvas, const Context& ctx) const;
     void drawTrickHistory(stubn::gfx::Canvas& canvas, Language lang) const;
     void drawCardCounts(stubn::gfx::Canvas& canvas) const;
+    // Living card figures: which motion a card shows and for how long.
+    stubn::theme::CardMotion tableMotion(const wattn::Trick& t, int i, std::uint32_t& tick) const;
+    stubn::theme::CardMotion handMotion(int i, std::uint32_t& tick) const;
+    std::uint32_t tableAnimKey() const;
+    std::uint32_t handAnimKey() const;
     void applyPace(const Context& ctx);
     bool knowsContract() const;
     void drawHelpOverlay(stubn::gfx::Canvas& canvas, Language lang) const;
@@ -163,6 +169,10 @@ private:
     Animation anim_{};
     void startDeal();
     int timer_ = 0;
+    std::uint32_t ticks_ = 0;           ///< Frames since the screen started.
+    std::array<std::uint32_t, wattn::kSeats> landedAt_{};  ///< When each seat's card landed.
+    std::uint32_t trickShownAt_ = 0;
+    std::uint32_t topAnimKey_ = 0, bottomAnimKey_ = 0;
     bool showTrick_ = false;
     bool paused_ = false;
     bool helpOpen_ = false;

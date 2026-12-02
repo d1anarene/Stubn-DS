@@ -102,6 +102,10 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 4. On both DSi screens the Tirol deck is crisp and every card (VII–X, U, O,
    K, A, Weli) is recognisable at arm's length; compare backs and tables.
 5. Screen fades look smooth (master brightness) and never swallow input.
+6. Living figures: Unter/Ober/König in the hand blink and breathe, the
+   focused one moves, a played one bows, the trick winner cheers. The game
+   stays smooth (no stutter in card flights or menus) with figures on; with
+   *Lebende Figuren* off all cards are still. Index and suit symbol never move.
 - Result: _not yet tested_
 
 ### HW-6 — Original DS / DS Lite (when available)
