@@ -108,3 +108,14 @@ four languages).
 `stubn::ui::Coach` (message queue with once-only keys), coach panel and
 highlight are game-independent and live in packages/ui, so future Kortnen
 games get tutorials and contextual help without new UI code.
+
+## D15 — Themes are local, decks are text pixel art (2026-12-02)
+
+Decks, backs and tables are `stubn::theme` structs chosen per console; game
+and network code only know logical card ids, so each player sees their own
+theme in multiplayer. The default "Tirol" deck follows the traditional
+Salzburg/Tyrolean pattern (white cards, two-tone suits, Roman numerals,
+costumed figures) but is drawn from scratch. Its source is text pixel art in
+`assets/cards/tyrol/`, converted by a dependency-free Python script into a
+committed C++ file; CI checks the two match. Art is never scaled at runtime
+(figures are cropped on small cards) so it stays crisp on 256×192 screens.

@@ -1,0 +1,27 @@
+# Kortnen "Tirol" deck — original pixel art inspired by the Tyrolean and
+# Salzburg patterns. One character = one pixel; '.' is transparent.
+k 2A211C   # ink outline
+w FFFBF2   # white
+W D9CFBC   # white shade
+i F4EAD2   # ivory card
+s F2C49B   # skin
+S D99A72   # skin shade
+c E8907A   # cheeks
+m A0302B   # mouth
+g E8B64C   # gold
+G A87A22   # gold shade
+l 6B4A2E   # leather
+L 3E2717   # leather dark / shoes
+n 3A3A48   # dark cloth
+y 8C8C96   # grey (beards)
+Y C9C9CF   # light grey
+r C8352E   # red (crown jewels, ribbons)
+
+# Per-suit colours (colourful Salzburg-style costumes): a/A coat, b/B second garment, h/H hair, f feather,
+# p/P/q suit symbol fill / shade / highlight, x beard of the König.
+@herz    a=C8352E A=8E211D b=E8B830 B=B08420 h=6B4226 H=4A2C18 f=FFFBF2 p=E0352E P=8E1F22 q=FF9C90 x=F4F1EA
+@schelln a=2D5A9E A=1E3E70 b=C8352E B=8E211D h=E3C068 H=B08A3A f=C8352E p=EEC43C P=C8962A q=FFF0B0 x=A8A8B0
+@laab    a=2E7D4F A=1D5636 b=E8B830 B=B08420 h=3A2A20 H=1E1612 f=E8B64C p=3E9A5E P=1F5E3A q=BFE3B0 x=4A3628
+@oachl   a=E0B030 A=A87E1E b=2D5A9E B=1E3E70 h=B5502E H=7E3520 f=3F8A5A p=EEC43C P=C8352E q=F8E8A0 x=C0602E
+v 4F9A62   # laurel
+V 2E6B47   # laurel shade

@@ -82,6 +82,22 @@ Milestones are internal checkpoints; work continues across them.
   completable by buttons and by touch (tested in all four languages)
 - ⏳ Play the lesson in melonDS and on DSi (HW-12)
 
+## M8 — Gameplay UX, match configuration and polish 🔄
+- ✅ Wattn menu: new game, continue, local multiplayer, learn, settings, back
+- ✅ Game setup (name, CPU difficulty, 11/15/18, open/Blindwatten, CPU speed,
+  trick confirmation, assistance, house rules), saved on the SD card
+- ✅ Header with match score, target, stakes, trick score, tricks still
+  needed, Schlag/Trumpf (hidden in Blindwatten); cards left per player
+- ✅ CPU speeds slow/normal/fast/instant; manual or timed trick confirmation
+- ✅ Round result with trick history; match result with rematch/settings/menu
+- ✅ Pause menu with settings, restart, save & exit, concede, main menu;
+  save games validated by replay, broken/incompatible saves handled
+- ✅ Theme system (`packages/theme`): deck, back and table per player, local only
+- ✅ "Tirol" deck in the style of the Salzburg pattern (`packages/carddeck`,
+  text pixel art → generated sprites, CI check); lattice backs
+- ⏳ Animations: dealing, card selection, menu transitions beyond the fade
+- ⏳ melonDS/hardware check of menus, saving and the new deck (HW-13)
+
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)
@@ -92,7 +108,6 @@ Milestones are internal checkpoints; work continues across them.
 
 1. Hardware/melonDS pass (HARDWARE_TESTS.md HW-1 … HW-12), fix findings
 2. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten
-3. CPU difficulty levels
 4. Second game → extract `packages/cards`, `packages/l10n`, `packages/net`
 
 ## Known limitations / blockers

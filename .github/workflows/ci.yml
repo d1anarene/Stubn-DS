@@ -22,6 +22,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Generated card art is up to date
+        run: |
+          python3 tools/cards/build_deck.py assets/cards/tyrol "$RUNNER_TEMP/tyrol_art.cpp"
+          diff -u packages/carddeck/src/tyrol_art.cpp "$RUNNER_TEMP/tyrol_art.cpp"
       - name: Configure
         run: cmake --preset host
       - name: Build

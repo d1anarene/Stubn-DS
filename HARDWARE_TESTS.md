@@ -91,6 +91,19 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    their experience (docs/games/wattn-rules.md).
 - Result: _not yet tested_
 
+### HW-13 — Menus, save games and the Tirol deck (v0.2.0+)
+1. Start a new game from the Wattn menu with changed setup values; power off,
+   power on: the values are kept (`/data/kortnen/settings.dat`).
+2. Pause (START) → Save & exit; power off; "Continue" restores the same hand,
+   scores and turn. Delete or truncate `wattn.sav` on the SD card: the menu
+   shows a notice instead of crashing.
+3. Every CPU speed feels right (slow ~1.5 s, normal ~0.8 s, fast ~0.3 s,
+   instant); manual trick confirmation waits for A or a tap.
+4. On both DSi screens the Tirol deck is crisp and every card (VII–X, U, O,
+   K, A, Weli) is recognisable at arm's length; compare backs and tables.
+5. Screen fades look smooth (master brightness) and never swallow input.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

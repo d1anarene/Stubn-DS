@@ -116,4 +116,23 @@ TEST(rect_geometry) {
     CHECK_EQ(r.center(), (Point{25, 40}));
 }
 
+TEST(sprite_draws_palette_indices_and_skips_transparent) {
+    Buffer b(6, 4);
+    b.canvas.clear(1);
+    const std::uint8_t px[] = {0, 1, 2, 2, 1, 0};
+    const Color pal[] = {0, 10, 20};
+    const Sprite s{3, 2, px, pal};
+    b.canvas.drawSprite(s, 1, 1);
+    CHECK_EQ(b.canvas.pixel(1, 1), Color{1});  // transparent keeps the background
+    CHECK_EQ(b.canvas.pixel(2, 1), Color{10});
+    CHECK_EQ(b.canvas.pixel(3, 1), Color{20});
+    CHECK_EQ(b.canvas.pixel(1, 2), Color{20});
+    CHECK_EQ(b.canvas.pixel(3, 2), Color{1});
+    // Scaled and clipped at the buffer edge without writing outside.
+    b.canvas.drawSprite(s, 4, 2, 2);
+    CHECK_EQ(b.canvas.pixel(4, 2), Color{1});
+    CHECK_EQ(b.canvas.pixel(5, 2), Color{1});
+    CHECK_EQ(b.canvas.pixel(4, 3), Color{1});
+}
+
 TEST_MAIN()

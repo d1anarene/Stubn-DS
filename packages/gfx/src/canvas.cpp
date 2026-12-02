@@ -89,6 +89,20 @@ void Canvas::drawMask(const Mask16& mask, int x, int y, Color c, int scale) {
     }
 }
 
+void Canvas::drawSprite(const Sprite& sprite, int x, int y, int scale) {
+    const std::uint8_t* px = sprite.pixels;
+    for (int sy = 0; sy < sprite.height; ++sy) {
+        for (int sx = 0; sx < sprite.width; ++sx, ++px) {
+            if (*px == 0) continue;
+            const Color c = sprite.palette[*px];
+            if (scale == 1)
+                setPixel(x + sx, y + sy, c);
+            else
+                fillRect({x + sx * scale, y + sy * scale, scale, scale}, c);
+        }
+    }
+}
+
 void Canvas::fillPattern(const Rect& r, Color a, Color b, int period) {
     Rect area = r.intersect(clip_);
     if (area.empty() || period <= 0) return;

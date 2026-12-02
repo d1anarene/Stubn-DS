@@ -3,6 +3,7 @@
 #include <array>
 
 #include "art.hpp"
+#include "stubn/carddeck/tyrol.hpp"
 #include "stubn/theme/theme.hpp"
 #include "stubn/ui/theme.hpp"
 
@@ -29,7 +30,8 @@ void classicSuit(Canvas& canvas, int suit, int x, int y, int scale) {
     art::classicSuit(canvas, static_cast<cards::Suit>(suit), x, y, scale);
 }
 
-const std::array<DeckTheme, 1> kDecks{{
+const std::array<DeckTheme, 2> kDecks{{
+    stubn::carddeck::tyrolDeck(),
     {{"Schlicht", "Semplice", "Simple", "Schlicht"}, classicFace, classicSuit},
 }};
 

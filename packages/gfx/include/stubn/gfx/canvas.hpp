@@ -19,6 +19,16 @@ struct Mask16 {
     const std::uint16_t* rows;
 };
 
+/// A palette-indexed image: `pixels` holds width*height palette indices,
+/// row by row; index 0 is transparent. Used for multi-colour pixel art such
+/// as card illustrations (see tools/cards/build_deck.py).
+struct Sprite {
+    int width;
+    int height;
+    const std::uint8_t* pixels;
+    const Color* palette;
+};
+
 /// Software renderer over a 16-bit pixel buffer that the canvas does not own.
 ///
 /// All drawing is clipped to the current clip rectangle (initially the whole
@@ -54,6 +64,10 @@ public:
 
     /// Draws the set bits of `mask` at (x, y), each scaled to `scale` pixels.
     void drawMask(const Mask16& mask, int x, int y, Color c, int scale = 1);
+
+    /// Draws `sprite` with its top-left corner at (x, y), each pixel scaled to
+    /// `scale` x `scale` screen pixels (integer scaling keeps pixel art crisp).
+    void drawSprite(const Sprite& sprite, int x, int y, int scale = 1);
 
     /// Blends every pixel in `r` toward `c` by `t`/256 (e.g. to dim an area).
     void tint(const Rect& r, Color c, int t);

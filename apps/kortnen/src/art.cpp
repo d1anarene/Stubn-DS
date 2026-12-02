@@ -198,12 +198,29 @@ void classicCard(Canvas& canvas, cards::Card card, const Rect& r) {
 void kortnenBack(Canvas& canvas, const Rect& r, Color face, Color shade, Color frame) {
     canvas.fillRoundRect(r, 3, c::ink);
     canvas.fillRoundRect(r.inset(1), 2, c::white);
-    Rect inner = r.inset(3);
-    canvas.fillPattern(inner, face, shade, 3);
+    const Rect inner = r.inset(3);
+    canvas.fillRect(inner, face);
+    // Diamond lattice, as on traditional backs (bit masks: no division).
+    for (int y = inner.y; y < inner.bottom(); ++y) {
+        for (int x = inner.x; x < inner.right(); ++x) {
+            const int u = x - inner.x, v = y - inner.y;
+            if (((u + v) & 3) == 0 || ((u - v) & 3) == 0) canvas.setPixel(x, y, shade);
+        }
+    }
     canvas.strokeRect(inner, frame);
-    Point center = inner.center();
-    canvas.fillRect({center.x - 3, center.y - 3, 7, 7}, frame);
-    canvas.fillRect({center.x - 1, center.y - 1, 3, 3}, face);
+    canvas.strokeRect(inner.inset(2), frame);
+    // Kortnen medallion with the "K" monogram.
+    if (inner.w >= 20) {
+        const Point center = inner.center();
+        const Rect medal{center.x - 6, center.y - 7, 13, 14};
+        canvas.fillRoundRect(medal.inset(-1), 4, c::ink);
+        canvas.fillRoundRect(medal, 4, frame);
+        canvas.fillRoundRect(medal.inset(1), 3, face);
+        stubn::gfx::drawTextIn(canvas, stubn::gfx::fonts::stubnSans(), "K", medal.translated(1, 0), frame);
+    } else {
+        const Point center = inner.center();
+        canvas.fillRect({center.x - 2, center.y - 2, 5, 5}, frame);
+    }
 }
 
 // --- Theme dispatch -------------------------------------------------------

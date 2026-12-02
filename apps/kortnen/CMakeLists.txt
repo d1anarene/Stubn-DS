@@ -25,7 +25,7 @@ add_library(kortnen_core STATIC
     src/wattn_screen_draw.cpp
 )
 target_include_directories(kortnen_core PUBLIC src)
-target_link_libraries(kortnen_core PUBLIC stubn::theme stubn::ui stubn::gfx stubn::options)
+target_link_libraries(kortnen_core PUBLIC stubn::carddeck stubn::theme stubn::ui stubn::gfx stubn::options)
 target_compile_definitions(kortnen_core PRIVATE KORTNEN_VERSION="${PROJECT_VERSION}")
 
 if(NINTENDO_DS)

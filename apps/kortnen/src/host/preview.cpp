@@ -12,8 +12,11 @@
 #include <vector>
 
 #include "app.hpp"
+#include "art.hpp"
+#include "themes.hpp"
 #include "host/loop_radio.hpp"
 #include "stubn/gfx/png.hpp"
+#include "stubn/theme/theme.hpp"
 #include "stubn/ui/input.hpp"
 #include "stubn/ui/theme.hpp"
 #include "wattn_screen.hpp"
@@ -75,6 +78,42 @@ struct Console {
     }
 };
 
+/// Every card of every deck theme at hand and table size, plus the backs.
+bool deckSheets(const std::string& dir, int scale) {
+    namespace art = kortnen::art;
+    constexpr int kGap = 4;
+    constexpr int kCols = 9;
+    const int w = kGap + kCols * (art::kHandCardW + kGap);
+    const int h = kGap + 4 * (art::kHandCardH + kGap) + 4 * (art::kTableCardH + kGap) + art::kHandCardH + kGap;
+    bool ok = true;
+    for (int d = 0; d < kortnen::themes::deckCount(); ++d) {
+        std::vector<Color> px(static_cast<std::size_t>(w * h));
+        Canvas canvas{px.data(), w, h};
+        stubn::theme::drawTable(canvas, kortnen::themes::table(0));
+        const auto& deck = kortnen::themes::deck(d);
+        int y = kGap;
+        for (int size = 0; size < 2; ++size) {
+            const int cw = size == 0 ? art::kHandCardW : art::kTableCardW;
+            const int ch = size == 0 ? art::kHandCardH : art::kTableCardH;
+            for (int suit = 0; suit < 4; ++suit, y += ch + kGap) {
+                for (int rank = 1; rank <= 8; ++rank) {
+                    deck.draw(canvas, {suit, rank}, {kGap + (rank - 1) * (cw + kGap), y, cw, ch});
+                }
+                if (suit == 1) deck.draw(canvas, {1, 0}, {kGap + 8 * (cw + kGap), y, cw, ch});
+            }
+        }
+        for (int b = 0; b < kortnen::themes::backCount(); ++b) {
+            kortnen::themes::back(b).draw(canvas, {kGap + b * (art::kHandCardW + kGap), y, art::kHandCardW, art::kHandCardH});
+        }
+        for (int s = 0; s < 4; ++s) deck.drawSuit(canvas, s, w - 4 * 26 + s * 26, y + 4, 2);
+        const std::string path = dir + "/deck-" + std::to_string(d) + ".png";
+        const bool written = stubn::gfx::writePng(path, canvas, scale);
+        std::printf("%s %s\n", written ? "wrote" : "FAILED", path.c_str());
+        ok &= written;
+    }
+    return ok;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -84,7 +123,7 @@ int main(int argc, char** argv) {
     }
     const std::string dir = argv[1];
     const int scale = argc > 2 ? std::atoi(argv[2]) : 2;
-    bool ok = true;
+    bool ok = deckSheets(dir, scale);
 
     // Menus.
     {
