@@ -29,7 +29,8 @@ public:
     static constexpr int kHeaderH = 30;      ///< Two-row score header on the top screen.
     static constexpr int kPlayFrames = 9;    ///< Card flying onto the table.
     static constexpr int kCollectFrames = 12;///< Trick sliding to its winner.
-    static constexpr int kStatusH = 28;      ///< Two-line status bar on the touchscreen.
+    static constexpr int kStatusH = 28;
+    static constexpr int kDealStep = 4;       ///< Frames per card dealt into the hand.      ///< Two-line status bar on the touchscreen.
 
     enum class Mode {
         Waiting,  ///< Someone else is about to act.
@@ -155,11 +156,12 @@ private:
 
     /// Card movement on the top screen. While running, input and log replay wait.
     struct Animation {
-        enum class Kind { None, Play, Collect } kind = Kind::None;
+        enum class Kind { None, Play, Collect, Deal } kind = Kind::None;
         int frame = 0;
         int frames = 0;
     };
     Animation anim_{};
+    void startDeal();
     int timer_ = 0;
     bool showTrick_ = false;
     bool paused_ = false;

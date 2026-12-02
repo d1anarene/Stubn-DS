@@ -123,11 +123,17 @@ void WattnScreen::start(MatchPort* port, TableGuide* guide) {
     humanTurn_ = false;
     raisePressed_ = raiseTouch_ = false;
     anim_ = {};
+    startDeal();
     resultSound_ = false;
     handAnnounced_ = false;
     selected_ = -1;
     trickLine_.clear();
     coach_.clear();
+}
+
+void WattnScreen::startDeal() {
+    // Cards slide into the hand one by one (cancelled if animations are off).
+    anim_ = {Animation::Kind::Deal, 0, kDealStep * wattn::kHandSize};
 }
 
 void WattnScreen::applyPace(const Context& ctx) {
@@ -248,6 +254,7 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ct
         handAnnounced_ = false;
         trickLine_.clear();
         handTricks_.clear();
+        startDeal();
     } else {
         const Action& a = e.action;
         Bubble& b = bubbles_[static_cast<std::size_t>(e.seat)];
@@ -368,8 +375,8 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
     const SeatNamer namer = [&](int s) { return seatName(ctx.settings.language, s); };
     TableGuide* guide = activeGuide(ctx);
 
-    // Tell the guide about a freshly dealt hand once it's on screen.
-    if (!handAnnounced_ && caughtUp()) {
+    // Tell the guide about a freshly dealt hand once it's in the player's hand.
+    if (!handAnnounced_ && caughtUp() && anim_.kind != Animation::Kind::Deal) {
         handAnnounced_ = true;
         if (guide) guide->onHandShown(env(ctx, namer));
     }
@@ -425,9 +432,14 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
         return out;
     }
 
-    // Cards in motion: only the top screen changes.
+    // Cards in motion: only the top screen changes (the hand while dealing).
+    if (anim_.kind == Animation::Kind::Deal && !animate_) anim_ = {};
     if (anim_.kind != Animation::Kind::None) {
         out.redraw.top = true;
+        if (anim_.kind == Animation::Kind::Deal) {
+            out.redraw.bottom = true;
+            if (anim_.frame % kDealStep == 0) playSfx(Sfx::Card);
+        }
         if (++anim_.frame >= anim_.frames) {
             if (anim_.kind == Animation::Kind::Collect) {
                 showTrick_ = false;

@@ -496,9 +496,13 @@ void WattnScreen::drawHand(Canvas& canvas, const std::optional<Advice>& tip) con
     auto rects = handRects(count);
     const CardSet legal = g.legalPlays(me);
     const auto contract = g.contract();
-    for (int i = 0; i < count; ++i) {
+    // While dealing, cards arrive one by one and slide up into place.
+    const bool dealing = anim_.kind == Animation::Kind::Deal;
+    const int dealt = dealing ? anim_.frame / kDealStep + 1 : count;
+    for (int i = 0; i < count && i < dealt; ++i) {
         const Card card = cards[static_cast<std::size_t>(i)];
         Rect r = rects[static_cast<std::size_t>(i)];
+        if (dealing && i == dealt - 1) r = r.translated(0, (kDealStep - anim_.frame % kDealStep) * 8);
         const bool interactive = m == Mode::Play;
         const bool focused = interactive && (hand_.focused() == i || selected_ == i);
         const bool pressed = interactive && hand_.pressed() == i;

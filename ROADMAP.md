@@ -95,7 +95,8 @@ Milestones are internal checkpoints; work continues across them.
 - ✅ Theme system (`packages/theme`): deck, back and table per player, local only
 - ✅ "Tirol" deck in the style of the Salzburg pattern (`packages/carddeck`,
   text pixel art → generated sprites, CI check); lattice backs
-- ⏳ Animations: dealing, card selection, menu transitions beyond the fade
+- ✅ Animations: cards dealt into the hand, cards flying to the table, tricks
+  sliding to the winner, screen fades, pressed-button feedback
 - ⏳ melonDS/hardware check of menus, saving and the new deck (HW-13)
 
 ## M6 — Polish and more games 💤
