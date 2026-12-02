@@ -48,3 +48,21 @@ German, Italian, English and South Tyrolean dialect from day one, stored as
 `std::string_view` tables in UTF-8. Tests check completeness, glyph coverage
 and layout fit. A shared `packages/l10n` will be extracted when a second app
 needs it.
+
+## D8 — Matches are a deterministic action log (2026-12-02)
+
+`wattn::Match` records every action on top of the seeded engine. The UI
+replays the log with its own pacing, and networking only has to agree on the
+log. This removes any separate "sync state" code and lets the same table UI
+serve singleplayer, host and client. Trade-off: a modified client could
+compute other players' hands from the seed; acceptable for local play among
+friends.
+
+## D9 — Host-authoritative protocol over DSWifi multiplayer frames (2026-12-02)
+
+Fixed-size CMD/REPLY frames once per frame (DSWifi's contention-free
+multiplayer transfers), state-repeating rather than acknowledgement-driven, so
+packet loss needs no retransmission logic. Protocol logic is pure C++ tested
+natively with a lossy simulated link; only `NdsRadio` touches DSWifi. Linked
+against `dswifi9_noip` with `WIFI_LOCAL_ONLY` (no IP stack: −65 KB code, less
+RAM). Local multiplayer runs in DS-compatibility mode on a DSi (DSWifi limit).

@@ -47,6 +47,7 @@ public:
     struct Outcome {
         Redraw redraw;
         bool exitToMenu = false;
+        bool connectionLost = false;
     };
     Outcome update(const stubn::ui::InputFrame& input);
     void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;
@@ -79,7 +80,7 @@ private:
     void onHumanTurnStart();
     bool humanCanRaise() const;
     bool caughtUp() const;
-    std::string_view seatName(const Context& ctx, int seat) const;
+    std::string seatName(const Context& ctx, int seat) const;
     int screenPos(int seat) const;
 
     LocalPort local_;

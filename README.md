@@ -9,12 +9,13 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 
 | App | Status |
 | --- | --- |
-| **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Singleplayer Wattn playable against CPU players |
+| **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Wattn playable against CPU players and with up to four consoles over local wireless |
 
 <p>
 <img src="docs/images/kortnen-title.png" width="256" alt="Kortnen DS title screen">
 <img src="docs/images/wattn-play.png" width="256" alt="Choosing a card in Wattn">
 <img src="docs/images/wattn-trick.png" width="256" alt="A finished trick">
+<img src="docs/images/multiplayer-lobby.png" width="256" alt="Wireless lobby">
 </p>
 
 Targets the original Nintendo DS, DS Lite and DSi (DS mode). Every screen works

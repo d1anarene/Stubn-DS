@@ -55,6 +55,8 @@ public:
 
     /// Authority only: lets CPU seats act until a human must decide.
     void runCpus();
+    /// Authority only: e.g. a CPU takes over for a disconnected player.
+    void setSeatKind(int seat, SeatKind kind) { setup_.seats[static_cast<std::size_t>(seat)] = kind; }
 
 private:
     MatchSetup setup_;

@@ -48,16 +48,24 @@ Milestones are internal checkpoints; work continues across them.
 - ⏳ Seat configuration screen and difficulty levels
 - ⏳ Help screen explaining the card ranking
 
-## M5 — Local wireless multiplayer 💤
-- DSWifi local (ad-hoc/NiFi-style) networking, host/join lobby
-- Deterministic lockstep protocol over the rules engine, tested natively
-- All four seat configurations from the vision
-- melonDS multi-instance tests; hardware tests on 2× DSi
+## M5 — Local wireless multiplayer ✅ (pending hardware verification)
+
+- ✅ Match = deterministic action log; table UI replays it (same UI for local/host/client)
+- ✅ Host-authoritative protocol (96-byte CMD / 16-byte REPLY), stale-intent protection
+- ✅ Native tests: full matches over 0/30/50 % packet loss, disconnect → CPU takeover
+- ✅ `NdsRadio` over DSWifi local multiplayer (no router), `dswifi9_noip`, ARM7 dswifi+maxmod core
+- ✅ Multiplayer menu, table-mode choice with seat preview, host lobby, scan/join, guest lobby
+- ✅ Seat modes: Human+CPU vs CPU+CPU (singleplayer), Human+Human vs CPU+CPU,
+  Human+CPU vs Human+CPU, four humans
+- ✅ End-to-end test: two complete apps play a full match over a simulated radio
+- ⏳ Verify on 2× DSi (HW-8, HW-9) and in melonDS multi-instance
+- ⏳ Player names from the DS firmware shown at the table
 
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)
 - Extract shared packages (cards, l10n, storage, net, audio) as needed
+- Optional: Blind Watten variant, house-rule settings screen
 
 ## Known limitations / blockers
 

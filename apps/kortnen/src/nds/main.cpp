@@ -4,6 +4,7 @@
 #include <nds.h>
 
 #include "app.hpp"
+#include "nds/radio_nds.hpp"
 #include "stubn/nds/display.hpp"
 #include "stubn/nds/input.hpp"
 
@@ -13,7 +14,8 @@ int main() {
 
     stubn::nds::Display display;
     stubn::nds::InputReader input;
-    kortnen::App app;
+    kortnen::NdsRadio radio;
+    kortnen::App app(&radio);
 
     app.draw(display.top(), display.bottom(), {true, true});
     display.invalidateAll();

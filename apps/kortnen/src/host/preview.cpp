@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "app.hpp"
+#include "host/loop_radio.hpp"
 #include "wattn_screen.hpp"
 #include "stubn/gfx/png.hpp"
 #include "stubn/ui/input.hpp"
@@ -27,6 +28,7 @@ using stubn::gfx::kScreenWidth;
 constexpr int kHinge = 12;
 
 struct Console {
+    kortnen::LoopRadio* radio = nullptr;
     std::vector<Color> top = std::vector<Color>(kScreenWidth * kScreenHeight);
     std::vector<Color> bottom = std::vector<Color>(kScreenWidth * kScreenHeight);
     Canvas topCanvas{top.data(), kScreenWidth, kScreenHeight};
@@ -34,7 +36,7 @@ struct Console {
     kortnen::App app;
     stubn::ui::InputTracker tracker;
 
-    Console() { app.draw(topCanvas, bottomCanvas, {true, true}); }
+    explicit Console(kortnen::Radio* r = nullptr) : app(r) { app.draw(topCanvas, bottomCanvas, {true, true}); }
 
     void frame(std::uint32_t held, bool touching = false, stubn::gfx::Point at = {}) {
         kortnen::Redraw r = app.update(tracker.next(held, touching, at));
@@ -43,6 +45,10 @@ struct Console {
     void press(std::uint32_t button) {
         frame(button);
         frame(0);
+    }
+    void tap(stubn::gfx::Point p) {
+        frame(0, true, p);
+        frame(0, false);
     }
 
     bool save(const std::string& path, int scale) const {
@@ -74,6 +80,7 @@ int main(int argc, char** argv) {
 
     Console c;
     ok &= c.save(dir + "/title-de.png", scale);
+    c.press(stubn::ui::kButtonDown);
     c.press(stubn::ui::kButtonDown);
     c.frame(stubn::ui::kButtonA);  // hold A: pressed state, language switches on press
     ok &= c.save(dir + "/title-it-pressed.png", scale);
@@ -123,5 +130,30 @@ int main(int argc, char** argv) {
         c.frame(frames % 6 == 0 ? stubn::ui::kButtonA : 0u);
         ++frames;
     }
+
+    // Multiplayer lobby: two consoles over a simulated radio.
+    kortnen::Air air;
+    kortnen::LoopRadio hostRadio(air, 111, 0), guestRadio(air, 222, 1);
+    Console host(&hostRadio), guest(&guestRadio);
+    using kortnen::MultiplayerScreen;
+    host.tap(kortnen::TitleScreen::itemRects()[kortnen::TitleScreen::kMultiplayer].center());
+    ok &= host.save(dir + "/mp-menu.png", scale);
+    host.tap(MultiplayerScreen::itemRect(0).center());
+    ok &= host.save(dir + "/mp-mode.png", scale);
+    host.tap(MultiplayerScreen::itemRect(2).center());
+    guest.tap(kortnen::TitleScreen::itemRects()[kortnen::TitleScreen::kMultiplayer].center());
+    guest.tap(MultiplayerScreen::itemRect(1).center());
+    for (int i = 0; i < 40; ++i) {
+        host.frame(0);
+        guest.frame(0);
+    }
+    ok &= guest.save(dir + "/mp-scan.png", scale);
+    guest.tap(MultiplayerScreen::itemRect(0).center());
+    for (int i = 0; i < 10; ++i) {
+        host.frame(0);
+        guest.frame(0);
+    }
+    ok &= host.save(dir + "/mp-host-lobby.png", scale);
+    ok &= guest.save(dir + "/mp-guest-lobby.png", scale);
     return ok ? 0 : 1;
 }

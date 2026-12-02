@@ -41,6 +41,7 @@ TEST(starts_on_title_in_german) {
 TEST(language_button_cycles_all_languages) {
     Harness h;
     h.press(kButtonDown);
+    h.press(kButtonDown);
     h.press(kButtonA);
     CHECK(h.app.context().language == Language::Italian);
     h.press(kButtonA);
@@ -53,9 +54,24 @@ TEST(language_button_cycles_all_languages) {
 
 TEST(language_change_redraws_both_screens) {
     Harness h;
-    h.press(kButtonDown);
-    Redraw r = h.step(kButtonA);
+    auto p = TitleScreen::itemRects()[TitleScreen::kLanguage].center();
+    h.step(0, true, p);
+    Redraw r = h.step(0, false);
     CHECK(r.top && r.bottom);
+    CHECK(h.app.context().language == Language::Italian);
+    CHECK(h.app.screen() == ScreenId::Title);
+}
+
+TEST(multiplayer_without_radio_shows_message) {
+    Harness h;
+    h.tap(TitleScreen::itemRects()[TitleScreen::kMultiplayer].center());
+    CHECK(h.app.screen() == ScreenId::Multiplayer);
+    h.press(kButtonA);  // host a game
+    CHECK(h.app.multiplayer().page() == MultiplayerScreen::Page::Message);
+    h.press(kButtonA);
+    CHECK(h.app.multiplayer().page() == MultiplayerScreen::Page::Menu);
+    h.press(kButtonB);
+    CHECK(h.app.screen() == ScreenId::Title);
 }
 
 TEST(focus_move_redraws_bottom_only) {
@@ -146,6 +162,13 @@ TEST(wattn_strings_fit_their_buttons) {
         CHECK(stubn::gfx::measureText(font, trumpStatus) <= 250);
         CHECK(stubn::gfx::measureText(font, std::string(tr(lang, Text::OpponentsRaise)) + " 10") <= 250);
         CHECK(stubn::gfx::measureText(font, std::string(tr(lang, Text::MatchWon))) <= 180);
+        for (Text t : {Text::ModePartners, Text::ModeOpponents, Text::ModeFour, Text::HostGame, Text::JoinGame,
+                       Text::StartMatch, Text::Cancel, Text::Multiplayer})
+            CHECK(stubn::gfx::measureText(font, tr(lang, t)) <= 200 - 8);
+        CHECK(stubn::gfx::measureText(font, tr(lang, Text::MultiplayerIntro)) <= 216 - 8);
+        for (Text t : {Text::WaitingForHost, Text::WaitingForPlayers, Text::ConnectionLost, Text::ConnectFailed,
+                       Text::NoWireless, Text::Searching})
+            CHECK(stubn::gfx::measureText(font, tr(lang, t)) <= 216 - 8);
         std::string header = std::string(tr(lang, Text::TeamUs)) + " 14 · 14 " + std::string(tr(lang, Text::TeamThem));
         CHECK(stubn::gfx::measureText(font, header) <= 110);
     }

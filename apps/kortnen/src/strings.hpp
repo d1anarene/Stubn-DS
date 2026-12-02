@@ -47,6 +47,26 @@ enum class Text {
     ToMenu,
     Paused,
     Resume,
+    // Multiplayer
+    Multiplayer,
+    HostGame,
+    JoinGame,
+    ModePartners,
+    ModeOpponents,
+    ModeFour,
+    StartMatch,
+    Cancel,
+    Searching,
+    Connecting,
+    WaitingForPlayers,
+    WaitingForHost,
+    ConnectionLost,
+    ConnectFailed,
+    NoWireless,
+    Player,
+    Cpu,
+    SeatFree,
+    MultiplayerIntro,
     Count
 };
 

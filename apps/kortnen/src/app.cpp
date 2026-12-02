@@ -54,10 +54,12 @@ TitleScreen::TitleScreen() : menu_(kItemCount) {}
 std::array<Rect, TitleScreen::kItemCount> TitleScreen::itemRects() {
     constexpr int x = (stubn::gfx::kScreenWidth - kButtonWidth) / 2;
     constexpr int h = tok::size::button;
-    constexpr int step = h + tok::space::lg;
-    constexpr int top = 34;
-    return {{{x, top, kButtonWidth, h}, {x, top + step, kButtonWidth, h},
-             {x, top + 2 * step, kButtonWidth, h}}};
+    constexpr int step = h + tok::space::md;
+    constexpr int top = 26;
+    return {{{x, top, kButtonWidth, h},
+             {x, top + step, kButtonWidth, h},
+             {x, top + 2 * step, kButtonWidth, h},
+             {x, top + 3 * step, kButtonWidth, h}}};
 }
 
 TitleScreen::Outcome TitleScreen::update(const InputFrame& input, Context& ctx) {
@@ -68,6 +70,9 @@ TitleScreen::Outcome TitleScreen::update(const InputFrame& input, Context& ctx) 
     switch (r.activated) {
         case kPlay:
             out.navigate = ScreenId::Wattn;
+            break;
+        case kMultiplayer:
+            out.navigate = ScreenId::Multiplayer;
             break;
         case kLanguage:
             ctx.language = nextLanguage(ctx.language);
@@ -116,7 +121,8 @@ void TitleScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
     auto rects = itemRects();
     std::string language =
         std::string(tr(ctx.language, Text::LanguageLabel)) + ": " + std::string(tr(ctx.language, Text::LanguageName));
-    const std::string_view labels[kItemCount] = {tr(ctx.language, Text::PlayWattn), language,
+    const std::string_view labels[kItemCount] = {tr(ctx.language, Text::PlayWattn),
+                                                 tr(ctx.language, Text::Multiplayer), language,
                                                  tr(ctx.language, Text::About)};
     for (int i = 0; i < kItemCount; ++i) {
         stubn::ui::drawButton(canvas, rects[static_cast<std::size_t>(i)], labels[i],
@@ -171,7 +177,8 @@ void MessageScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
 // ---------------------------------------------------------------------------
 // App
 
-App::App() : about_(Text::AboutTitle, Text::AboutBody) {}
+App::App(Radio* radio)
+    : radio_(radio ? *radio : noRadio_), multiplayer_(radio_), about_(Text::AboutTitle, Text::AboutBody) {}
 
 Redraw App::update(const InputFrame& input) {
     ++frames_;
@@ -182,7 +189,11 @@ Redraw App::update(const InputFrame& input) {
                 screen_ = *o.navigate;
                 // The frame count when the player starts varies from game to
                 // game, which makes a good shuffle seed without a clock.
-                if (screen_ == ScreenId::Wattn) wattn_.startLocal(0x5747A77Eull ^ (frames_ * 0x9E3779B97F4A7C15ull));
+                if (screen_ == ScreenId::Wattn) {
+                    networkGame_ = false;
+                    wattn_.startLocal(0x5747A77Eull ^ (frames_ * 0x9E3779B97F4A7C15ull));
+                }
+                if (screen_ == ScreenId::Multiplayer) multiplayer_.enter();
                 return {true, true};
             }
             return o.redraw;
@@ -190,6 +201,28 @@ Redraw App::update(const InputFrame& input) {
         case ScreenId::Wattn: {
             WattnScreen::Outcome o = wattn_.update(input);
             if (o.exitToMenu) {
+                screen_ = ScreenId::Title;
+                if (networkGame_) {
+                    multiplayer_.stop();
+                    networkGame_ = false;
+                    if (o.connectionLost) {
+                        multiplayer_.showMessage(Text::ConnectionLost);
+                        screen_ = ScreenId::Multiplayer;
+                    }
+                }
+                return {true, true};
+            }
+            return o.redraw;
+        }
+        case ScreenId::Multiplayer: {
+            MultiplayerScreen::Outcome o = multiplayer_.update(input, frames_ * 0x9E3779B97F4A7C15ull);
+            if (o.startMatch) {
+                networkGame_ = true;
+                wattn_.start(o.startMatch);
+                screen_ = ScreenId::Wattn;
+                return {true, true};
+            }
+            if (o.back) {
                 screen_ = ScreenId::Title;
                 return {true, true};
             }
@@ -216,6 +249,10 @@ void App::draw(Canvas& top, Canvas& bottom, Redraw which) const {
         case ScreenId::Wattn:
             if (which.top) wattn_.drawTop(top, ctx_);
             if (which.bottom) wattn_.drawBottom(bottom, ctx_);
+            break;
+        case ScreenId::Multiplayer:
+            if (which.top) multiplayer_.drawTop(top, ctx_);
+            if (which.bottom) multiplayer_.drawBottom(bottom, ctx_);
             break;
         case ScreenId::About:
             if (which.top) about_.drawTop(top, ctx_);

@@ -8,6 +8,8 @@
 #include "stubn/ui/input.hpp"
 #include "screen.hpp"
 #include "strings.hpp"
+#include "multiplayer_screen.hpp"
+#include "radio.hpp"
 #include "wattn_screen.hpp"
 
 namespace kortnen {
@@ -15,7 +17,7 @@ namespace kortnen {
 /// Title screen: logo on top, main menu on the touchscreen.
 class TitleScreen {
 public:
-    enum Item { kPlay, kLanguage, kAbout, kItemCount };
+    enum Item { kPlay, kMultiplayer, kLanguage, kAbout, kItemCount };
 
     TitleScreen();
 
@@ -59,7 +61,8 @@ private:
 /// InputFrame per frame and draw when it reports changes.
 class App {
 public:
-    App();
+    /// `radio` must outlive the App; null means no wireless (desktop).
+    explicit App(Radio* radio = nullptr);
 
     /// Advances one frame. Returns which screens must be redrawn.
     Redraw update(const stubn::ui::InputFrame& input);
@@ -68,12 +71,17 @@ public:
     ScreenId screen() const { return screen_; }
     const Context& context() const { return ctx_; }
     const WattnScreen& wattn() const { return wattn_; }
+    const MultiplayerScreen& multiplayer() const { return multiplayer_; }
 
 private:
     Context ctx_;
     ScreenId screen_ = ScreenId::Title;
     TitleScreen title_;
+    NullRadio noRadio_;
+    Radio& radio_;
     WattnScreen wattn_;
+    MultiplayerScreen multiplayer_;
+    bool networkGame_ = false;
     MessageScreen about_;
     std::uint64_t frames_ = 0;
 };

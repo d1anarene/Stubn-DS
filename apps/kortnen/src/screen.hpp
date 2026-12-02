@@ -17,7 +17,7 @@ struct Redraw {
     }
 };
 
-enum class ScreenId { Title, Wattn, About };
+enum class ScreenId { Title, Wattn, Multiplayer, About };
 
 /// State shared by all screens.
 struct Context {

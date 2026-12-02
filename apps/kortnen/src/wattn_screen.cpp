@@ -124,10 +124,11 @@ bool WattnScreen::caughtUp() const { return shown_ >= port_->match().log().size(
 
 int WattnScreen::screenPos(int seat) const { return (seat - port_->localSeat() + kSeats) % kSeats; }
 
-std::string_view WattnScreen::seatName(const Context& ctx, int seat) const {
+std::string WattnScreen::seatName(const Context& ctx, int seat) const {
     static constexpr std::string_view kNames[] = {"Vroni", "Luis", "Moidl", "Sepp"};
-    if (seat == port_->localSeat()) return tr(ctx.language, Text::You);
-    return kNames[seat];
+    if (seat == port_->localSeat()) return std::string(tr(ctx.language, Text::You));
+    if (port_->humanAt(seat)) return std::string(tr(ctx.language, Text::Player)) + " " + std::to_string(seat + 1);
+    return std::string(kNames[seat]);
 }
 
 WattnScreen::Mode WattnScreen::mode() const {
@@ -209,6 +210,12 @@ void WattnScreen::submit(const Action& a, Redraw& redraw) {
 WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
     Outcome out;
     port_->update();
+    const bool finished = caughtUp() && view_->phase() == Phase::MatchOver;
+    if (!port_->connected() && !finished) {
+        out.exitToMenu = true;
+        out.connectionLost = true;
+        return out;
+    }
     const auto& log = port_->match().log();
     if (submittedAt_ != 0 && log.size() >= submittedAt_) submittedAt_ = 0;
 
@@ -465,7 +472,7 @@ void WattnScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
             break;
         case Mode::Waiting:
             if (g.currentSeat() == me || g.phase() == Phase::HandOver || g.phase() == Phase::MatchOver) break;
-            status = std::string(seatName(ctx, g.currentSeat())) + " " + std::string(tr(lang, Text::IsThinking)) + "…";
+            status = seatName(ctx, g.currentSeat()) + " " + std::string(tr(lang, Text::IsThinking)) + "…";
             break;
         default: break;
     }

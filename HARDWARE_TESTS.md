@@ -45,6 +45,25 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    (see open questions in docs/games/wattn-rules.md).
 - Result: _not yet tested_
 
+### HW-8 — Wireless lobby between two DSi (v0.1.0+)
+1. Console A: Mehrspieler → Spiel eröffnen → Zu zweit miteinander.
+2. Console B: Mehrspieler → Spiel beitreten. Expect A's table in the list
+   within a few seconds (name = A's firmware user name, "1/2").
+3. B joins; A's lobby shows "Spieler 3". A presses Starten.
+4. Expect both consoles on the table within ~1 s; B sits opposite A.
+- Result: _not yet tested_
+
+### HW-9 — Wireless match, all modes (v0.1.0+)
+1. Play a complete match in "Zu zweit miteinander" and one in
+   "Zu zweit gegeneinander" between the two DSi.
+2. Expect identical scores on both consoles at every hand, no stalls longer
+   than CPU thinking time, actions of the other player appear within ~0.5 s.
+3. Walk apart until the link drops: the host should give the seat to a CPU
+   after ~3 s; the guest should return to the menu with "Verbindung verloren".
+4. "Zu viert" needs four consoles (2× DSi available) — test in melonDS with
+   four instances (System → Multiplayer) until more hardware is available.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_
