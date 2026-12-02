@@ -1,6 +1,8 @@
 #pragma once
 
 #include "settings.hpp"
+#include <string>
+
 #include "strings.hpp"
 
 namespace kortnen {
@@ -18,14 +20,39 @@ struct Redraw {
     }
 };
 
-enum class ScreenId { Title, Wattn, Multiplayer, Settings };
+enum class ScreenId { Title, WattnMenu, GameSetup, Name, Appearance, Wattn, Multiplayer };
 
-/// Title menu choices that start something.
-enum class Launch { None, Tutorial };
+/// Where a menu wants to go next.
+enum class Nav {
+    None,
+    Back,          ///< Previous screen.
+    WattnMenu,
+    NewGame,       ///< Game setup before a new match.
+    GameDefaults,  ///< Game setup as default settings (from the Wattn menu).
+    Name,
+    Appearance,
+    StartGame,
+    Continue,
+    Tutorial,
+    Multiplayer,
+    Title,
+};
 
 /// State shared by all screens.
 struct Context {
     Settings settings;
+    std::string firmwareName;  ///< Name from the DS user settings.
+    bool hasSave = false;      ///< A saved singleplayer match exists.
+    bool canSave = false;      ///< A filesystem is available for saving.
+
+    /// The name shown for the local player.
+    std::string playerName() const { return settings.playerName.empty() ? firmwareName : settings.playerName; }
+};
+
+struct MenuOutcome {
+    Redraw redraw;
+    Nav nav = Nav::None;
+    bool settingsChanged = false;
 };
 
 }  // namespace kortnen

@@ -24,6 +24,7 @@ endif()
 # Shared packages
 add_subdirectory(packages/gfx)
 add_subdirectory(packages/ui)
+add_subdirectory(packages/theme)
 if(NINTENDO_DS)
     add_subdirectory(packages/nds)
 endif()

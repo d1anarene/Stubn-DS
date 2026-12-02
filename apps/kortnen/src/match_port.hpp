@@ -3,6 +3,7 @@
 #include <optional>
 #include <string_view>
 
+#include "savegame.hpp"
 #include "wattn/match.hpp"
 
 namespace kortnen {
@@ -26,6 +27,8 @@ public:
     virtual void update() = 0;
     /// False once a network connection is lost.
     virtual bool connected() const { return true; }
+    /// Whether this match can be saved and continued later.
+    virtual bool savable() const { return false; }
     /// Whether a person (rather than a CPU) plays `seat`. Used for names.
     virtual bool humanAt(int seat) const { return seat == localSeat(); }
     /// Name of the person at `seat`, if known.
@@ -39,6 +42,11 @@ public:
         match_.emplace(setup);
         match_->runCpus();
     }
+    /// Continues a saved match.
+    void restore(const SavedMatch& saved) {
+        match_.emplace(restoreMatch(saved));
+        match_->runCpus();
+    }
 
     const wattn::Match& match() const override { return *match_; }
     int localSeat() const override { return 0; }
@@ -50,6 +58,7 @@ public:
         if (match_->nextHand()) match_->runCpus();
     }
     void update() override {}
+    bool savable() const override { return true; }
 
 private:
     std::optional<wattn::Match> match_;

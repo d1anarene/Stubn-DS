@@ -1,5 +1,8 @@
 #include "art.hpp"
 
+#include "stubn/theme/theme.hpp"
+#include "themes.hpp"
+
 #include <cstdint>
 #include <cstring>
 
@@ -14,6 +17,10 @@ using stubn::gfx::Mask16;
 using stubn::gfx::Point;
 using stubn::gfx::Rect;
 namespace c = stubn::ui::tokens::color;
+
+namespace {
+int gDeck = 0, gBack = 0, gTable = 0;
+}  // namespace
 
 namespace {
 
@@ -64,7 +71,7 @@ constexpr std::uint16_t kOachlCap[] = {
 
 }  // namespace
 
-void drawSuit(Canvas& canvas, Suit suit, int x, int y, int scale) {
+void classicSuit(Canvas& canvas, Suit suit, int x, int y, int scale) {
     switch (suit) {
         case Suit::Herz:
             canvas.drawMaskOutlined({11, 11, kHerz}, x, y, c::red, c::ink, scale);
@@ -110,27 +117,7 @@ void drawStubeWall(Canvas& canvas, int panelTop) {
     }
 }
 
-void drawFelt(Canvas& canvas) {
-    // The felt is redrawn on every animation frame. Render it once and copy
-    // it afterwards: one bulk copy is much cheaper on the ARM9 than computing
-    // the pattern per pixel.
-    constexpr int kW = stubn::gfx::kScreenWidth;
-    constexpr int kH = stubn::gfx::kScreenHeight;
-    static Color cache[kW * kH];
-    static bool ready = false;
-    const bool fullScreen = canvas.width() == kW && canvas.height() == kH && canvas.stride() == kW &&
-                            canvas.clip() == canvas.bounds();
-    if (!fullScreen) {
-        canvas.fillPattern(canvas.bounds(), c::felt, stubn::gfx::mix(c::felt, c::feltDark, 110), 4);
-        return;
-    }
-    if (!ready) {
-        Canvas cached(cache, kW, kH);
-        cached.fillPattern(cached.bounds(), c::felt, stubn::gfx::mix(c::felt, c::feltDark, 110), 4);
-        ready = true;
-    }
-    std::memcpy(canvas.pixels(), cache, sizeof(cache));
-}
+void drawFelt(Canvas& canvas) { stubn::theme::drawTable(canvas, themes::table(gTable)); }
 
 void drawLogo(Canvas& canvas, int y) {
     const auto& font = stubn::gfx::fonts::stubnSans();
@@ -173,7 +160,7 @@ Color suitInk(Suit s) {
 
 }  // namespace
 
-void drawCard(Canvas& canvas, cards::Card card, const Rect& r) {
+void classicCard(Canvas& canvas, cards::Card card, const Rect& r) {
     const auto& font = stubn::gfx::fonts::stubnSans();
     canvas.fillRoundRect(r, 3, c::ink);
     canvas.fillRoundRect(r.inset(1), 2, c::white);
@@ -192,14 +179,14 @@ void drawCard(Canvas& canvas, cards::Card card, const Rect& r) {
 
     // Corner index: label top-left, small suit top-right.
     stubn::gfx::drawText(canvas, font, rankLabel(card.rank), r.x + 3, r.y + 1, ink);
-    drawSuit(canvas, card.suit, r.right() - 13, r.y + 3);
+    classicSuit(canvas, card.suit, r.right() - 13, r.y + 3);
 
     // Centre symbol.
     const int scale = 2;
     const int sym = 11 * scale;
     int sx = r.x + (r.w - sym) / 2;
     int sy = r.y + 15 + (r.h - 15 - sym) / 2;
-    drawSuit(canvas, card.suit, sx, sy - (face && big ? 4 : 0), scale);
+    classicSuit(canvas, card.suit, sx, sy - (face && big ? 4 : 0), scale);
     if (face && big) {
         stubn::gfx::drawTextIn(canvas, font, rankLabel(card.rank), {r.x, r.bottom() - 15, r.w, 11}, c::ink);
     }
@@ -208,15 +195,33 @@ void drawCard(Canvas& canvas, cards::Card card, const Rect& r) {
     }
 }
 
-void drawCardBack(Canvas& canvas, const Rect& r) {
+void kortnenBack(Canvas& canvas, const Rect& r, Color face, Color shade, Color frame) {
     canvas.fillRoundRect(r, 3, c::ink);
     canvas.fillRoundRect(r.inset(1), 2, c::white);
     Rect inner = r.inset(3);
-    canvas.fillPattern(inner, c::red, c::redDark, 3);
-    canvas.strokeRect(inner, c::brass);
+    canvas.fillPattern(inner, face, shade, 3);
+    canvas.strokeRect(inner, frame);
     Point center = inner.center();
-    canvas.fillRect({center.x - 3, center.y - 3, 7, 7}, c::brass);
-    canvas.fillRect({center.x - 1, center.y - 1, 3, 3}, c::red);
+    canvas.fillRect({center.x - 3, center.y - 3, 7, 7}, frame);
+    canvas.fillRect({center.x - 1, center.y - 1, 3, 3}, face);
+}
+
+// --- Theme dispatch -------------------------------------------------------
+
+void drawSuit(Canvas& canvas, Suit suit, int x, int y, int scale) {
+    themes::deck(gDeck).drawSuit(canvas, static_cast<int>(suit), x, y, scale);
+}
+
+void drawCard(Canvas& canvas, cards::Card card, const Rect& r) {
+    themes::deck(gDeck).draw(canvas, {static_cast<int>(card.suit), static_cast<int>(card.rank)}, r);
+}
+
+void drawCardBack(Canvas& canvas, const Rect& r) { themes::back(gBack).draw(canvas, r); }
+
+void useThemes(int deck, int back, int table) {
+    gDeck = deck;
+    gBack = back;
+    gTable = table;
 }
 
 Rect drawFooter(Canvas& canvas, int height) {

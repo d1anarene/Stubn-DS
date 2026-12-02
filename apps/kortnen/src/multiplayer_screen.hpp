@@ -32,7 +32,8 @@ public:
         bool back = false;
         MatchPort* startMatch = nullptr;  ///< Set when the match begins.
     };
-    Outcome update(const stubn::ui::InputFrame& input, std::uint64_t seed, const wattn::Rules& rules);
+    Outcome update(const stubn::ui::InputFrame& input, std::uint64_t seed, const wattn::Rules& rules,
+                   const std::string& playerName);
     void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;
     void drawBottom(stubn::gfx::Canvas& canvas, const Context& ctx) const;
 

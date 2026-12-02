@@ -76,15 +76,18 @@ TEST(app_remembers_language_in_file) {
     std::remove(path.c_str());
     SettingsFile file(path);
     CHECK(!file.load().has_value());
+    App::Services services;
+    services.settings = &file;
     {
-        App app(nullptr, &file);
+        App app(services);
         stubn::ui::InputTracker in;
+        for (int i = 0; i < 10; ++i) app.update(in.next(0, false));  // let the title fade in
         auto p = TitleScreen::itemRects()[TitleScreen::kLanguage].center();
         app.update(in.next(0, true, p));
         app.update(in.next(0, false));
         CHECK(app.context().settings.language == Language::Italian);
     }
-    App again(nullptr, &file);
+    App again(services);
     CHECK(again.context().settings.language == Language::Italian);
     std::remove(path.c_str());
 }
@@ -168,6 +171,75 @@ TEST(broken_saves_are_rejected_gracefully) {
     CHECK(file.load(err).has_value());
     file.remove();
     CHECK(!file.exists());
+}
+
+TEST(save_and_exit_then_continue) {
+    const std::string path = "kortnen_test_dir/data/flow.sav";
+    SaveFile save(path);
+    save.remove();
+    App::Services services;
+    services.save = &save;
+    App app(services);
+    stubn::ui::InputTracker in;
+    auto settle = [&] {
+        for (int i = 0; i < 10; ++i) app.update(in.next(0, false));
+    };
+    auto tap = [&](stubn::gfx::Point p) {
+        app.update(in.next(0, true, p));
+        app.update(in.next(0, false));
+    };
+    auto press = [&](std::uint32_t b) {
+        app.update(in.next(b, false));
+        app.update(in.next(0, false));
+    };
+    settle();
+    tap(TitleScreen::itemRects()[TitleScreen::kWattn].center());
+    settle();
+    CHECK(!app.context().hasSave);
+    tap(WattnMenuScreen::itemRects()[WattnMenuScreen::kNew].center());
+    settle();
+    press(stubn::ui::kButtonA);
+    settle();
+    // Play a little, then save and exit.
+    for (int i = 0; i < 400; ++i) app.update(in.next(i % 8 == 0 ? stubn::ui::kButtonA : 0u, false));
+    while (app.wattn().mode() == WattnScreen::Mode::Coaching) press(stubn::ui::kButtonA);
+    const std::size_t shown = app.wattn().game().trickNumber();
+    const int handsBefore = app.wattn().game().handsPlayed();
+    press(stubn::ui::kButtonStart);
+    tap(WattnScreen::pauseRects()[WattnScreen::kSaveExit].center());
+    settle();
+    CHECK(app.screen() == ScreenId::WattnMenu);
+    CHECK(app.context().hasSave);
+    CHECK(save.exists());
+    tap(WattnMenuScreen::itemRects()[WattnMenuScreen::kContinue].center());
+    settle();
+    CHECK(app.screen() == ScreenId::Wattn);
+    // The restored table catches up with the saved log.
+    for (int i = 0; i < 2000; ++i) app.update(in.next(0, false));
+    CHECK(app.wattn().game().handsPlayed() >= handsBefore);
+    (void)shown;
+    save.remove();
+}
+
+TEST(broken_save_is_reported_and_removed) {
+    const std::string path = "kortnen_test_dir/data/broken.sav";
+    const std::vector<std::uint8_t> junk{'K', 'S', 'V', 1, 0, 0, 0, 0, 9, 9};
+    CHECK(writeFile(path, junk));
+    SaveFile save(path);
+    App::Services services;
+    services.save = &save;
+    App app(services);
+    CHECK(app.context().hasSave);
+    stubn::ui::InputTracker in;
+    for (int i = 0; i < 10; ++i) app.update(in.next(0, false));
+    app.update(in.next(0, true, TitleScreen::itemRects()[TitleScreen::kWattn].center()));
+    app.update(in.next(0, false));
+    for (int i = 0; i < 10; ++i) app.update(in.next(0, false));
+    app.update(in.next(0, true, WattnMenuScreen::itemRects()[WattnMenuScreen::kContinue].center()));
+    app.update(in.next(0, false));
+    CHECK(app.screen() == ScreenId::WattnMenu);  // stays in the menu with a notice
+    CHECK(!app.context().hasSave);
+    CHECK(!save.exists());
 }
 
 TEST_MAIN()

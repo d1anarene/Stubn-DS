@@ -10,5 +10,7 @@ using SfxHandler = void (*)(Sfx);
 
 void setSfxHandler(SfxHandler handler);
 void playSfx(Sfx sfx);
+/// Mutes or unmutes all effects (player setting).
+void setSfxEnabled(bool enabled);
 
 }  // namespace kortnen

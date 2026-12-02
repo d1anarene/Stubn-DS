@@ -17,6 +17,15 @@ inline constexpr int kHandCardH = 60;
 void drawCard(stubn::gfx::Canvas& canvas, cards::Card card, const stubn::gfx::Rect& r);
 /// Card back filling `r`.
 void drawCardBack(stubn::gfx::Canvas& canvas, const stubn::gfx::Rect& r);
+/// The original simple card art ("Schlicht" deck theme).
+void classicSuit(stubn::gfx::Canvas& canvas, Suit suit, int x, int y, int scale = 1);
+void classicCard(stubn::gfx::Canvas& canvas, cards::Card card, const stubn::gfx::Rect& r);
+/// Kortnen card back with the given colours.
+void kortnenBack(stubn::gfx::Canvas& canvas, const stubn::gfx::Rect& r, stubn::gfx::Color face,
+                 stubn::gfx::Color shade, stubn::gfx::Color frame);
+/// Selects the themes that drawCard/drawCardBack/drawSuit/drawFelt use.
+void useThemes(int deck, int back, int table);
+
 /// Short index label printed in card corners: W, 7 … 10, U, O, K, A.
 const char* rankLabel(cards::Rank rank);
 

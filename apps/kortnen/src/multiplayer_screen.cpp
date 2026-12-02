@@ -88,7 +88,7 @@ void MultiplayerScreen::stop() {
 }
 
 MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, std::uint64_t seed,
-                                                     const wattn::Rules& rules) {
+                                                     const wattn::Rules& rules, const std::string& playerName) {
     Outcome out;
     ++frames_;
 
@@ -113,7 +113,7 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
         case Page::Joining:
             switch (radio_.joinState()) {
                 case Radio::JoinState::Connected:
-                    client_.emplace(radio_.token(), radio_.playerName());
+                    client_.emplace(radio_.token(), playerName.empty() ? radio_.playerName() : playerName);
                     go(Page::ClientLobby);
                     out.redraw = {true, true};
                     break;
@@ -182,7 +182,7 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
             {
                 const auto mode = static_cast<TableMode>(chosen);
                 host_.emplace(mode, rules, radio_.token());
-                host_->setHostName(radio_.playerName());
+                host_->setHostName(playerName.empty() ? radio_.playerName() : playerName);
                 const int clients = host_->humansNeeded() - 1;
                 if (!radio_.startHost(clients)) {
                     stop();

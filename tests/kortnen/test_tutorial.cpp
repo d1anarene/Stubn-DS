@@ -111,8 +111,8 @@ TEST(lesson_completes_with_touch_only_and_wrong_taps_do_nothing) {
             run.tap(WattnScreen::coachRect().center());
             continue;
         }
-        if (m == Mode::HandResult) {
-            run.tap(WattnScreen::continueRect().center());
+        if (m == Mode::HandResult || m == Mode::ShowTrick) {
+            run.tap(WattnScreen::continueRect().center());  // tricks wait for a tap in the lesson
             continue;
         }
         if (next >= script.size() || script[next].seat != 0) {
@@ -159,15 +159,34 @@ TEST(lesson_completes_with_touch_only_and_wrong_taps_do_nothing) {
 TEST(lesson_is_reachable_from_the_title_menu) {
     App app;
     InputTracker in;
-    auto p = TitleScreen::itemRects()[TitleScreen::kLearn].center();
-    app.update(in.next(0, true, p));
-    app.update(in.next(0, false));
+    auto settle = [&] {
+        for (int i = 0; i < 10; ++i) app.update(in.next(0, false));
+    };
+    auto tap = [&](stubn::gfx::Point p) {
+        app.update(in.next(0, true, p));
+        app.update(in.next(0, false));
+    };
+    settle();
+    tap(TitleScreen::itemRects()[TitleScreen::kWattn].center());
+    settle();
+    tap(WattnMenuScreen::itemRects()[WattnMenuScreen::kLearn].center());
+    settle();
     CHECK(app.screen() == ScreenId::Wattn);
     CHECK_EQ(app.wattn().game().rules().targetScore, Tutorial::kTargetScore);
     int frames = 0;
-    for (; frames < 50000 && app.screen() == ScreenId::Wattn; ++frames)
+    for (; frames < 50000 && app.screen() == ScreenId::Wattn &&
+           (app.wattn().mode() != WattnScreen::Mode::MatchResult || app.wattn().coach().active());
+         ++frames)
         app.update(in.next(frames % 6 == 0 ? kButtonA : 0u, false));
-    CHECK(app.screen() == ScreenId::Title);
+    settle();
+    // The closing lesson message appears with the result: read it first.
+    while (app.wattn().coach().active()) {
+        app.update(in.next(kButtonA, false));
+        app.update(in.next(0, false));
+    }
+    tap(WattnScreen::resultRects()[WattnScreen::kResultMenu].center());
+    settle();
+    CHECK(app.screen() == ScreenId::WattnMenu);
 }
 
 namespace {

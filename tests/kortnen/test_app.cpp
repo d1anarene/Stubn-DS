@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "app.hpp"
+#include "help_strings.hpp"
 #include "art.hpp"
 #include "stubn/ui/theme.hpp"
 #include "sound.hpp"
@@ -20,8 +21,13 @@ namespace {
 struct Harness {
     App app;
     InputTracker in;
+    explicit Harness(App::Services services = {}) : app(std::move(services)) {}
     Redraw step(std::uint32_t held, bool touching = false, stubn::gfx::Point p = {}) {
         return app.update(in.next(held, touching, p));
+    }
+    /// Lets a screen change (fade-in) finish before acting.
+    void settle() {
+        for (int i = 0; i < 10; ++i) step(0);
     }
     void press(std::uint32_t b) {
         step(b);
@@ -30,6 +36,31 @@ struct Harness {
     void tap(stubn::gfx::Point p) {
         step(0, true, p);
         step(0, false);
+    }
+    void openWattnMenu() {
+        settle();
+        tap(TitleScreen::itemRects()[TitleScreen::kWattn].center());
+        settle();
+    }
+    /// Title → Wattn → New game → Start (the Start row is focused).
+    void startGame() {
+        openWattnMenu();
+        tap(WattnMenuScreen::itemRects()[WattnMenuScreen::kNew].center());
+        settle();
+        press(kButtonA);
+        settle();
+    }
+    /// Plays until the match result shows (mashing A), then picks `item`.
+    int finishMatch(WattnScreen::ResultItem item) {
+        int frames = 0;
+        while (app.screen() == ScreenId::Wattn && app.wattn().mode() != WattnScreen::Mode::MatchResult && frames < 600000) {
+            step(frames % 8 == 0 ? kButtonA : (frames % 97 == 0 ? kButtonRight : 0u));
+            ++frames;
+        }
+        settle();
+        tap(WattnScreen::resultRects()[item].center());
+        settle();
+        return frames;
     }
 };
 
@@ -65,16 +96,18 @@ TEST(language_change_redraws_both_screens) {
 
 TEST(multiplayer_without_radio_shows_message) {
     Harness h;
-    h.tap(TitleScreen::itemRects()[TitleScreen::kMultiplayer].center());
+    h.openWattnMenu();
+    h.tap(WattnMenuScreen::itemRects()[WattnMenuScreen::kMultiplayer].center());
+    h.settle();
     CHECK(h.app.screen() == ScreenId::Multiplayer);
     h.press(kButtonA);  // host a game
     CHECK(h.app.multiplayer().page() == MultiplayerScreen::Page::Message);
     h.press(kButtonA);
     CHECK(h.app.multiplayer().page() == MultiplayerScreen::Page::Menu);
     h.press(kButtonB);
-    CHECK(h.app.screen() == ScreenId::Title);
+    h.settle();
+    CHECK(h.app.screen() == ScreenId::WattnMenu);
 }
-
 TEST(focus_move_redraws_bottom_only) {
     Harness h;
     Redraw r = h.step(kButtonDown);
@@ -87,11 +120,15 @@ TEST(idle_frames_need_no_redraw) {
     CHECK(!h.step(0).any());
 }
 
-TEST(touch_play_opens_wattn_and_pause_menu_returns) {
+TEST(new_game_goes_through_setup_and_pause_menu_returns) {
     Harness h;
-    h.tap(TitleScreen::itemRects()[TitleScreen::kPlay].center());
-    CHECK(h.app.screen() == ScreenId::Wattn);
-    h.press(kButtonB);
+    h.openWattnMenu();
+    CHECK(h.app.screen() == ScreenId::WattnMenu);
+    h.tap(WattnMenuScreen::itemRects()[WattnMenuScreen::kNew].center());
+    h.settle();
+    CHECK(h.app.screen() == ScreenId::GameSetup);  // no match starts without setup
+    h.press(kButtonA);  // "Spiel starten"
+    h.settle();
     CHECK(h.app.screen() == ScreenId::Wattn);
     while (h.app.wattn().mode() == WattnScreen::Mode::Coaching) h.press(kButtonA);  // read the tips
     h.press(kButtonStart);
@@ -101,38 +138,61 @@ TEST(touch_play_opens_wattn_and_pause_menu_returns) {
     while (h.app.wattn().mode() == WattnScreen::Mode::Coaching) h.press(kButtonA);
     h.press(kButtonStart);
     h.tap(WattnScreen::pauseRects()[WattnScreen::kToMenu].center());
-    CHECK(h.app.screen() == ScreenId::Title);
+    h.settle();
+    CHECK(h.app.screen() == ScreenId::WattnMenu);
 }
 
+TEST(pause_settings_return_to_the_paused_match) {
+    Harness h;
+    h.startGame();
+    while (h.app.wattn().mode() == WattnScreen::Mode::Coaching) h.press(kButtonA);
+    h.press(kButtonStart);
+    h.tap(WattnScreen::pauseRects()[WattnScreen::kPauseSettings].center());
+    h.settle();
+    CHECK(h.app.screen() == ScreenId::GameSetup);
+    CHECK(h.app.gameSetup().mode() == GameSetupScreen::Mode::InGame);
+    h.press(kButtonB);
+    h.settle();
+    CHECK(h.app.screen() == ScreenId::Wattn);
+    CHECK(h.app.wattn().mode() == WattnScreen::Mode::Paused);
+}
 TEST(full_match_through_the_ui_with_buttons_only) {
     Harness h;
-    h.press(kButtonA);  // "Wattn spielen" is focused
+    h.startGame();
     CHECK(h.app.screen() == ScreenId::Wattn);
-    int frames = 0;
-    while (h.app.screen() == ScreenId::Wattn && frames < 200000) {
-        // Press A every few frames, sometimes move: the UI must never get stuck.
-        std::uint32_t b = (frames % 8 == 0) ? kButtonA : (frames % 97 == 0 ? kButtonRight : 0u);
-        h.step(b);
-        ++frames;
-    }
-    CHECK(h.app.screen() == ScreenId::Title);  // match finished, "To menu" pressed
-    CHECK(frames < 200000);
+    const int frames = h.finishMatch(WattnScreen::kResultMenu);
+    CHECK(frames < 600000);
+    CHECK(h.app.screen() == ScreenId::WattnMenu);
 }
 
+TEST(match_result_offers_rematch) {
+    Harness h;
+    h.startGame();
+    h.finishMatch(WattnScreen::kRematch);
+    CHECK(h.app.screen() == ScreenId::Wattn);
+    CHECK_EQ(h.app.wattn().game().scores()[0] + h.app.wattn().game().scores()[1], 0);
+}
 TEST(full_match_through_the_ui_with_touch_only) {
     Harness h;
-    h.tap(TitleScreen::itemRects()[TitleScreen::kPlay].center());
+    h.openWattnMenu();
+    h.tap(WattnMenuScreen::itemRects()[WattnMenuScreen::kNew].center());
+    h.settle();
+    // Start via touch: scroll to and tap the Start row.
+    const auto& list = h.app.gameSetup().list();
+    h.tap(list.rowRect(list.focused()).center());
+    h.settle();
+    CHECK(h.app.screen() == ScreenId::Wattn);
     int frames = 0;
     std::uint32_t pick = 0;
-    while (h.app.screen() == ScreenId::Wattn && frames < 200000) {
+    while (h.app.screen() == ScreenId::Wattn && frames < 600000) {
         const WattnScreen& w = h.app.wattn();
         stubn::gfx::Point p{};
         switch (w.mode()) {
             case WattnScreen::Mode::ChooseSchlag: p = WattnScreen::schlagRects()[pick++ % 9].center(); break;
             case WattnScreen::Mode::ChooseTrump: p = WattnScreen::trumpRects()[pick++ % 4].center(); break;
             case WattnScreen::Mode::AnswerRaise: p = WattnScreen::answerRects()[0].center(); break;
-            case WattnScreen::Mode::HandResult:
-            case WattnScreen::Mode::MatchResult: p = WattnScreen::continueRect().center(); break;
+            case WattnScreen::Mode::HandResult: p = WattnScreen::continueRect().center(); break;
+            case WattnScreen::Mode::MatchResult: p = WattnScreen::resultRects()[WattnScreen::kResultMenu].center(); break;
             case WattnScreen::Mode::Coaching: p = WattnScreen::coachRect().center(); break;
             case WattnScreen::Mode::Play: {
                 // First tap selects (inspect), the second plays.
@@ -151,9 +211,9 @@ TEST(full_match_through_the_ui_with_touch_only) {
             ++frames;
         }
     }
-    CHECK(h.app.screen() == ScreenId::Title);
+    h.settle();
+    CHECK(h.app.screen() == ScreenId::WattnMenu);
 }
-
 TEST(wattn_strings_fit_their_buttons) {
     const auto& font = stubn::gfx::fonts::stubnSans();
     for (int l = 0; l < static_cast<int>(Language::Count); ++l) {
@@ -185,28 +245,39 @@ TEST(wattn_strings_fit_their_buttons) {
     }
 }
 
-TEST(settings_change_house_rules_used_by_new_matches) {
+TEST(setup_choices_are_used_by_the_new_match) {
     Harness h;
-    h.tap(TitleScreen::itemRects()[TitleScreen::kSettings].center());
-    CHECK(h.app.screen() == ScreenId::Settings);
-    auto items = SettingsScreen::itemRects();
-    h.tap(items[SettingsScreen::kTarget].center());     // 15 -> 18
-    h.tap(items[SettingsScreen::kTrumpRule].center());  // always -> first trick
-    h.tap(items[SettingsScreen::kGuater].center());     // on -> off
+    h.openWattnMenu();
+    h.tap(WattnMenuScreen::itemRects()[WattnMenuScreen::kNew].center());
+    h.settle();
+    // Walk the rows with the D-pad, changing a few values with Right.
+    auto rows = h.app.gameSetup().rows();
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        const auto row = rows[h.app.gameSetup().list().focused()];
+        if (row == GameSetupScreen::Row::Target || row == GameSetupScreen::Row::GameMode ||
+            row == GameSetupScreen::Row::Difficulty || row == GameSetupScreen::Row::Speed ||
+            row == GameSetupScreen::Row::Guater)
+            h.press(kButtonRight);
+        h.press(kButtonDown);
+    }
     const Settings& s = h.app.context().settings;
     CHECK_EQ(s.targetScore, 18);
-    CHECK(s.trumpObligation == wattn::TrumpObligation::AnnouncersOnly);
+    CHECK(s.blind);
+    CHECK(s.difficulty == wattn::Difficulty::Hard);
+    CHECK(s.speed == Speed::Fast);
     CHECK(!s.guater);
-    h.press(kButtonB);
-    CHECK(h.app.screen() == ScreenId::Title);
-    h.tap(TitleScreen::itemRects()[TitleScreen::kPlay].center());
+    // Setup opens on "Start"; after a full round the focus is back there.
+    h.press(kButtonA);
+    h.settle();
+    CHECK(h.app.screen() == ScreenId::Wattn);
     const wattn::Rules& r = h.app.wattn().game().rules();
     CHECK_EQ(r.targetScore, 18);
-    CHECK(r.trumpObligation == wattn::TrumpObligation::AnnouncersOnly);
+    CHECK(r.blind);
     CHECK(!r.guater);
 }
-
 TEST(menu_buttons_meet_touch_target_size) {
+    for (const auto& r : WattnMenuScreen::itemRects()) CHECK(r.h >= 24);
+    for (const auto& r : WattnScreen::pauseRects()) CHECK(r.h >= 24);
     for (const auto& r : TitleScreen::itemRects()) {
         CHECK(r.h >= 24);
         CHECK(r.x >= 2 && r.right() <= 254);
@@ -225,7 +296,7 @@ TEST(all_strings_render_with_font_glyphs) {
     const auto& font = stubn::gfx::fonts::stubnSans();
     for (int l = 0; l < static_cast<int>(Language::Count); ++l) {
         for (int t = 0; t < static_cast<int>(Text::Count); ++t) {
-            std::string_view s = tr(static_cast<Language>(l), static_cast<Text>(t));
+            const std::string s = format(tr(static_cast<Language>(l), static_cast<Text>(t)), "7", "8");
             std::size_t pos = 0;
             while (pos < s.size()) {
                 char32_t cp = stubn::gfx::decodeUtf8(s, pos);
@@ -269,9 +340,8 @@ TEST(a_match_makes_the_expected_sounds) {
     gSfxCount = {};
     setSfxHandler(recordSfx);
     Harness h;
-    h.press(kButtonA);
-    for (int frames = 0; h.app.screen() == ScreenId::Wattn && frames < 200000; ++frames)
-        h.step(frames % 8 == 0 ? kButtonA : 0u);
+    h.startGame();
+    h.finishMatch(WattnScreen::kResultMenu);
     setSfxHandler(nullptr);
     auto count = [](Sfx s) { return gSfxCount[static_cast<std::size_t>(s)]; };
     CHECK(count(Sfx::Click) > 0);

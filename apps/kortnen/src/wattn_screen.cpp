@@ -3,6 +3,7 @@
 #include <string>
 
 #include "art.hpp"
+#include "help_strings.hpp"
 #include "sound.hpp"
 #include "stubn/ui/theme.hpp"
 
@@ -35,7 +36,13 @@ std::array<Rect, 2> WattnScreen::answerRects() { return {{{20, 56, 100, 28}, {13
 
 std::array<Rect, WattnScreen::kPauseItems> WattnScreen::pauseRects() {
     std::array<Rect, kPauseItems> r{};
-    for (int i = 0; i < kPauseItems; ++i) r[static_cast<std::size_t>(i)] = {52, 14 + i * 32, 152, 28};
+    for (int i = 0; i < kPauseItems; ++i) r[static_cast<std::size_t>(i)] = {44, 8 + i * 27, 168, 24};
+    return r;
+}
+
+std::array<Rect, WattnScreen::kResultItems> WattnScreen::resultRects() {
+    std::array<Rect, kResultItems> r{};
+    for (int i = 0; i < kResultItems; ++i) r[static_cast<std::size_t>(i)] = {44, 40 + i * 34, 168, 28};
     return r;
 }
 
@@ -61,7 +68,7 @@ Rect WattnScreen::plaqueRect(int pos) {
     switch (pos) {
         case 0: return {98, 173, 60, 15};
         case 1: return {3, 112, 52, 15};
-        case 2: return {98, 23, 60, 15};
+        case 2: return {98, 34, 60, 15};
         default: return {201, 112, 52, 15};
     }
 }
@@ -72,7 +79,7 @@ Rect WattnScreen::tableCardRect(int pos) {
     switch (pos) {
         case 0: return {110, 119, w, h};
         case 1: return {62, 76, w, h};
-        case 2: return {110, 41, w, h};
+        case 2: return {110, 52, w, h};
         default: return {158, 76, w, h};
     }
 }
@@ -86,7 +93,8 @@ WattnScreen::WattnScreen()
       hand_(kHandSize, FocusList::Axis::Horizontal),
       answer_(2, FocusList::Axis::Horizontal),
       continue_(1),
-      pause_(kPauseItems) {}
+      pause_(kPauseItems),
+      results_(kResultItems) {}
 
 void WattnScreen::startLocal(std::uint64_t seed, const Rules& rules) {
     MatchSetup setup;
@@ -106,9 +114,11 @@ void WattnScreen::start(MatchPort* port, TableGuide* guide) {
     shown_ = 0;
     submittedAt_ = 0;
     bubbles_ = {};
-    timer_ = kCpuDelay;
+    timer_ = cpuDelay_;
     showTrick_ = false;
     paused_ = false;
+    handTricks_.clear();
+    results_.setFocused(0);
     helpOpen_ = false;
     humanTurn_ = false;
     raisePressed_ = raiseTouch_ = false;
@@ -119,6 +129,19 @@ void WattnScreen::start(MatchPort* port, TableGuide* guide) {
     trickLine_.clear();
     coach_.clear();
 }
+
+void WattnScreen::applyPace(const Context& ctx) {
+    const Speed speed = tutorial_ ? Speed::Normal : ctx.settings.speed;
+    cpuDelay_ = cpuDelayFrames(speed);
+    static constexpr int kTrickFrames[] = {120, 75, 40, 20};  // slow, normal, fast, instant
+    trickDelay_ = kTrickFrames[static_cast<int>(speed)];
+    manualTricks_ = ctx.settings.manualTricks || tutorial_;
+    animate_ = ctx.settings.animations && speed != Speed::Instant;
+}
+
+bool WattnScreen::awaitingTrickConfirm() const { return showTrick_ && anim_.kind == Animation::Kind::None && manualTricks_; }
+
+bool WattnScreen::knowsContract() const { return view_->knowsContract(port_->localSeat()); }
 
 bool WattnScreen::caughtUp() const { return shown_ >= port_->match().log().size(); }
 
@@ -224,6 +247,7 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ct
         bubbles_ = {};
         handAnnounced_ = false;
         trickLine_.clear();
+        handTricks_.clear();
     } else {
         const Action& a = e.action;
         Bubble& b = bubbles_[static_cast<std::size_t>(e.seat)];
@@ -245,15 +269,21 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ct
     TableGuide* guide = activeGuide(ctx);
     if (g.trickNumber() > trickBefore) {
         showTrick_ = true;
-        timer_ = kTrickDelay;
+        timer_ = trickDelay_;
+        handTricks_.push_back(g.lastTrick());
         const TrickExplanation why = explainTrick(g.lastTrick(), *g.contract(), g.rules());
-        trickLine_ = trickText(ctx.settings.language, why, namer(why.winnerSeat));
+        // Explain why only with help on, and never reveal a hidden contract.
+        if ((ctx.settings.assist || tutorial_) && knowsContract()) {
+            trickLine_ = trickText(ctx.settings.language, why, namer(why.winnerSeat));
+        } else {
+            trickLine_ = format(help(ctx.settings.language, Help::TrickUnknown), namer(why.winnerSeat));
+        }
         if (guide) guide->onTrickShown(env(ctx, namer), why);
     } else {
-        timer_ = kCpuDelay;
+        timer_ = cpuDelay_;
     }
     if (guide) guide->onEntryShown(env(ctx, namer), e);
-    if (e.seat != LogEntry::kNextHand && e.action.kind == Action::Kind::Play)
+    if (e.seat != LogEntry::kNextHand && e.action.kind == Action::Kind::Play && animate_)
         anim_ = {Animation::Kind::Play, 0, kPlayFrames};
     hand_.setCount(g.hand(port_->localSeat()).size());
     continue_.setFocused(0);
@@ -322,6 +352,7 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
     Outcome out;
     port_->update();
     assistOn_ = ctx.settings.assist || tutorial_;
+    applyPace(ctx);
     const bool finished = caughtUp() && view_->phase() == Phase::MatchOver;
     if (!port_->connected() && !finished) {
         out.exitToMenu = true;
@@ -356,13 +387,16 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
         auto r = pause_.update(input, pauseRects());
         out.redraw.bottom = out.redraw.bottom || r.changed;
         if (r.activated >= 0) playSfx(Sfx::Click);
+        const bool local = port_->savable();
         if (r.activated == kResume || input.isPressed(stubn::ui::kButtonStart) || input.isPressed(stubn::ui::kButtonB)) {
             paused_ = false;
             out.redraw = {true, true};
-        } else if (r.activated == kToggleHelp) {
-            ctx.settings.assist = !ctx.settings.assist;
-            out.settingsChanged = true;
-            out.redraw = {true, true};
+        } else if (r.activated == kPauseSettings) {
+            out.openSettings = true;  // the match stays paused meanwhile
+        } else if (r.activated == kRestart && (local || tutorial_)) {
+            out.restart = true;
+        } else if (r.activated == kSaveExit && local && ctx.canSave) {
+            out.saveAndExit = true;
         } else if (r.activated == kConcede) {
             if (caughtUp() && view_->phase() == Phase::Play && !tutorial_) {
                 paused_ = false;
@@ -397,7 +431,7 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
         if (++anim_.frame >= anim_.frames) {
             if (anim_.kind == Animation::Kind::Collect) {
                 showTrick_ = false;
-                timer_ = kCpuDelay;
+                timer_ = cpuDelay_;
                 out.redraw = {true, true};
             }
             anim_ = {};
@@ -408,10 +442,21 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
     // A finished trick stays on the table for a moment (A or a tap skips),
     // then slides over to whoever won it.
     if (showTrick_) {
-        if (--timer_ <= 0 || input.isPressed(stubn::ui::kButtonA) || input.touchPressed) {
-            anim_ = {Animation::Kind::Collect, 0, kCollectFrames};
+        // Manual confirmation waits for A or a tap; otherwise the trick
+        // stays visible for the chosen time (A or a tap skip it).
+        const bool confirmed = input.isPressed(stubn::ui::kButtonA) || input.touchPressed;
+        if (!manualTricks_) --timer_;
+        if (confirmed || (!manualTricks_ && timer_ <= 0)) {
             playSfx(Sfx::Collect);
-            out.redraw.top = true;
+            if (animate_) {
+                anim_ = {Animation::Kind::Collect, 0, kCollectFrames};
+            } else {
+                showTrick_ = false;
+                timer_ = cpuDelay_;
+            }
+            out.redraw = {true, true};
+        } else if (stubn::ui::highlightPulseChanged(coach_.frame())) {
+            out.redraw.top = true;  // the winning card pulses
         }
         return out;
     }
@@ -438,18 +483,24 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
             out.redraw = {true, true};
             return out;
         }
-        const bool canContinue = g.phase() == Phase::MatchOver || port_->canAdvanceHand();
-        if (!canContinue) return out;
+        if (g.phase() == Phase::MatchOver) {
+            // Match result: rematch, change settings or back to the menu.
+            auto r = results_.update(input, resultRects());
+            out.redraw.bottom = out.redraw.bottom || r.changed;
+            const bool local = port_->savable() || tutorial_;
+            if (r.activated >= 0) playSfx(Sfx::Click);
+            if (r.activated == kRematch && local) out.rematch = true;
+            if (r.activated == kChangeSettings && port_->savable()) out.changeSettings = true;
+            if (r.activated == kResultMenu) out.exitToMenu = true;
+            return out;
+        }
+        if (!port_->canAdvanceHand()) return out;
         auto r = continue_.update(input, std::array{continueRect()});
         out.redraw.bottom = out.redraw.bottom || r.changed;
         if (r.activated == 0) {
             playSfx(Sfx::Click);
-            if (g.phase() == Phase::MatchOver) {
-                out.exitToMenu = true;
-            } else {
-                port_->advanceHand();
-                out.redraw = {true, true};
-            }
+            port_->advanceHand();
+            out.redraw = {true, true};
         }
         return out;
     }

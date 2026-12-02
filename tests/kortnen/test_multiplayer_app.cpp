@@ -20,7 +20,22 @@ struct Console {
     LoopRadio radio;
     App app;
     InputTracker in;
-    Console(Air& air, std::uint32_t token, int link) : radio(air, token, link), app(&radio) {}
+    Console(Air& air, std::uint32_t token, int link) : radio(air, token, link), app(services(&radio)) {}
+    static App::Services services(Radio* r) {
+        App::Services s;
+        s.radio = r;
+        return s;
+    }
+    void settle() {
+        for (int i = 0; i < 10; ++i) step(0);
+    }
+    void openMultiplayer() {
+        settle();
+        tap(TitleScreen::itemRects()[TitleScreen::kWattn].center());
+        settle();
+        tap(WattnMenuScreen::itemRects()[WattnMenuScreen::kMultiplayer].center());
+        settle();
+    }
     void step(std::uint32_t held, bool touching = false, stubn::gfx::Point p = {}) {
         app.update(in.next(held, touching, p));
     }
@@ -36,13 +51,13 @@ TEST(two_consoles_play_a_full_match_as_partners) {
     Air air;
     Console host(air, 111, 0), guest(air, 222, 1);
 
-    host.tap(TitleScreen::itemRects()[TitleScreen::kMultiplayer].center());
+    host.openMultiplayer();
     host.tap(MultiplayerScreen::itemRect(0).center());  // host a game
     CHECK(host.app.multiplayer().page() == MultiplayerScreen::Page::ChooseMode);
     host.tap(MultiplayerScreen::itemRect(0).center());  // two as partners
     CHECK(host.app.multiplayer().page() == MultiplayerScreen::Page::HostLobby);
 
-    guest.tap(TitleScreen::itemRects()[TitleScreen::kMultiplayer].center());
+    guest.openMultiplayer();
     guest.tap(MultiplayerScreen::itemRect(1).center());  // join
     CHECK(guest.app.multiplayer().page() == MultiplayerScreen::Page::Scan);
     for (int i = 0; i < 40; ++i) {
@@ -58,6 +73,7 @@ TEST(two_consoles_play_a_full_match_as_partners) {
     CHECK(guest.app.multiplayer().page() == MultiplayerScreen::Page::ClientLobby);
 
     host.tap(MultiplayerScreen::itemRect(0).center());  // start
+    host.settle();
     CHECK(host.app.screen() == ScreenId::Wattn);
     for (int i = 0; i < 10; ++i) {
         host.step(0);
@@ -68,23 +84,28 @@ TEST(two_consoles_play_a_full_match_as_partners) {
 
     // Both players mash A (and sometimes Right) until the match ends.
     int frames = 0;
-    while ((host.app.screen() == ScreenId::Wattn || guest.app.screen() == ScreenId::Wattn) && frames < 400000) {
+    auto finished = [](Console& c) {
+        return c.app.screen() != ScreenId::Wattn || c.app.wattn().mode() == WattnScreen::Mode::MatchResult;
+    };
+    while ((!finished(host) || !finished(guest)) && frames < 800000) {
         std::uint32_t b = frames % 8 == 0 ? kButtonA : (frames % 101 == 0 ? kButtonRight : 0u);
-        if (host.app.screen() == ScreenId::Wattn) host.step(b);
-        if (guest.app.screen() == ScreenId::Wattn) guest.step(frames % 8 == 4 ? kButtonA : 0u);
+        host.step(finished(host) ? 0u : b);
+        guest.step(finished(guest) ? 0u : (frames % 8 == 4 ? kButtonA : 0u));
         ++frames;
     }
-    CHECK(frames < 400000);
-    CHECK(host.app.screen() == ScreenId::Title);
+    CHECK(frames < 800000);
+    CHECK(host.app.wattn().mode() == WattnScreen::Mode::MatchResult);
+    CHECK(guest.app.wattn().mode() == WattnScreen::Mode::MatchResult);
+    CHECK_EQ(host.app.wattn().game().scores()[0], guest.app.wattn().game().scores()[0]);
 }
 
 TEST(guest_sees_connection_lost_when_host_leaves) {
     Air air;
     Console host(air, 111, 0), guest(air, 222, 1);
-    host.tap(TitleScreen::itemRects()[TitleScreen::kMultiplayer].center());
+    host.openMultiplayer();
     host.tap(MultiplayerScreen::itemRect(0).center());
     host.tap(MultiplayerScreen::itemRect(2).center());  // four players
-    guest.tap(TitleScreen::itemRects()[TitleScreen::kMultiplayer].center());
+    guest.openMultiplayer();
     guest.tap(MultiplayerScreen::itemRect(1).center());
     for (int i = 0; i < 40; ++i) {
         host.step(0);

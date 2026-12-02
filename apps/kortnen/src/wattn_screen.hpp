@@ -3,6 +3,7 @@
 #include <array>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "match_port.hpp"
 #include "screen.hpp"
@@ -24,9 +25,8 @@ namespace kortnen {
 /// TableGuide (beginner assistant or tutorial) can explain what happens.
 class WattnScreen {
 public:
-    static constexpr int kCpuDelay = 30;     ///< Frames before a CPU acts.
-    static constexpr int kTrickDelay = 90;   ///< Frames a finished trick stays visible.
     static constexpr int kBubbleTime = 110;  ///< Frames a speech bubble stays visible.
+    static constexpr int kHeaderH = 30;      ///< Two-row score header on the top screen.
     static constexpr int kPlayFrames = 9;    ///< Card flying onto the table.
     static constexpr int kCollectFrames = 12;///< Trick sliding to its winner.
     static constexpr int kStatusH = 28;      ///< Two-line status bar on the touchscreen.
@@ -44,7 +44,8 @@ public:
         Coaching,  ///< An explanation waits to be read.
     };
 
-    enum PauseItem { kResume, kToggleHelp, kConcede, kToMenu, kPauseItems };
+    enum PauseItem { kResume, kPauseSettings, kRestart, kSaveExit, kConcede, kToMenu, kPauseItems };
+    enum ResultItem { kRematch, kChangeSettings, kResultMenu, kResultItems };
 
     WattnScreen();
 
@@ -62,6 +63,11 @@ public:
         bool matchEnded = false;  ///< The final result was just shown.
         bool matchWon = false;
         bool settingsChanged = false;  ///< Assistance toggled in the pause menu.
+        bool openSettings = false;     ///< Pause menu: in-game settings.
+        bool restart = false;          ///< Pause menu: restart the match.
+        bool saveAndExit = false;      ///< Pause menu: save and leave.
+        bool rematch = false;          ///< Match result: play again.
+        bool changeSettings = false;   ///< Match result: new game setup.
     };
     Outcome update(const stubn::ui::InputFrame& input, Context& ctx);
     void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;
@@ -82,6 +88,11 @@ public:
     static std::array<stubn::gfx::Rect, 2> answerRects();
     static std::array<stubn::gfx::Rect, kPauseItems> pauseRects();
     static stubn::gfx::Rect continueRect();
+    static std::array<stubn::gfx::Rect, kResultItems> resultRects();
+    /// Tricks completed in the hand shown (for the round result).
+    const std::vector<wattn::Trick>& handTricks() const { return handTricks_; }
+    /// Waiting for A/tap after a trick (manual confirmation).
+    bool awaitingTrickConfirm() const;
     static stubn::gfx::Rect raiseRect();
     static stubn::gfx::Rect helpButtonRect();
     static stubn::gfx::Rect coachRect();
@@ -119,6 +130,11 @@ private:
     void drawTrick(stubn::gfx::Canvas& canvas) const;
     void drawBubbles(stubn::gfx::Canvas& canvas, Language lang) const;
     void drawResult(stubn::gfx::Canvas& canvas, Language lang) const;
+    void drawMatchResult(stubn::gfx::Canvas& canvas, const Context& ctx) const;
+    void drawTrickHistory(stubn::gfx::Canvas& canvas, Language lang) const;
+    void drawCardCounts(stubn::gfx::Canvas& canvas) const;
+    void applyPace(const Context& ctx);
+    bool knowsContract() const;
     void drawHelpOverlay(stubn::gfx::Canvas& canvas, Language lang) const;
     std::string statusText(Language lang, bool assist) const;
     void drawHand(stubn::gfx::Canvas& canvas, const std::optional<wattn::Advice>& tip) const;
@@ -156,6 +172,12 @@ private:
     bool assistOn_ = true;      ///< Cached from settings for drawing.
     int selected_ = -1;
     std::string trickLine_;     ///< Why the last trick went to its winner.
+    std::vector<wattn::Trick> handTricks_;
+    // Pace (from the player's settings, applied every frame).
+    int cpuDelay_ = 48;
+    int trickDelay_ = 75;
+    bool manualTricks_ = false;
+    bool animate_ = true;
 
     stubn::ui::FocusList schlag_;
     stubn::ui::FocusList trump_;
@@ -163,6 +185,7 @@ private:
     stubn::ui::FocusList answer_;
     stubn::ui::FocusList continue_;
     stubn::ui::FocusList pause_;
+    stubn::ui::FocusList results_;
 };
 
 }  // namespace kortnen

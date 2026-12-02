@@ -20,10 +20,16 @@ int main() {
     // filesystem the game still runs, it just doesn't remember anything.
     const bool haveFs = fatInitDefault();
     kortnen::SettingsFile settingsFile("/data/kortnen/settings.dat");
+    kortnen::SaveFile saveFile("/data/kortnen/wattn.sav");
 
     kortnen::initNdsSound();
     kortnen::NdsRadio radio;
-    kortnen::App app(&radio, haveFs ? &settingsFile : nullptr);
+    kortnen::App::Services services;
+    services.radio = &radio;
+    services.settings = haveFs ? &settingsFile : nullptr;
+    services.save = haveFs ? &saveFile : nullptr;
+    services.firmwareName = radio.playerName();
+    kortnen::App app(services);
 
     app.draw(display.top(), display.bottom(), {true, true});
     display.invalidateAll();
@@ -33,6 +39,8 @@ int main() {
         // Upload the frame finished during the previous iteration while the
         // LCDs are in vertical blank, then compute the next one.
         display.present();
+        // Screen changes fade in through the hardware master brightness.
+        setBrightness(3, -app.fadeLevel());
 
         kortnen::Redraw redraw = app.update(input.read());
         if (redraw.any()) {
