@@ -16,6 +16,8 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 <img src="docs/images/wattn-play.png" width="256" alt="Choosing a card in Wattn">
 <img src="docs/images/wattn-trick.png" width="256" alt="A finished trick">
 <img src="docs/images/multiplayer-lobby.png" width="256" alt="Wireless lobby">
+<img src="docs/images/wattn-ranking.png" width="256" alt="Card ranking help while paused">
+<img src="docs/images/settings.png" width="256" alt="House rules">
 </p>
 
 Targets the original Nintendo DS, DS Lite and DSi (DS mode). Every screen works
