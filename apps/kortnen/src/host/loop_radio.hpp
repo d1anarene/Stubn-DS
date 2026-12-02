@@ -27,6 +27,7 @@ public:
 
     bool available() const override { return true; }
     std::uint32_t token() const override { return token_; }
+    std::string playerName() const override { return token_ == 111 ? "Vroni" : "Hansi"; }
     bool startHost(int) override {
         air_.hostUp = true;
         isHost_ = true;

@@ -60,7 +60,7 @@ Milestones are internal checkpoints; work continues across them.
   Human+CPU vs Human+CPU, four humans
 - ✅ End-to-end test: two complete apps play a full match over a simulated radio
 - ⏳ Verify on 2× DSi (HW-8, HW-9) and in melonDS multi-instance
-- ⏳ Player names from the DS firmware shown at the table
+- ✅ Player names from the DS firmware, exchanged in the lobby and shown at the table
 
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes

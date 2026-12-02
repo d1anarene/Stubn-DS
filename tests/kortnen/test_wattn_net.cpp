@@ -1,3 +1,4 @@
+#include <string>
 #include <vector>
 
 #include "test.hpp"
@@ -171,6 +172,27 @@ TEST(client_notices_lost_host) {
     ClientSession c(3);
     for (int i = 0; i <= kTimeoutFrames; ++i) c.tick();
     CHECK(c.hostLost());
+}
+
+TEST(names_are_exchanged_in_the_lobby_and_kept) {
+    HostSession host(TableMode::TwoOpponents, Rules{}, 1);
+    host.setHostName("Vroni");
+    ClientSession guest(7, "Hansi");
+    host.receive(1, guest.buildPacket());
+    guest.receive(host.buildPacket());
+    CHECK_EQ(std::string(host.seatName(1)), std::string("Hansi"));
+    CHECK_EQ(std::string(guest.seatName(0)), std::string("Vroni"));
+    CHECK_EQ(std::string(guest.seatName(1)), std::string("Hansi"));
+    CHECK(host.start(5));
+    guest.receive(host.buildPacket());  // playing: no names in the packet
+    CHECK_EQ(std::string(guest.seatName(0)), std::string("Vroni"));
+}
+
+TEST(names_are_cut_at_character_boundaries) {
+    CHECK_EQ(std::string(makeName("Maximilianus").data()), std::string("Maximilianus"));
+    CHECK_EQ(std::string(makeName("Maximilianus Long").data()), std::string("Maximilianus"));
+    // 11 ASCII bytes + a 2-byte 'ü' would exceed 12 bytes: the 'ü' is dropped whole.
+    CHECK_EQ(std::string(makeName("Abcdefghijkü").data()), std::string("Abcdefghijk"));
 }
 
 TEST_MAIN()

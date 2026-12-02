@@ -40,6 +40,29 @@ MatchSetup setupFor(TableMode mode, const Rules& rules, std::uint64_t seed) {
     return s;
 }
 
+constexpr std::size_t kClientNameOffset = 16;
+constexpr std::size_t kLobbyNamesOffset = kHeaderSize;  // lobby packets carry no log
+
+}  // namespace
+
+PlayerName makeName(std::string_view name) {
+    PlayerName out{};
+    std::size_t n = std::min(name.size(), kNameBytes);
+    // Don't cut a multi-byte UTF-8 sequence in half.
+    while (n > 0 && n < name.size() && (static_cast<unsigned char>(name[n]) & 0xC0) == 0x80) --n;
+    for (std::size_t i = 0; i < n; ++i) out[i] = name[i];
+    return out;
+}
+
+namespace {
+PlayerName readName(const std::uint8_t* p) {
+    std::size_t len = 0;
+    while (len < kNameBytes && p[len] != 0) ++len;
+    return makeName(std::string_view(reinterpret_cast<const char*>(p), len));
+}
+void writeName(std::uint8_t* p, const PlayerName& name) {
+    for (std::size_t i = 0; i < kNameBytes; ++i) p[i] = static_cast<std::uint8_t>(name[i]);
+}
 }  // namespace
 
 std::span<const int> humanSeats(TableMode mode) {
@@ -104,6 +127,7 @@ int HostSession::humansJoined() const {
 void HostSession::dropClient(Client& c) {
     if (c.seat >= 0) {
         tokens_[static_cast<std::size_t>(c.seat)] = 0;
+        names_[static_cast<std::size_t>(c.seat)] = PlayerName{};
         if (state_ == HostState::Playing) replaced_ = static_cast<std::uint8_t>(replaced_ | (1u << c.seat));
         if (match_) match_->setSeatKind(c.seat, SeatKind::Cpu);
     }
@@ -132,6 +156,7 @@ void HostSession::receive(int link, std::span<const std::uint8_t> p) {
         }
     }
     if (!c) return;  // table full, or a stranger during a match
+    names_[static_cast<std::size_t>(c->seat)] = readName(&p[kClientNameOffset]);
     c->link = link;
     c->silentFrames = 0;
     c->ack = get16(&p[8]);
@@ -166,7 +191,11 @@ HostBuffer HostSession::buildPacket() const {
     b[2] = static_cast<std::uint8_t>(state_);
     b[3] = static_cast<std::uint8_t>(mode_);
     for (int s = 0; s < kSeats; ++s) put32(&b[4 + 4 * static_cast<std::size_t>(s)], tokens_[static_cast<std::size_t>(s)]);
-    if (!match_) return b;
+    if (!match_) {
+        for (int s = 0; s < kSeats; ++s)
+            writeName(&b[kLobbyNamesOffset + kNameBytes * static_cast<std::size_t>(s)], names_[static_cast<std::size_t>(s)]);
+        return b;
+    }
 
     const MatchSetup& setup = match_->setup();
     put32(&b[20], static_cast<std::uint32_t>(setup.seed));
@@ -224,7 +253,12 @@ void ClientSession::receive(std::span<const std::uint8_t> p) {
     hostState_ = static_cast<HostState>(p[2]);
     mode_ = static_cast<TableMode>(p[3]);
     for (int s = 0; s < kSeats; ++s) tokens_[static_cast<std::size_t>(s)] = get32(&p[4 + 4 * static_cast<std::size_t>(s)]);
-    if (hostState_ != HostState::Playing) return;
+    if (hostState_ != HostState::Playing) {
+        // Names are only sent in the lobby; keep them for the match.
+        for (int s = 0; s < kSeats; ++s)
+            names_[static_cast<std::size_t>(s)] = readName(&p[kLobbyNamesOffset + kNameBytes * static_cast<std::size_t>(s)]);
+        return;
+    }
 
     if (!match_) {
         MatchSetup setup;
@@ -260,6 +294,7 @@ ClientBuffer ClientSession::buildPacket() const {
     b[1] = kProtocolVersion;
     put32(&b[4], token_);
     put16(&b[8], static_cast<std::uint16_t>(match_ ? match_->log().size() : 0));
+    writeName(&b[kClientNameOffset], name_);
     if (intent_) {
         b[2] = 1;
         auto enc = encodeAction(*intent_);

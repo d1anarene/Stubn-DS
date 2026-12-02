@@ -24,10 +24,13 @@ const stubn::gfx::Font& font() { return stubn::gfx::fonts::stubnSans(); }
 
 constexpr Text kModeTexts[] = {Text::ModePartners, Text::ModeOpponents, Text::ModeFour};
 
-std::string seatLine(const Context& ctx, int seat, std::uint32_t token, std::uint32_t me, bool humanSeat) {
+std::string seatLine(const Context& ctx, int seat, std::uint32_t token, std::uint32_t me, bool humanSeat,
+                     std::string_view name) {
     std::string line = std::to_string(seat + 1) + "  ";
     if (token != 0 && token == me) {
         line += tr(ctx.language, Text::You);
+    } else if (token != 0 && !name.empty()) {
+        line += name;
     } else if (token != 0) {
         line += std::string(tr(ctx.language, Text::Player)) + " " + std::to_string(seat + 1);
     } else if (humanSeat) {
@@ -109,7 +112,7 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
         case Page::Joining:
             switch (radio_.joinState()) {
                 case Radio::JoinState::Connected:
-                    client_.emplace(radio_.token());
+                    client_.emplace(radio_.token(), radio_.playerName());
                     go(Page::ClientLobby);
                     out.redraw = {true, true};
                     break;
@@ -178,6 +181,7 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
             {
                 const auto mode = static_cast<TableMode>(chosen);
                 host_.emplace(mode, wattn::Rules{}, radio_.token());
+                host_->setHostName(radio_.playerName());
                 const int clients = host_->humansNeeded() - 1;
                 if (!radio_.startHost(clients)) {
                     stop();
@@ -270,7 +274,10 @@ void MultiplayerScreen::drawTop(Canvas& canvas, const Context& ctx) const {
         for (int s = 0; s < wattn::kSeats; ++s) {
             bool humanSeat = false;
             for (int h : humans) humanSeat = humanSeat || h == s;
-            std::string line = seatLine(ctx, s, (*tokens)[static_cast<std::size_t>(s)], me, humanSeat);
+            std::string_view name;
+            if (page_ == Page::HostLobby) name = host_->seatName(s);
+            if (page_ == Page::ClientLobby) name = client_->seatName(s);
+            std::string line = seatLine(ctx, s, (*tokens)[static_cast<std::size_t>(s)], me, humanSeat, name);
             const int y = card.y + 58 + s * 17;
             // Partners share a colour: seats 0+2 (us) and 1+3 (them).
             canvas.fillRoundRect({card.x + 24, y + 2, 8, 8}, 2, s % 2 == 0 ? col::red : col::felt);

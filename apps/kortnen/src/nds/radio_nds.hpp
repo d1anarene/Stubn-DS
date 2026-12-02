@@ -12,6 +12,7 @@ class NdsRadio final : public Radio {
 public:
     bool available() const override { return true; }
     std::uint32_t token() const override { return token_; }
+    std::string playerName() const override;
 
     bool startHost(int maxClients) override;
     void hostSend(std::span<const std::uint8_t> packet) override;

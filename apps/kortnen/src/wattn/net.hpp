@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string_view>
 
 #include "wattn/match.hpp"
 
@@ -20,7 +21,13 @@ namespace kortnen::wattn::net {
 
 inline constexpr std::uint8_t kProtocolVersion = 1;
 inline constexpr std::size_t kHostPacketSize = 96;
-inline constexpr std::size_t kClientPacketSize = 16;
+inline constexpr std::size_t kClientPacketSize = 32;
+/// Player names travel as up to 12 UTF-8 bytes (10 firmware characters).
+inline constexpr std::size_t kNameBytes = 12;
+using PlayerName = std::array<char, kNameBytes + 1>;  // zero-terminated
+
+/// Copies `name` into a PlayerName, cutting at a UTF-8 character boundary.
+PlayerName makeName(std::string_view name);
 inline constexpr int kMaxEntriesPerPacket = 20;
 /// Frames without hearing from the other side before it counts as gone.
 inline constexpr int kTimeoutFrames = 180;
@@ -68,6 +75,9 @@ public:
     bool ready() const { return humansJoined() == humansNeeded(); }
     /// Seat owner tokens (0 = CPU or free).
     const std::array<std::uint32_t, kSeats>& seatTokens() const { return tokens_; }
+    /// Names of the humans at the table ("" for CPU or free seats).
+    std::string_view seatName(int seat) const { return names_[static_cast<std::size_t>(seat)].data(); }
+    void setHostName(std::string_view name) { names_[0] = makeName(name); }
 
     /// Starts the match once everyone has joined.
     bool start(std::uint64_t seed);
@@ -95,6 +105,7 @@ private:
     HostState state_ = HostState::Lobby;
     std::array<std::uint32_t, kSeats> tokens_{};
     std::array<Client, kSeats - 1> clients_{};
+    std::array<PlayerName, kSeats> names_{};
     std::optional<Match> match_;
     std::uint8_t replaced_ = 0;
 };
@@ -102,7 +113,7 @@ private:
 /// A console that joined a host. Keeps a replica of the match.
 class ClientSession {
 public:
-    explicit ClientSession(std::uint32_t token) : token_(token) {}
+    explicit ClientSession(std::uint32_t token, std::string_view name = {}) : token_(token), name_(makeName(name)) {}
 
     void receive(std::span<const std::uint8_t> packet);
     void tick() { ++silentFrames_; }
@@ -120,11 +131,14 @@ public:
     int seat() const;
     int humansJoined() const;
     const std::array<std::uint32_t, kSeats>& seatTokens() const { return tokens_; }
+    std::string_view seatName(int seat) const { return names_[static_cast<std::size_t>(seat)].data(); }
     Match* match() { return match_ ? &*match_ : nullptr; }
     const Match* match() const { return match_ ? &*match_ : nullptr; }
 
 private:
     std::uint32_t token_;
+    PlayerName name_{};
+    std::array<PlayerName, kSeats> names_{};
     bool heard_ = false;
     int silentFrames_ = 0;
     HostState hostState_ = HostState::Lobby;

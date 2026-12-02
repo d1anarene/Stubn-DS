@@ -22,6 +22,7 @@ public:
     }
     void update() override { pump(session_, radio_); }
     bool humanAt(int seat) const override { return session_.seatTokens()[static_cast<std::size_t>(seat)] != 0; }
+    std::string_view humanName(int seat) const override { return session_.seatName(seat); }
 
     /// One frame of host networking (also used by the lobby).
     static void pump(wattn::net::HostSession& session, Radio& radio) {
@@ -53,6 +54,7 @@ public:
     void update() override { pump(session_, radio_); }
     bool connected() const override { return !session_.hostLost(); }
     bool humanAt(int seat) const override { return session_.seatTokens()[static_cast<std::size_t>(seat)] != 0; }
+    std::string_view humanName(int seat) const override { return session_.seatName(seat); }
 
     static void pump(wattn::net::ClientSession& session, Radio& radio) {
         wattn::net::HostBuffer in{};

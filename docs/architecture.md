@@ -80,8 +80,9 @@ WattnScreen ─ HostPort ─ net::HostSession ─┐            ┌─ net::Clie
 - **Host = authority.** It owns the `Match`, runs the CPU seats and validates
   every action. Each frame it broadcasts one 96-byte packet (multiplayer CMD
   frame): seat owners, match setup (seed, rules) and up to 20 log entries
-  starting at the slowest client's position.
-- **Clients** answer every CMD frame with a 16-byte REPLY: their token, how
+  starting at the slowest client's position. In the lobby, where there is no
+  log yet, the same space carries the players' names.
+- **Clients** answer every CMD frame with a 32-byte REPLY: their token, name, how
   much of the log they have, and at most one pending action tagged with the
   log size it was made against. The host ignores stale actions, so nothing is
   applied twice.

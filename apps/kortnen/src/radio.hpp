@@ -31,6 +31,8 @@ public:
     virtual bool available() const = 0;
     /// Stable per-console identifier (e.g. derived from the MAC address).
     virtual std::uint32_t token() const = 0;
+    /// The console owner's name (UTF-8), e.g. from the DS firmware settings.
+    virtual std::string playerName() const { return {}; }
 
     // Host
     virtual bool startHost(int maxClients) = 0;

@@ -141,7 +141,11 @@ int WattnScreen::screenPos(int seat) const { return (seat - port_->localSeat() +
 std::string WattnScreen::seatName(const Context& ctx, int seat) const {
     static constexpr std::string_view kNames[] = {"Vroni", "Luis", "Moidl", "Sepp"};
     if (seat == port_->localSeat()) return std::string(tr(ctx.language, Text::You));
-    if (port_->humanAt(seat)) return std::string(tr(ctx.language, Text::Player)) + " " + std::to_string(seat + 1);
+    if (port_->humanAt(seat)) {
+        std::string_view name = port_->humanName(seat);
+        if (!name.empty()) return std::string(name);
+        return std::string(tr(ctx.language, Text::Player)) + " " + std::to_string(seat + 1);
+    }
     return std::string(kNames[seat]);
 }
 

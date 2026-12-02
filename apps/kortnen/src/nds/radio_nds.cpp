@@ -51,7 +51,32 @@ void onHostPacket(Wifi_MPPacketType type, int base, int len) {
     gHostPacketSeq = gHostPacketSeq + 1;
 }
 
+// Firmware names are UTF-16LE; keep what our font can show (Latin-1).
+std::string latin1FromUtf16(const u16* text, int len) {
+    std::string out;
+    for (int c = 0; c < len; ++c) {
+        u16 ch = text[c];
+        if (ch < 0x20) continue;
+        if (ch < 0x80) {
+            out += static_cast<char>(ch);
+        } else if (ch < 0x100) {
+            out += static_cast<char>(0xC0 | (ch >> 6));
+            out += static_cast<char>(0x80 | (ch & 0x3F));
+        }
+    }
+    return out;
+}
+
 }  // namespace
+
+std::string NdsRadio::playerName() const {
+    const int len = PersonalData->nameLen < 10 ? PersonalData->nameLen : 10;
+    s16 name[10];
+    std::memcpy(name, PersonalData->name, sizeof(name));
+    u16 chars[10];
+    for (int i = 0; i < 10; ++i) chars[i] = static_cast<u16>(name[i]);
+    return latin1FromUtf16(chars, len);
+}
 
 bool NdsRadio::ensureInit() {
     if (initialised_) {
@@ -144,20 +169,8 @@ int NdsRadio::hosts(std::span<HostInfo> out) {
         h.players = ap.nintendo.players_current;
         h.maxPlayers = ap.nintendo.players_max;
         h.open = ap.nintendo.allows_connections != 0;
-        // The beacon carries the host's firmware name in UTF-16LE. Keep the
-        // characters our font can show (Latin-1).
-        h.name.clear();
-        const int len = ap.nintendo.name_len < 10 ? ap.nintendo.name_len : 10;
-        for (int c = 0; c < len; ++c) {
-            u16 ch = ap.nintendo.name[c];
-            if (ch < 0x20) continue;
-            if (ch < 0x80) {
-                h.name += static_cast<char>(ch);
-            } else if (ch < 0x100) {
-                h.name += static_cast<char>(0xC0 | (ch >> 6));
-                h.name += static_cast<char>(0x80 | (ch & 0x3F));
-            }
-        }
+        // The beacon carries the host's firmware name in UTF-16LE.
+        h.name = latin1FromUtf16(ap.nintendo.name, ap.nintendo.name_len < 10 ? ap.nintendo.name_len : 10);
     }
     return n;
 }

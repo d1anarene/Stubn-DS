@@ -28,6 +28,8 @@ public:
     virtual bool connected() const { return true; }
     /// Whether a person (rather than a CPU) plays `seat`. Used for names.
     virtual bool humanAt(int seat) const { return seat == localSeat(); }
+    /// Name of the person at `seat`, if known.
+    virtual std::string_view humanName(int /*seat*/) const { return {}; }
 };
 
 /// Singleplayer: the human in seat 0, CPUs elsewhere, all on this console.
