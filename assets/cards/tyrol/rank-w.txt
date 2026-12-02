@@ -1,10 +1,12 @@
-# Card index glyph 'W': 9 px tall, 2 px strokes for the DS screen.
-kk.....kk
-kk.....kk
-kk.....kk
-kk..k..kk
-kk.kkk.kk
-kkkk.kkkk
-kkk...kkk
-kk.....kk
-k.......k
+# Card index glyph 'W': 11 px tall, 2 px strokes, readable on the DS screen.
+kk......kk
+kk......kk
+kk......kk
+kk......kk
+kk..kk..kk
+kk..kk..kk
+kk.kkkk.kk
+kkkk..kkkk
+kkk....kkk
+kk......kk
+k........k

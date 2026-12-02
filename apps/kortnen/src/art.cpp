@@ -143,6 +143,14 @@ void drawLogo(Canvas& canvas, int y) {
     stubn::gfx::drawTextIn(canvas, font, "DS", badge, c::white);
 }
 
+Color teamColor(bool ours) { return ours ? c::red : stubn::gfx::hex(0x3F74C8); }
+
+void drawTeamMark(Canvas& canvas, int x, int y, bool ours) {
+    static constexpr std::uint16_t kCircle[] = {0x3E00, 0x7F00, 0xFF80, 0xFF80, 0xFF80, 0xFF80, 0xFF80, 0x7F00, 0x3E00};
+    static constexpr std::uint16_t kDiamond[] = {0x0800, 0x1C00, 0x3E00, 0x7F00, 0xFF80, 0x7F00, 0x3E00, 0x1C00, 0x0800};
+    canvas.drawMaskOutlined({9, 9, ours ? kCircle : kDiamond}, x, y, teamColor(ours), c::ink);
+}
+
 const char* rankLabel(cards::Rank rank) {
     static constexpr const char* kLabels[] = {"W", "7", "8", "9", "10", "U", "O", "K", "A"};
     return kLabels[static_cast<int>(rank)];

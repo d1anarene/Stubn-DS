@@ -21,6 +21,9 @@ constexpr Color kPaper = hex(0xFFFDF6);     // white card stock
 constexpr Color kWeliGlow = hex(0xFFE9A0);  // the Weli's golden picture
 constexpr Color kGrass = hex(0x4F9A62);
 constexpr Color kGrassDark = hex(0x2E6B47);
+// Face cards: each suit's picture gets a light tint and a frame in its colour.
+constexpr std::array<Color, 4> kPictureTint{hex(0xFCE7E1), hex(0xFFF2C6), hex(0xE2F1DC), hex(0xF1E5D5)};
+constexpr std::array<Color, 4> kSuitInk{hex(0xB8302A), hex(0xC08A18), hex(0x1C6A38), hex(0x6E4424)};
 
 // Suits 0..3: Herz, Schelln, Laab, Oachl. Ranks 0..8: Weli, 7, 8, 9, 10, U, O, K, A.
 constexpr int kUnter = 5, kAss = 8;
@@ -28,7 +31,7 @@ constexpr int kUnter = 5, kAss = 8;
 const std::array<const Sprite*, 4> kSuits{&art::suit_herz, &art::suit_schelln, &art::suit_laab, &art::suit_oachl};
 const std::array<const Sprite*, 4> kOrnaments{&art::ornament_herz, &art::ornament_schelln, &art::ornament_laab,
                                               &art::ornament_oachl};
-// Bold 9 px index glyphs with Arabic numerals: readable on the DS screen.
+// Bold 11 px index glyphs with Arabic numerals: readable on the DS screen.
 const std::array<const Sprite*, 9> kRanks{&art::rank_w, &art::rank_7, &art::rank_8, &art::rank_9, &art::rank_10,
                                           &art::rank_u, &art::rank_o, &art::rank_k, &art::rank_a};
 
@@ -84,16 +87,17 @@ void drawCard(Canvas& canvas, theme::CardFace card, const Rect& r, int sequence,
     const int rank = card.rank >= 0 && card.rank <= kAss ? card.rank : 1;
     const Sprite& symbol = *kSuits[static_cast<std::size_t>(suit)];
 
-    // White card, strong ink edge. No decorative frame: space goes to the index.
+    // White card, strong ink edge.
     canvas.fillRoundRect(r, 3, kInk);
     canvas.fillRoundRect(r.inset(1), 2, kPaper);
 
-    // Index: bold rank top-left, full-size suit symbol top-right.
+    // Index: bold 11 px rank top-left, full-size suit symbol top-right. Both
+    // stand apart from any picture, so every card reads the same way.
     canvas.drawSprite(*kRanks[static_cast<std::size_t>(rank)], r.x + 3, r.y + 3);
-    canvas.drawSprite(symbol, r.right() - 13, r.y + 2);
+    canvas.drawSprite(symbol, r.right() - 14, r.y + 3);
 
     // Picture area below the index.
-    const Rect area{r.x + 3, r.y + 15, r.w - 6, r.h - 18};
+    const Rect area{r.x + 3, r.y + 16, r.w - 6, r.h - 19};
     if (rank >= 1 && rank <= 4) {
         // Number cards: one large suit symbol; the index tells the number.
         canvas.drawSprite(symbol, area.x + (area.w - 22) / 2, area.y + (area.h - 22) / 2, 2);
@@ -111,7 +115,10 @@ void drawCard(Canvas& canvas, theme::CardFace card, const Rect& r, int sequence,
         canvas.drawSprite(symbol, area.x + (area.w - 22) / 2, ornY - 6, 2);
         canvas.setClip(saved);
     } else {
-        drawFigure(canvas, rank - kUnter, suit, area, sequence, tick);  // 0 Unter, 1 Ober, 2 König
+        // Face cards: the illustrated figure in its own framed, tinted picture.
+        canvas.fillRect(area, kSuitInk[static_cast<std::size_t>(suit)]);
+        canvas.fillRect(area.inset(1), kPictureTint[static_cast<std::size_t>(suit)]);
+        drawFigure(canvas, rank - kUnter, suit, area.inset(1), sequence, tick);  // 0 Unter, 1 Ober, 2 König
     }
 }
 

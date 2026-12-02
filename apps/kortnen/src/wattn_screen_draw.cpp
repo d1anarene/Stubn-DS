@@ -28,8 +28,8 @@ const stubn::gfx::Font& font() { return stubn::gfx::fonts::stubnSans(); }
 
 std::string num(int v) { return std::to_string(v); }
 
-/// Team colours: red for the local player's team, green for the others.
-Color teamColor(bool ours) { return ours ? col::red : col::feltLight; }
+using art::drawTeamMark;
+using art::teamColor;
 
 /// Ease-out interpolation between a and b; t in [0, n].
 int easeOut(int a, int b, int t, int n) {
@@ -133,26 +133,26 @@ void WattnScreen::drawHeader(Canvas& canvas, Language lang) const {
     const auto tricks = [&](int team) { return g.tricksWon()[static_cast<std::size_t>(team)]; };
 
     // Row 1: match score (left) and what this round is worth (right).
-    int x = 4;
-    canvas.fillRoundRect({x, 4, 7, 7}, 2, teamColor(true));
-    x = stubn::gfx::drawText(canvas, font(), std::string(tr(lang, Text::TeamUs)) + " " + num(score(us)), x + 10, 1,
-                             col::paper);
-    x = stubn::gfx::drawText(canvas, font(), " : ", x, 1, col::paper);
-    x = stubn::gfx::drawText(canvas, font(), num(score(1 - us)) + " " + std::string(tr(lang, Text::TeamThem)), x, 1,
-                             col::paper);
-    canvas.fillRoundRect({x + 3, 4, 7, 7}, 2, teamColor(false));
+    int x = 5;
+    drawTeamMark(canvas, x, 3, true);
+    x = stubn::gfx::drawText(canvas, font(), std::string(tr(lang, Text::TeamUs)), x + 13, 1, col::paper);
+    x = stubn::gfx::drawText(canvas, font(), num(score(us)), x + 5, 1, col::white);
+    x = stubn::gfx::drawText(canvas, font(), ":", x + 4, 1, col::woodLight);
+    x = stubn::gfx::drawText(canvas, font(), num(score(1 - us)), x + 4, 1, col::white);
+    x = stubn::gfx::drawText(canvas, font(), std::string(tr(lang, Text::TeamThem)), x + 5, 1, col::paper);
+    drawTeamMark(canvas, x + 4, 3, false);
     const std::string goal = "/ " + num(g.rules().targetScore);
-    stubn::gfx::drawText(canvas, font(), goal, x + 14, 1, col::woodLight);
+    stubn::gfx::drawText(canvas, font(), goal, x + 20, 1, col::woodLight);
     const std::string value = std::string(tr(lang, Text::PlayingFor)) + " " + num(g.handValue());
     stubn::gfx::drawText(canvas, font(), value, canvas.width() - 5 - stubn::gfx::measureText(font(), value), 1, col::brass);
 
     // Row 2: tricks of this round and how many more we need (left), contract (right).
     const bool live = g.phase() != Phase::HandOver && g.phase() != Phase::MatchOver;
     std::string trickLine = std::string(tr(lang, Text::Tricks)) + " " + num(tricks(us)) + ":" + num(tricks(1 - us));
-    x = stubn::gfx::drawText(canvas, font(), trickLine, 4, 16, col::paper) + 3;
+    x = stubn::gfx::drawText(canvas, font(), trickLine, 5, 16, col::paper) + 6;
     for (int p = 0; p < kTricksToWin; ++p) {
-        canvas.fillRoundRect({x, 20, 5, 5}, 2, p < tricks(us) ? col::red : col::woodDark);
-        x += 7;
+        canvas.fillRoundRect({x, 19, 6, 6}, 2, p < tricks(us) ? teamColor(true) : col::woodDark);
+        x += 9;
     }
     if (live && tricks(us) < kTricksToWin) {
         stubn::gfx::drawText(canvas, font(), format(tr(lang, Text::StillNeeded), num(kTricksToWin - tricks(us))), x + 4,
@@ -196,6 +196,23 @@ void WattnScreen::drawCardCounts(Canvas& canvas) const {
     }
 }
 
+namespace {
+struct RoleSpots {
+    Rect chip;  ///< Schlag / Trumpf call
+    Rect deck;  ///< dealer
+};
+/// Where a seat's role indicators go, by screen position.
+RoleSpots roleSpots(int pos) {
+    const Rect p = WattnScreen::plaqueRect(pos);
+    switch (pos) {
+        case 0: return {{p.x - 18, p.y, 14, 14}, {p.right() + 5, p.y + 1, 10, 13}};
+        case 1: return {{p.x, p.y - 17, 14, 14}, {p.x + 18, p.y - 16, 10, 13}};
+        case 2: return {{p.x - 18, p.y, 14, 14}, {p.x - 33, p.y + 1, 10, 13}};
+        default: return {{p.right() - 14, p.y - 17, 14, 14}, {p.right() - 30, p.y - 16, 10, 13}};
+    }
+}
+}  // namespace
+
 void WattnScreen::drawPlaques(Canvas& canvas, Language lang) const {
     const Game& g = *view_;
     const bool handLive = g.phase() != Phase::HandOver && g.phase() != Phase::MatchOver;
@@ -207,15 +224,16 @@ void WattnScreen::drawPlaques(Canvas& canvas, Language lang) const {
         if (trickWinner) canvas.fillRoundRect(p.inset(-2), tok::radius::sm + 2, (coach_.frame() / 16) % 2 ? col::red : col::white);
         canvas.fillRoundRect(p.translated(0, 1), tok::radius::sm, col::feltDark);
         canvas.fillRoundRect(p, tok::radius::sm, active ? col::brass : col::paper);
-        // Team stripe on the left edge.
-        canvas.fillRect({p.x + 1, p.y + 2, 3, p.h - 4}, teamColor(teamOf(s) == us));
-        stubn::gfx::drawTextIn(canvas, font(), seatName(lang, s), {p.x + 3, p.y, p.w - 3, p.h}, col::ink);
+        // Team mark (shape and colour) on the left, name in the rest.
+        drawTeamMark(canvas, p.x + 3, p.y + 3, teamOf(s) == us);
+        stubn::gfx::drawTextIn(canvas, font(), seatName(lang, s), {p.x + 12, p.y, p.w - 14, p.h}, col::ink);
 
-        // The dealer has a little deck; announcers get a chip with their call.
+        // The dealer has a little deck; announcers get a chip with their
+        // call. Both sit next to the plaque, never on it.
+        const RoleSpots spots = roleSpots(screenPos(s));
         if (g.dealer() == s) {
-            Rect deck{p.right() - 10, p.y - 9, 10, 13};
-            art::drawCardBack(canvas, deck.translated(1, 1));
-            art::drawCardBack(canvas, deck);
+            art::drawCardBack(canvas, spots.deck.translated(1, 1));
+            art::drawCardBack(canvas, spots.deck);
         }
         const bool isVorhand = s == g.vorhand();
         const bool isDealer = s == g.dealer();
@@ -225,7 +243,7 @@ void WattnScreen::drawPlaques(Canvas& canvas, Language lang) const {
                                  (isDealer && g.phase() == Phase::AnnounceTrump));
         const bool hasCall = isVorhand ? g.schlag().has_value() : g.trump().has_value();
         if (!hasCall && !announcing) continue;
-        Rect chip{std::max(1, p.x - 5), p.y - 8, 14, 14};
+        const Rect chip = spots.chip;
         canvas.fillRoundRect(chip, 3, col::ink);
         canvas.fillRoundRect(chip.inset(1), 2, col::white);
         if (!hasCall || !knowsContract()) {
@@ -289,7 +307,9 @@ void WattnScreen::drawBubbles(Canvas& canvas, Language lang) const {
         }
         const Rect p = plaqueOfSeat(s);
         const int w = stubn::gfx::measureText(font(), text) + 10;
-        Rect r{p.center().x - w / 2, p.bottom() + 4, w, 15};
+        // Side players show their card fan under the plaque: bubbles go below it.
+        const int pos = screenPos(s);
+        Rect r{p.center().x - w / 2, p.bottom() + (pos == 1 || pos == 3 ? 16 : 4), w, 15};
         if (screenPos(s) == 0) r.y = p.y - 19;
         r.x = std::max(2, std::min(r.x, canvas.width() - 2 - w));
         canvas.fillRoundRect(r, tok::radius::sm, col::ink);
@@ -374,8 +394,8 @@ void WattnScreen::drawTrickHistory(Canvas& canvas, Language lang) const {
             x += 33;
         }
         const Rect name{x + 2, y, canvas.width() - x - 6, 13};
-        canvas.fillRect({name.x, name.y + 3, 6, 6}, teamColor(teamOf(t.winner) == teamOf(port_->localSeat())));
-        stubn::gfx::drawText(canvas, font(), seatName(lang, t.winner), name.x + 9, name.y + 1, col::paper);
+        drawTeamMark(canvas, name.x, name.y + 2, teamOf(t.winner) == teamOf(port_->localSeat()));
+        stubn::gfx::drawText(canvas, font(), seatName(lang, t.winner), name.x + 12, name.y + 1, col::paper);
         y += 15;
         if (y > 172) break;
     }
@@ -516,7 +536,8 @@ void WattnScreen::drawHand(Canvas& canvas, const std::optional<Advice>& tip) con
 
         // What the card means this hand: ribbon for Guater/Rechter/Blinde,
         // brass frame for other trumps.
-        if (contract && knowsContract()) {
+        // Strength labels are a beginner aid: only with assistance on.
+        if (contract && knowsContract() && assistOn_) {
             const CardRole role = roleOf(card, *contract, g.rules());
             if (role == CardRole::Guater || role == CardRole::Rechter || role == CardRole::Blind) {
                 const Text label = role == CardRole::Guater ? Text::Guater

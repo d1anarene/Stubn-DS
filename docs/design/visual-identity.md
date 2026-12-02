@@ -27,15 +27,18 @@ the traditional Salzburg / Tyrolean pattern, with **readability at the native
 256×192 resolution as the first goal**:
 
 - white card stock with a strong ink edge, no decorative frame;
-- a bold index on every card: 9 px rank glyphs with 2 px strokes and Arabic
-  numerals (7–10, U, O, K, A, W) top-left, the full 11 px suit symbol top-right;
+- a bold index on every card: 11 px rank glyphs with 2 px strokes and Arabic
+  numerals (7–10, U, O, K, A, W) top-left, the full 11 px suit symbol
+  top-right — on face cards too, independent of the illustration;
 - suits that differ in silhouette *and* colour: red heart pointing down, green
   leaf pointing up, round yellow bell with a red band, brown acorn under a
   wide dark cap;
 - number cards show one large (2×, 22 px) suit symbol — the index gives the
   number — instead of many tiny pips;
-- Unter, Ober and König as costumed figures (Unter holds his suit low, Ober
-  raises it, König holds it before his chest); the Ass in a laurel wreath;
+- Unter, Ober and König keep their personality: costumed figures in a framed
+  picture tinted in their suit's colour (Unter holds his suit low, Ober
+  raises it, König holds it before his chest). They are the base of the
+  figure animations. The Ass sits in a laurel wreath;
   the Weli on a golden picture so it is recognised instantly;
 - backs with a diamond lattice and a Kortnen "K" medallion.
 
@@ -115,3 +118,11 @@ Spacing scale `xs 2 · sm 4 · md 8 · lg 12 · xl 16 · xxl 24` px. Corner radi
 
 Short, snappy, physical: cards slide with ease-out over 6–10 frames, buttons
 respond on the same frame, nothing blocks input for more than a few frames.
+
+## Teams
+
+Teams are never told apart by colour alone: the local player's team has a
+**red circle**, the opponents a **blue diamond** (header, name plaques, trick
+history, multiplayer lobby). Red/blue also stays distinct for red-green colour
+blindness. Card-strength ribbons (*Guater*, *Rechter*, *Blinde*) and the trump
+frame on hand cards are a beginner aid and appear only with assistance on.

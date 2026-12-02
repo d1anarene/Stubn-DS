@@ -10,7 +10,7 @@ transparent. Header lines contain a space; pixel rows never do.
                       Figures use these chars as logical colours, so one
                       image is recoloured per suit (palette swapping).
   suit-<suit>.txt     11x11 suit symbols
-  rank-<rank>.txt     bold 9 px index glyphs (w 7 8 9 10 u o k a)
+  rank-<rank>.txt     bold 11 px index glyphs (w 7 8 9 10 u o k a)
   weli.txt, ornament.txt
   <figure>.txt        base figure (unter, ober, koenig); header
                         hold X Y        where the suit symbol is held
@@ -236,8 +236,8 @@ def build(deck_dir):
         add("suit_" + s, rows, suit_pal[s])
     for r in RANKS:
         _, rows = load_image(path("rank-" + r))
-        if len(rows) != 9:
-            fail(f"rank-{r} must be 9 rows tall")
+        if len(rows) != 11:
+            fail(f"rank-{r} must be 11 rows tall")
         add("rank_" + r, rows, {})
     _, weli = load_image(path("weli"))
     add("weli", weli, suit_pal["schelln"])

@@ -1,10 +1,12 @@
-# Card index glyph '10': 9 px tall, 2 px strokes for the DS screen.
-..kk..kkkkk.
-.kkk.kk...kk
-kkkk.kk...kk
-..kk.kk...kk
-..kk.kk...kk
-..kk.kk...kk
-..kk.kk...kk
-..kk.kk...kk
-..kk..kkkkk.
+# Card index glyph '10': 11 px tall, 2 px strokes, readable on the DS screen.
+..kk..kkkkkk.
+.kkk.kk....kk
+kkkk.kk....kk
+..kk.kk....kk
+..kk.kk....kk
+..kk.kk....kk
+..kk.kk....kk
+..kk.kk....kk
+..kk.kk....kk
+..kk.kk....kk
+..kk..kkkkkk.

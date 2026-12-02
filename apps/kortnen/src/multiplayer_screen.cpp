@@ -280,8 +280,11 @@ void MultiplayerScreen::drawTop(Canvas& canvas, const Context& ctx) const {
             if (page_ == Page::ClientLobby) name = client_->seatName(s);
             std::string line = seatLine(ctx, s, (*tokens)[static_cast<std::size_t>(s)], me, humanSeat, name);
             const int y = card.y + 58 + s * 17;
-            // Partners share a colour: seats 0+2 (us) and 1+3 (them).
-            canvas.fillRoundRect({card.x + 24, y + 2, 8, 8}, 2, s % 2 == 0 ? col::red : col::felt);
+            // Partners share a mark: seats 0+2 and 1+3 (circle = my team).
+            int mySeat = 0;
+            for (int i = 0; i < wattn::kSeats; ++i)
+                if ((*tokens)[static_cast<std::size_t>(i)] == me) mySeat = i;
+            art::drawTeamMark(canvas, card.x + 23, y + 1, s % 2 == mySeat % 2);
             stubn::gfx::drawText(canvas, font(), line, card.x + 40, y, col::ink);
         }
     } else if (!body.empty()) {

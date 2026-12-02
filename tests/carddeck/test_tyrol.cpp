@@ -28,7 +28,7 @@ struct Image {
 
 constexpr CardMotion kMotions[] = {CardMotion::Idle, CardMotion::Selected, CardMotion::Played, CardMotion::Winning};
 constexpr int kSizes[][2] = {{40, 56}, {46, 64}};
-constexpr int kIndexRows = 15;  // rank glyph and suit symbol live above this row
+constexpr int kIndexRows = 16;  // rank glyph and suit symbol live above this row
 
 std::vector<CardFace> allCards() {
     std::vector<CardFace> cards{{1, 0}};

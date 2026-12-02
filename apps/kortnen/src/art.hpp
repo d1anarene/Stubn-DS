@@ -36,6 +36,12 @@ void kortnenBack(stubn::gfx::Canvas& canvas, const stubn::gfx::Rect& r, stubn::g
 /// Selects the themes that drawCard/drawCardBack/drawSuit/drawFelt use.
 void useThemes(int deck, int back, int table);
 
+/// Team colours: red for the local player's team, blue for the others.
+/// Always shown together with a shape (drawTeamMark), never colour alone.
+stubn::gfx::Color teamColor(bool ours);
+/// 9x9 team mark: a red circle for us, a blue diamond for them.
+void drawTeamMark(stubn::gfx::Canvas& canvas, int x, int y, bool ours);
+
 /// Short index label printed in card corners: W, 7 … 10, U, O, K, A.
 const char* rankLabel(cards::Rank rank);
 
