@@ -182,7 +182,7 @@ Redraw App::update(const InputFrame& input) {
                 screen_ = *o.navigate;
                 // The frame count when the player starts varies from game to
                 // game, which makes a good shuffle seed without a clock.
-                if (screen_ == ScreenId::Wattn) wattn_.start(0x5747A77Eull ^ (frames_ * 0x9E3779B97F4A7C15ull));
+                if (screen_ == ScreenId::Wattn) wattn_.startLocal(0x5747A77Eull ^ (frames_ * 0x9E3779B97F4A7C15ull));
                 return {true, true};
             }
             return o.redraw;

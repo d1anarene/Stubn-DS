@@ -3,6 +3,7 @@
 #include <array>
 #include <optional>
 
+#include "match_port.hpp"
 #include "screen.hpp"
 #include "stubn/gfx/canvas.hpp"
 #include "stubn/ui/focus_list.hpp"
@@ -11,12 +12,14 @@
 
 namespace kortnen {
 
-/// A singleplayer match of Wattn: the human in seat 0 with a CPU partner
-/// against two CPU opponents. The top screen shows the table, the
-/// touchscreen shows the hand and every decision as buttons.
+/// The Wattn table. The top screen shows the table, the touchscreen the
+/// local player's hand and every decision as buttons.
+///
+/// The screen keeps its own copy of the game and replays the match log at a
+/// human pace (CPU "thinking" delays, finished tricks stay visible), so the
+/// same code serves singleplayer, network host and network client.
 class WattnScreen {
 public:
-    static constexpr int kHuman = 0;
     static constexpr int kCpuDelay = 30;    ///< Frames before a CPU acts.
     static constexpr int kTrickDelay = 75;  ///< Frames a finished trick stays visible.
     static constexpr int kBubbleTime = 110; ///< Frames a speech bubble stays visible.
@@ -35,8 +38,11 @@ public:
 
     WattnScreen();
 
-    /// Starts a new match. The human is Vorhand in the first hand.
-    void start(std::uint64_t seed, const wattn::Rules& rules = {});
+    /// Starts showing the match behind `port` (which must outlive the screen
+    /// or the next start()).
+    void start(MatchPort* port);
+    /// Convenience: a singleplayer match against CPUs.
+    void startLocal(std::uint64_t seed, const wattn::Rules& rules = {});
 
     struct Outcome {
         Redraw redraw;
@@ -47,7 +53,9 @@ public:
     void drawBottom(stubn::gfx::Canvas& canvas, const Context& ctx) const;
 
     Mode mode() const;
-    const wattn::Game& game() const { return *game_; }
+    /// The game as currently shown (may lag behind the match log).
+    const wattn::Game& game() const { return *view_; }
+    int localSeat() const { return port_->localSeat(); }
 
     // Layout, exposed for tests and scripted previews.
     static std::array<stubn::gfx::Rect, 9> schlagRects();
@@ -66,12 +74,19 @@ private:
         int timer = 0;
     };
 
-    void apply(int seat, const wattn::Action& action, Redraw& redraw);
+    void showEntry(const wattn::LogEntry& entry, Redraw& redraw);
+    void submit(const wattn::Action& action, Redraw& redraw);
     void onHumanTurnStart();
     bool humanCanRaise() const;
+    bool caughtUp() const;
+    std::string_view seatName(const Context& ctx, int seat) const;
+    int screenPos(int seat) const;
 
-    std::optional<wattn::Game> game_;
-    std::array<wattn::CpuPlayer, wattn::kSeats> cpus_;
+    LocalPort local_;
+    MatchPort* port_ = nullptr;
+    std::optional<wattn::Game> view_;
+    std::size_t shown_ = 0;       ///< Log entries applied to view_.
+    std::size_t submittedAt_ = 0; ///< Log size when we last submitted (+1), 0 = none.
     std::array<Bubble, wattn::kSeats> bubbles_{};
     int timer_ = 0;
     bool showTrick_ = false;

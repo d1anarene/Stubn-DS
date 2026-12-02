@@ -115,7 +115,7 @@ TEST(full_match_through_the_ui_with_touch_only) {
             case WattnScreen::Mode::HandResult:
             case WattnScreen::Mode::MatchResult: p = WattnScreen::continueRect().center(); break;
             case WattnScreen::Mode::Play: {
-                int n = w.game().hand(WattnScreen::kHuman).size();
+                int n = w.game().hand(w.localSeat()).size();
                 p = WattnScreen::handRects(n)[pick++ % static_cast<std::uint32_t>(n)].center();
                 break;
             }

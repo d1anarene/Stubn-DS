@@ -27,15 +27,10 @@ constexpr int kHeaderH = 18;
 
 const stubn::gfx::Font& font() { return stubn::gfx::fonts::stubnSans(); }
 
-std::string_view seatName(const Context& ctx, int seat) {
-    static constexpr std::string_view kNames[] = {"", "Luis", "Moidl", "Sepp"};
-    return seat == WattnScreen::kHuman ? tr(ctx.language, Text::You) : kNames[seat];
-}
-
-// Seat positions on the top screen, relative to the human at the bottom.
-// Play passes clockwise, so the next seat sits on the left.
-Rect plaqueRect(int seat) {
-    switch (seat) {
+// Positions on the top screen, relative to the local player at the bottom
+// (pos 0). Play passes clockwise, so the next seat sits on the left.
+Rect plaqueRect(int pos) {
+    switch (pos) {
         case 0: return {98, 173, 60, 15};
         case 1: return {3, 112, 52, 15};
         case 2: return {98, 21, 60, 15};
@@ -43,10 +38,10 @@ Rect plaqueRect(int seat) {
     }
 }
 
-Rect tableCardRect(int seat) {
+Rect tableCardRect(int pos) {
     const int w = art::kTableCardW;
     const int h = art::kTableCardH;
-    switch (seat) {
+    switch (pos) {
         case 0: return {110, 119, w, h};
         case 1: return {62, 76, w, h};
         case 2: return {110, 39, w, h};
@@ -95,37 +90,57 @@ std::array<Rect, kHandSize> WattnScreen::handRects(int count) {
 // State
 
 WattnScreen::WattnScreen()
-    : cpus_{CpuPlayer(1), CpuPlayer(2), CpuPlayer(3), CpuPlayer(4)},
-      schlag_(9, FocusList::Axis::Grid, 3),
+    : schlag_(9, FocusList::Axis::Grid, 3),
       trump_(4, FocusList::Axis::Horizontal),
       hand_(kHandSize, FocusList::Axis::Horizontal),
       answer_(2, FocusList::Axis::Horizontal),
       continue_(1),
       pause_(2) {}
 
-void WattnScreen::start(std::uint64_t seed, const Rules& rules) {
-    // Dealer is seat 3, so the human (seat 0) is Vorhand and calls first.
-    game_.emplace(rules, seed, 3);
-    for (int s = 0; s < kSeats; ++s) cpus_[static_cast<std::size_t>(s)] = CpuPlayer(seed * 31 + static_cast<std::uint64_t>(s) + 1);
+void WattnScreen::startLocal(std::uint64_t seed, const Rules& rules) {
+    MatchSetup setup;
+    setup.rules = rules;
+    setup.seed = seed;
+    local_.start(setup);
+    start(&local_);
+}
+
+void WattnScreen::start(MatchPort* port) {
+    port_ = port;
+    const MatchSetup& setup = port_->match().setup();
+    view_.emplace(setup.rules, setup.seed, setup.firstDealer);
+    view_->startHand();
+    shown_ = 0;
+    submittedAt_ = 0;
     bubbles_ = {};
     timer_ = kCpuDelay;
     showTrick_ = false;
     paused_ = false;
     humanTurn_ = false;
     raisePressed_ = raiseTouch_ = false;
-    game_->startHand();
+}
+
+bool WattnScreen::caughtUp() const { return shown_ >= port_->match().log().size(); }
+
+int WattnScreen::screenPos(int seat) const { return (seat - port_->localSeat() + kSeats) % kSeats; }
+
+std::string_view WattnScreen::seatName(const Context& ctx, int seat) const {
+    static constexpr std::string_view kNames[] = {"Vroni", "Luis", "Moidl", "Sepp"};
+    if (seat == port_->localSeat()) return tr(ctx.language, Text::You);
+    return kNames[seat];
 }
 
 WattnScreen::Mode WattnScreen::mode() const {
     if (paused_) return Mode::Paused;
     if (showTrick_) return Mode::ShowTrick;
-    const Game& g = *game_;
+    const Game& g = *view_;
+    if (!caughtUp()) return Mode::Waiting;
     switch (g.phase()) {
         case Phase::HandOver: return Mode::HandResult;
         case Phase::MatchOver: return Mode::MatchResult;
         default: break;
     }
-    if (g.currentSeat() != kHuman) return Mode::Waiting;
+    if (g.currentSeat() != port_->localSeat() || submittedAt_ != 0) return Mode::Waiting;
     switch (g.phase()) {
         case Phase::AnnounceSchlag: return Mode::ChooseSchlag;
         case Phase::AnnounceTrump: return Mode::ChooseTrump;
@@ -134,15 +149,16 @@ WattnScreen::Mode WattnScreen::mode() const {
     }
 }
 
-bool WattnScreen::humanCanRaise() const { return game_->canRaise(kHuman); }
+bool WattnScreen::humanCanRaise() const { return view_->canRaise(port_->localSeat()); }
 
 void WattnScreen::onHumanTurnStart() {
-    const Game& g = *game_;
-    hand_.setCount(g.hand(kHuman).size());
+    const Game& g = *view_;
+    const int me = port_->localSeat();
+    hand_.setCount(g.hand(me).size());
     if (g.phase() == Phase::Play) {
         // Put the focus on the first card that may be played.
-        CardSet legal = g.legalPlays(kHuman);
-        auto cards = g.hand(kHuman).cards();
+        CardSet legal = g.legalPlays(me);
+        auto cards = g.hand(me).cards();
         for (int i = 0; i < static_cast<int>(cards.size()); ++i) {
             if (legal.contains(cards[static_cast<std::size_t>(i)])) {
                 hand_.setFocused(i);
@@ -153,41 +169,54 @@ void WattnScreen::onHumanTurnStart() {
     if (g.phase() == Phase::RaisePending) answer_.setFocused(0);
 }
 
-void WattnScreen::apply(int seat, const Action& a, Redraw& redraw) {
-    Game& g = *game_;
+void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw) {
+    Game& g = *view_;
     const int trickBefore = g.trickNumber();
-    if (!g.apply(seat, a)) return;
-
-    Bubble& b = bubbles_[static_cast<std::size_t>(seat)];
-    switch (a.kind) {
-        case Action::Kind::AnnounceSchlag: b = {Bubble::Kind::Schlag, a.rank, {}, kBubbleTime}; break;
-        case Action::Kind::AnnounceTrump: b = {Bubble::Kind::Trump, {}, a.suit, kBubbleTime}; break;
-        case Action::Kind::Raise: b = {Bubble::Kind::Raise, {}, {}, kBubbleTime}; break;
-        case Action::Kind::Accept: b = {Bubble::Kind::Accept, {}, {}, kBubbleTime}; break;
-        case Action::Kind::Fold: b = {Bubble::Kind::Fold, {}, {}, kBubbleTime}; break;
-        default: break;
+    if (!applyEntry(g, e)) return;  // cannot happen with a consistent log
+    ++shown_;
+    if (e.seat == LogEntry::kNextHand) {
+        bubbles_ = {};
+    } else {
+        const Action& a = e.action;
+        Bubble& b = bubbles_[static_cast<std::size_t>(e.seat)];
+        switch (a.kind) {
+            case Action::Kind::AnnounceSchlag: b = {Bubble::Kind::Schlag, a.rank, {}, kBubbleTime}; break;
+            case Action::Kind::AnnounceTrump: b = {Bubble::Kind::Trump, {}, a.suit, kBubbleTime}; break;
+            case Action::Kind::Raise: b = {Bubble::Kind::Raise, {}, {}, kBubbleTime}; break;
+            case Action::Kind::Accept: b = {Bubble::Kind::Accept, {}, {}, kBubbleTime}; break;
+            case Action::Kind::Fold: b = {Bubble::Kind::Fold, {}, {}, kBubbleTime}; break;
+            default: break;
+        }
     }
-    if (g.trickNumber() != trickBefore) {
+    if (g.trickNumber() > trickBefore) {
         showTrick_ = true;
         timer_ = kTrickDelay;
     } else {
         timer_ = kCpuDelay;
     }
-    hand_.setCount(g.hand(kHuman).size());
+    hand_.setCount(g.hand(port_->localSeat()).size());
     continue_.setFocused(0);
     humanTurn_ = false;
     redraw = {true, true};
 }
 
+void WattnScreen::submit(const Action& a, Redraw& redraw) {
+    submittedAt_ = port_->match().log().size() + 1;
+    port_->submit(a);
+    redraw = {true, true};
+}
+
 WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
     Outcome out;
-    Game& g = *game_;
+    port_->update();
+    const auto& log = port_->match().log();
+    if (submittedAt_ != 0 && log.size() >= submittedAt_) submittedAt_ = 0;
 
     for (Bubble& b : bubbles_) {
         if (b.timer > 0 && --b.timer == 0) out.redraw.top = true;
     }
 
-    // Pause menu (Start).
+    // Pause menu (Start). In network games the match keeps running.
     if (paused_) {
         auto r = pause_.update(input, pauseRects());
         out.redraw.bottom = out.redraw.bottom || r.changed;
@@ -199,7 +228,9 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
         }
         return out;
     }
-    const bool resultShown = g.phase() == Phase::HandOver || g.phase() == Phase::MatchOver;
+    const Game& g = *view_;
+    const bool resultShown = caughtUp() && !showTrick_ &&
+                             (g.phase() == Phase::HandOver || g.phase() == Phase::MatchOver);
     if (input.isPressed(stubn::ui::kButtonStart) && !resultShown) {
         paused_ = true;
         pause_.setFocused(0);
@@ -217,27 +248,33 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
         return out;
     }
 
+    // Replay the log: our own actions and new hands at once, others with a
+    // short "thinking" pause.
+    if (!caughtUp()) {
+        const LogEntry& e = log[shown_];
+        const bool instant = e.seat == port_->localSeat() || e.seat == LogEntry::kNextHand;
+        if (instant || --timer_ <= 0) showEntry(e, out.redraw);
+        return out;
+    }
+
     if (resultShown) {
+        const bool canContinue = g.phase() == Phase::MatchOver || port_->canAdvanceHand();
+        if (!canContinue) return out;
         auto r = continue_.update(input, std::array{continueRect()});
         out.redraw.bottom = out.redraw.bottom || r.changed;
         if (r.activated == 0) {
             if (g.phase() == Phase::MatchOver) {
                 out.exitToMenu = true;
             } else {
-                g.startHand();
-                bubbles_ = {};
-                timer_ = kCpuDelay;
+                port_->advanceHand();
                 out.redraw = {true, true};
             }
         }
         return out;
     }
 
-    const int seat = g.currentSeat();
-    if (seat != kHuman) {
-        if (--timer_ <= 0) apply(seat, cpus_[static_cast<std::size_t>(seat)].decide(g.view(seat)), out.redraw);
-        return out;
-    }
+    const int me = port_->localSeat();
+    if (g.currentSeat() != me || submittedAt_ != 0) return out;
 
     if (!humanTurn_) {
         humanTurn_ = true;
@@ -249,20 +286,20 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
         case Phase::AnnounceSchlag: {
             auto r = schlag_.update(input, schlagRects());
             out.redraw.bottom = out.redraw.bottom || r.changed;
-            if (r.activated >= 0) apply(kHuman, Action::schlag(static_cast<Rank>(r.activated)), out.redraw);
+            if (r.activated >= 0) submit(Action::schlag(static_cast<Rank>(r.activated)), out.redraw);
             break;
         }
         case Phase::AnnounceTrump: {
             auto r = trump_.update(input, trumpRects());
             out.redraw.bottom = out.redraw.bottom || r.changed;
-            if (r.activated >= 0) apply(kHuman, Action::trump(static_cast<Suit>(r.activated)), out.redraw);
+            if (r.activated >= 0) submit(Action::trump(static_cast<Suit>(r.activated)), out.redraw);
             break;
         }
         case Phase::RaisePending: {
             auto r = answer_.update(input, answerRects());
             out.redraw.bottom = out.redraw.bottom || r.changed;
-            if (r.activated == 0) apply(kHuman, Action::accept(), out.redraw);
-            if (r.activated == 1) apply(kHuman, Action::fold(), out.redraw);
+            if (r.activated == 0) submit(Action::accept(), out.redraw);
+            if (r.activated == 1) submit(Action::fold(), out.redraw);
             break;
         }
         case Phase::Play: {
@@ -277,17 +314,17 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
                 if (!input.touching) raiseTouch_ = false;
                 if (tapped || input.isPressed(stubn::ui::kButtonX)) {
                     raisePressed_ = false;
-                    apply(kHuman, Action::raise(), out.redraw);
+                    submit(Action::raise(), out.redraw);
                     break;
                 }
             }
-            const int count = g.hand(kHuman).size();
+            const int count = g.hand(me).size();
             auto rects = handRects(count);
             auto r = hand_.update(input, std::span<const Rect>(rects.data(), static_cast<std::size_t>(count)));
             out.redraw.bottom = out.redraw.bottom || r.changed;
             if (r.activated >= 0) {
-                Card card = g.hand(kHuman).cards()[static_cast<std::size_t>(r.activated)];
-                if (g.isLegal(kHuman, Action::play(card))) apply(kHuman, Action::play(card), out.redraw);
+                Card card = g.hand(me).cards()[static_cast<std::size_t>(r.activated)];
+                if (g.isLegal(me, Action::play(card))) submit(Action::play(card), out.redraw);
             }
             break;
         }
@@ -301,7 +338,7 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
 // Drawing: top screen (the table)
 
 void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
-    const Game& g = *game_;
+    const Game& g = *view_;
     const Language lang = ctx.language;
     art::drawFelt(canvas);
 
@@ -328,7 +365,7 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
 
     // Seat plaques: brass for the seat to act, a little deck for the dealer.
     for (int s = 0; s < kSeats; ++s) {
-        Rect p = plaqueRect(s);
+        Rect p = plaqueRect(screenPos(s));
         bool active = !showTrick_ && g.currentSeat() == s &&
                       g.phase() != Phase::HandOver && g.phase() != Phase::MatchOver;
         canvas.fillRoundRect(p.translated(0, 1), tok::radius::sm, col::feltDark);
@@ -345,7 +382,7 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
     const Trick& t = showTrick_ ? g.lastTrick() : g.trick();
     for (int i = 0; i < t.count; ++i) {
         const PlayedCard& pc = t.cards[static_cast<std::size_t>(i)];
-        Rect r = tableCardRect(pc.seat);
+        Rect r = tableCardRect(screenPos(pc.seat));
         if (showTrick_ && pc.seat == t.winner) canvas.fillRoundRect(r.inset(-2), 5, col::brass);
         art::drawCard(canvas, pc.card, r);
     }
@@ -367,10 +404,10 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
             case Bubble::Kind::Fold: text = std::string(tr(lang, Text::SaysFold)); break;
             default: continue;
         }
-        Rect p = plaqueRect(s);
+        Rect p = plaqueRect(screenPos(s));
         int w = stubn::gfx::measureText(font(), text) + 10;
         Rect r{p.center().x - w / 2, p.bottom() + 4, w, 15};
-        if (s == 0) r.y = p.y - 19;
+        if (screenPos(s) == 0) r.y = p.y - 19;
         r.x = std::max(2, std::min(r.x, canvas.width() - 2 - w));
         canvas.fillRoundRect(r, tok::radius::sm, col::ink);
         canvas.fillRoundRect(r.inset(1), tok::radius::sm - 1, col::white);
@@ -380,7 +417,7 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
     // Results.
     const bool handOver = g.phase() == Phase::HandOver || g.phase() == Phase::MatchOver;
     if (handOver && !showTrick_) {
-        const bool usWon = g.handWinner() == teamOf(kHuman);
+        const bool usWon = g.handWinner() == teamOf(port_->localSeat());
         const bool match = g.phase() == Phase::MatchOver;
         Rect panel{36, 58, 184, 74};
         canvas.fillRoundRect(panel.translated(0, 3), tok::radius::md, col::feltDark);
@@ -389,7 +426,9 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
         Text headline = match ? (usWon ? Text::MatchWon : Text::MatchLost) : (usWon ? Text::HandWon : Text::HandLost);
         stubn::gfx::drawTextIn(canvas, font(), tr(lang, headline), {panel.x, panel.y + 8, panel.w, 20},
                                usWon ? col::red : col::inkSoft, stubn::gfx::Align::Center, match ? 1 : 1);
-        std::string detail = match ? num(g.scores()[0]) + " : " + num(g.scores()[1])
+        const int us = teamOf(port_->localSeat());
+        std::string detail = match ? num(g.scores()[static_cast<std::size_t>(us)]) + " : " +
+                                         num(g.scores()[static_cast<std::size_t>(1 - us)])
                                    : "+" + num(g.handValue()) + " " + std::string(tr(lang, Text::Points));
         stubn::gfx::drawTextIn(canvas, font(), detail, {panel.x, panel.y + 32, panel.w, 30}, col::ink,
                                stubn::gfx::Align::Center, 2);
@@ -406,9 +445,10 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
 // Drawing: bottom screen (hand and decisions)
 
 void WattnScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
-    const Game& g = *game_;
+    const Game& g = *view_;
     const Language lang = ctx.language;
     const Mode m = mode();
+    const int me = port_->localSeat();
     art::drawFelt(canvas);
 
     // Status line.
@@ -424,6 +464,7 @@ void WattnScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
             status = std::string(tr(lang, Text::OpponentsRaise)) + " " + num(g.handValue() + 1);
             break;
         case Mode::Waiting:
+            if (g.currentSeat() == me || g.phase() == Phase::HandOver || g.phase() == Phase::MatchOver) break;
             status = std::string(seatName(ctx, g.currentSeat())) + " " + std::string(tr(lang, Text::IsThinking)) + "…";
             break;
         default: break;
@@ -434,10 +475,10 @@ void WattnScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
     }
 
     // The hand.
-    auto cards = g.hand(kHuman).cards();
+    auto cards = g.hand(me).cards();
     const int count = static_cast<int>(cards.size());
     auto rects = handRects(count);
-    const CardSet legal = g.legalPlays(kHuman);
+    const CardSet legal = g.legalPlays(me);
     for (int i = 0; i < count; ++i) {
         Rect r = rects[static_cast<std::size_t>(i)];
         const bool interactive = m == Mode::Play;
@@ -491,6 +532,7 @@ void WattnScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
             break;
         case Mode::HandResult:
         case Mode::MatchResult:
+            if (m == Mode::HandResult && !port_->canAdvanceHand()) break;
             stubn::ui::drawButton(canvas, continueRect(),
                                   tr(lang, m == Mode::MatchResult ? Text::ToMenu : Text::Continue),
                                   ButtonVariant::Primary, {continue_.focused() == 0, continue_.pressed() == 0});
