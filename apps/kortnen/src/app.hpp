@@ -1,0 +1,97 @@
+#pragma once
+
+#include <array>
+#include <optional>
+
+#include "stubn/gfx/canvas.hpp"
+#include "stubn/ui/focus_list.hpp"
+#include "stubn/ui/input.hpp"
+#include "strings.hpp"
+
+namespace kortnen {
+
+/// Which screens need to be redrawn after an update.
+struct Redraw {
+    bool top = false;
+    bool bottom = false;
+
+    bool any() const { return top || bottom; }
+    Redraw& operator|=(Redraw o) {
+        top = top || o.top;
+        bottom = bottom || o.bottom;
+        return *this;
+    }
+};
+
+enum class ScreenId { Title, Wattn, About };
+
+/// State shared by all screens.
+struct Context {
+    Language language = Language::German;
+};
+
+/// Title screen: logo on top, main menu on the touchscreen.
+class TitleScreen {
+public:
+    enum Item { kPlay, kLanguage, kAbout, kItemCount };
+
+    TitleScreen();
+
+    struct Outcome {
+        Redraw redraw;
+        std::optional<ScreenId> navigate;
+    };
+    Outcome update(const stubn::ui::InputFrame& input, Context& ctx);
+    void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;
+    void drawBottom(stubn::gfx::Canvas& canvas, const Context& ctx) const;
+
+    const stubn::ui::FocusList& menu() const { return menu_; }
+    static std::array<stubn::gfx::Rect, kItemCount> itemRects();
+
+private:
+    stubn::ui::FocusList menu_;
+};
+
+/// A simple page: heading and text on top, a Back button on the touchscreen.
+class MessageScreen {
+public:
+    MessageScreen(Text title, Text body);
+
+    struct Outcome {
+        Redraw redraw;
+        bool back = false;
+    };
+    Outcome update(const stubn::ui::InputFrame& input);
+    void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;
+    void drawBottom(stubn::gfx::Canvas& canvas, const Context& ctx) const;
+
+    static stubn::gfx::Rect backRect();
+
+private:
+    Text title_;
+    Text body_;
+    stubn::ui::FocusList buttons_;
+};
+
+/// The whole application, independent of the platform: feed it one
+/// InputFrame per frame and draw when it reports changes.
+class App {
+public:
+    App();
+
+    /// Advances one frame. Returns which screens must be redrawn.
+    Redraw update(const stubn::ui::InputFrame& input);
+    void draw(stubn::gfx::Canvas& top, stubn::gfx::Canvas& bottom, Redraw which) const;
+
+    ScreenId screen() const { return screen_; }
+    const Context& context() const { return ctx_; }
+
+private:
+    Context ctx_;
+    ScreenId screen_ = ScreenId::Title;
+    TitleScreen title_;
+    MessageScreen wattn_;
+    MessageScreen about_;
+};
+
+}  // namespace kortnen

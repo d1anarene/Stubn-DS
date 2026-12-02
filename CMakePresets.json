@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "host",
+      "displayName": "Host (native tests and tools)",
+      "binaryDir": "${sourceDir}/build/host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "STUBN_SANITIZERS": "ON",
+        "STUBN_WARNINGS_AS_ERRORS": "ON"
+      }
+    },
+    {
+      "name": "ds",
+      "displayName": "Nintendo DS (BlocksDS)",
+      "binaryDir": "${sourceDir}/build/ds",
+      "toolchainFile": "$env{BLOCKSDS}/cmake/BlocksDS.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "NDS_ARCH_THUMB": "ON",
+        "STUBN_WARNINGS_AS_ERRORS": "ON"
+      }
+    },
+    {
+      "name": "ds-docker",
+      "displayName": "Nintendo DS (BlocksDS, inside Docker)",
+      "inherits": "ds",
+      "binaryDir": "${sourceDir}/build/ds-docker"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "host",
+      "configurePreset": "host"
+    },
+    {
+      "name": "ds",
+      "configurePreset": "ds"
+    },
+    {
+      "name": "ds-docker",
+      "configurePreset": "ds-docker"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "host",
+      "configurePreset": "host",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

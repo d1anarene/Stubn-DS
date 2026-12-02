@@ -1,0 +1,64 @@
+# Stubn DS
+
+Open-source Nintendo DS homebrew games with a shared, South Tyrolean visual
+identity — built in a C++ monorepo on [BlocksDS](https://blocksds.skylyrac.net).
+
+*Stubn* is South Tyrolean dialect for *Stube*: the wood-panelled parlour where
+people play cards. That room is our design language: Zirbe (stone pine)
+panelling, cream plaster, green card-table felt, Tyrolean red and brass.
+
+| App | Status |
+| --- | --- |
+| **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Title screen and menu playable; rules engine in progress |
+
+![Kortnen DS title screen](docs/images/kortnen-title.png)
+
+Targets the original Nintendo DS, DS Lite and DSi (DS mode). Every screen works
+with both the touchscreen and the buttons.
+
+## Quick start
+
+```bash
+make test          # native unit tests (needs CMake + a C++20 compiler)
+make preview       # render screens to build/preview/*.png
+make ds-docker     # build the ROM in the pinned BlocksDS Docker image
+```
+
+The ROM lands in `build/ds-docker/apps/kortnen/kortnen.nds` (or `build/ds/…` with a native toolchain via `make ds`). Open it in
+[melonDS](https://melonds.kuribo64.net) or copy it to your flashcart.
+
+Full setup (macOS on Apple Silicon, native or Docker): [docs/build.md](docs/build.md).
+Testing in emulators and on real consoles: [docs/testing.md](docs/testing.md).
+
+## Repository layout
+
+```
+apps/        Independently buildable DS applications (apps/kortnen)
+packages/    Shared C++ libraries
+  gfx/         Colors, software canvas, pixel font, PNG export (host+DS)
+  ui/          Design tokens, input model, buttons, focus navigation (host+DS)
+  nds/         Nintendo DS platform layer: display and input via libnds (DS only)
+assets/      Source artwork (icons, fonts) shared across apps
+tools/       Docker toolchain image, asset generators
+tests/       Native unit tests, one directory per package/app
+docs/        Architecture, build, testing, design and game rules
+```
+
+Game and UI logic is platform independent and fully testable on the desktop;
+only `packages/nds` and each app's `src/nds/` touch the hardware. See
+[docs/architecture.md](docs/architecture.md).
+
+## Project documents
+
+- [ROADMAP.md](ROADMAP.md) — what is done, in progress and next
+- [DECISIONS.md](DECISIONS.md) — architectural decision log
+- [HARDWARE_TESTS.md](HARDWARE_TESTS.md) — checks that need a real console
+- [CLAUDE.md](CLAUDE.md) — conventions for AI-assisted development
+- [docs/design/visual-identity.md](docs/design/visual-identity.md) — design system
+
+## Legal
+
+Code is MIT licensed (see [LICENSE](LICENSE)). All artwork, including the
+"Stubn Sans" pixel font, is original. Stubn DS is not affiliated with or
+endorsed by Nintendo. Rules research for Wattn uses public sources; no assets or
+code from other Watten implementations are used.

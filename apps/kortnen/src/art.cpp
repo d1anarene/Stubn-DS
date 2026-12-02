@@ -1,0 +1,145 @@
+#include "art.hpp"
+
+#include <cstdint>
+
+#include "stubn/gfx/font.hpp"
+#include "stubn/ui/theme.hpp"
+
+namespace kortnen::art {
+
+using stubn::gfx::Canvas;
+using stubn::gfx::Color;
+using stubn::gfx::Mask16;
+using stubn::gfx::Rect;
+namespace c = stubn::ui::tokens::color;
+
+namespace {
+
+constexpr std::uint16_t row(const char (&bits)[12]) {
+    std::uint16_t v = 0;
+    for (int i = 0; i < 11; ++i) {
+        if (bits[i] == '#') v = static_cast<std::uint16_t>(v | (0x8000u >> i));
+    }
+    return v;
+}
+
+constexpr std::uint16_t kHerz[] = {
+    row(".###...###."), row("#####.#####"), row("###########"), row("###########"),
+    row("###########"), row(".#########."), row("..#######.."), row("...#####..."),
+    row("....###...."), row(".....#....."), row("..........."),
+};
+constexpr std::uint16_t kSchelln[] = {
+    row("....###...."), row("....#.#...."), row("..#######.."), row(".#########."),
+    row("###########"), row("###########"), row("#....#....#"), row("###########"),
+    row(".#########."), row("..#######.."), row("..........."),
+};
+constexpr std::uint16_t kLaab[] = {
+    row(".....#....."), row("....###...."), row("...#####..."), row("..#######.."),
+    row(".#########."), row("###########"), row("###########"), row(".####.####."),
+    row("..##.#.##.."), row(".....#....."), row(".....#....."),
+};
+constexpr std::uint16_t kLaabVein[] = {
+    row("..........."), row("..........."), row(".....#....."), row(".....#....."),
+    row("...#.#.#..."), row("....###...."), row(".....#....."), row(".....#....."),
+    row("..........."), row("..........."), row("..........."),
+};
+constexpr std::uint16_t kOachl[] = {
+    row(".....##...."), row("..#######.."), row(".#########."), row(".#.#.#.#.#."),
+    row("..#######.."), row("..#######.."), row("..#######.."), row("..#######.."),
+    row("...#####..."), row("....###...."), row(".....#....."),
+};
+// Inner detail drawn on top of the fill (highlights / cap of the acorn).
+constexpr std::uint16_t kSchellnSlot[] = {
+    row("..........."), row("..........."), row("..........."), row("..........."),
+    row("..........."), row("..........."), row(".####.####."), row("..........."),
+    row("..........."), row("..........."), row("..........."),
+};
+constexpr std::uint16_t kOachlCap[] = {
+    row("..........."), row("..#######.."), row(".#########."), row(".#.#.#.#.#."),
+    row("..........."), row("..........."), row("..........."), row("..........."),
+    row("..........."), row("..........."), row("..........."),
+};
+
+}  // namespace
+
+void drawSuit(Canvas& canvas, Suit suit, int x, int y, int scale) {
+    switch (suit) {
+        case Suit::Herz:
+            canvas.drawMaskOutlined({11, 11, kHerz}, x, y, c::red, c::ink, scale);
+            canvas.fillRect({x + 2 * scale, y + 1 * scale, scale, 2 * scale}, c::white);
+            break;
+        case Suit::Schelln:
+            canvas.drawMaskOutlined({11, 11, kSchelln}, x, y, c::brass, c::ink, scale);
+            canvas.drawMask({11, 11, kSchellnSlot}, x, y, c::ink, scale);
+            canvas.fillRect({x + 3 * scale, y + 3 * scale, scale, scale}, c::white);
+            break;
+        case Suit::Laab:
+            canvas.drawMaskOutlined({11, 11, kLaab}, x, y, c::feltLight, c::ink, scale);
+            canvas.drawMask({11, 11, kLaabVein}, x, y, c::feltDark, scale);
+            break;
+        case Suit::Oachl:
+            canvas.drawMaskOutlined({11, 11, kOachl}, x, y, c::woodLight, c::ink, scale);
+            canvas.drawMask({11, 11, kOachlCap}, x, y, c::woodDark, scale);
+            break;
+    }
+}
+
+void drawStubeWall(Canvas& canvas, int panelTop) {
+    const int w = canvas.width();
+    const int h = canvas.height();
+
+    // Plaster with a faint diagonal texture.
+    canvas.fillPattern({0, 0, w, panelTop}, c::paper, stubn::gfx::mix(c::paper, c::paperShade, 128), 7);
+
+    // Panelling: a dark rail, then vertical Zirbe planks.
+    canvas.fillRect({0, panelTop, w, 3}, c::woodDeep);
+    canvas.fillRect({0, panelTop + 3, w, 2}, c::woodDark);
+    const int plankTop = panelTop + 5;
+    constexpr int kPlank = 32;
+    for (int x = 0; x < w; x += kPlank) {
+        Color face = (x / kPlank) % 2 == 0 ? c::wood : stubn::gfx::mix(c::wood, c::woodLight, 80);
+        canvas.fillRect({x, plankTop, kPlank, h - plankTop}, face);
+        canvas.vline(x, plankTop, h - plankTop, c::woodDark);
+        canvas.vline(x + 1, plankTop, h - plankTop, c::woodLight);
+        // A few knots and grain lines, deterministic per plank.
+        int grain = x + 9 + (x * 7) % 13;
+        canvas.vline(grain, plankTop + 6, 18, stubn::gfx::mix(face, c::woodDark, 90));
+        canvas.vline(grain + 6, plankTop + 20, 14, stubn::gfx::mix(face, c::woodDark, 70));
+    }
+}
+
+void drawFelt(Canvas& canvas) {
+    canvas.fillPattern(canvas.bounds(), c::felt, stubn::gfx::mix(c::felt, c::feltDark, 110), 4);
+}
+
+void drawLogo(Canvas& canvas, int y) {
+    const auto& font = stubn::gfx::fonts::stubnSans();
+    constexpr int kScale = 3;
+    constexpr std::string_view kWord = "KORTNEN";
+    const int wordW = stubn::gfx::measureText(font, kWord, kScale);
+    constexpr int kBadgeW = 23;
+    constexpr int kGap = 6;
+    const int totalW = wordW + kGap + kBadgeW;
+    const int x = (canvas.width() - totalW) / 2;
+    // The font cell starts 2 rows above the capitals.
+    const int textY = y - 2 * kScale;
+
+    // Straight-down drop shadow in Tyrolean red, then the ink wordmark.
+    stubn::gfx::drawText(canvas, font, kWord, x, textY + kScale, c::red, kScale);
+    stubn::gfx::drawText(canvas, font, kWord, x, textY, c::ink, kScale);
+
+    // "DS" badge aligned to the cap height (7 * 3 = 21 px).
+    Rect badge{x + wordW + kGap, y + 1, kBadgeW, 19};
+    canvas.fillRoundRect(badge.translated(0, 2), 4, c::redDark);
+    canvas.fillRoundRect(badge, 4, c::red);
+    stubn::gfx::drawTextIn(canvas, font, "DS", badge, c::white);
+}
+
+Rect drawFooter(Canvas& canvas, int height) {
+    Rect r{0, canvas.height() - height, canvas.width(), height};
+    canvas.fillRect(r, c::woodDeep);
+    canvas.hline(0, r.y, r.w, c::woodDark);
+    return r;
+}
+
+}  // namespace kortnen::art

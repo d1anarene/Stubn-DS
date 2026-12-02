@@ -1,0 +1,73 @@
+#pragma once
+
+#include <cstdint>
+
+#include "stubn/gfx/color.hpp"
+#include "stubn/gfx/geometry.hpp"
+
+namespace stubn::gfx {
+
+/// Screen size of one Nintendo DS LCD.
+inline constexpr int kScreenWidth = 256;
+inline constexpr int kScreenHeight = 192;
+
+/// A 1-bit image: `rows[y]` holds up to 16 pixels, bit 15 is the leftmost.
+/// Used for icons and other pixel-art shapes that are tinted at draw time.
+struct Mask16 {
+    int width;
+    int height;
+    const std::uint16_t* rows;
+};
+
+/// Software renderer over a 16-bit pixel buffer that the canvas does not own.
+///
+/// All drawing is clipped to the current clip rectangle (initially the whole
+/// buffer). The pixel format is the DS hardware format, so on the console the
+/// buffer can be copied to VRAM as-is.
+class Canvas {
+public:
+    Canvas(Color* pixels, int width, int height, int stride);
+    Canvas(Color* pixels, int width, int height) : Canvas(pixels, width, height, width) {}
+
+    int width() const { return width_; }
+    int height() const { return height_; }
+    int stride() const { return stride_; }
+    Rect bounds() const { return {0, 0, width_, height_}; }
+    Color* pixels() { return pixels_; }
+    const Color* pixels() const { return pixels_; }
+
+    Color pixel(int x, int y) const;
+    void setPixel(int x, int y, Color c);
+
+    void setClip(const Rect& r);
+    void resetClip();
+    const Rect& clip() const { return clip_; }
+
+    void clear(Color c);
+    void fillRect(const Rect& r, Color c);
+    void strokeRect(const Rect& r, Color c, int thickness = 1);
+    void hline(int x, int y, int w, Color c);
+    void vline(int x, int y, int h, Color c);
+
+    /// Rectangle with pixel-art rounded corners (radius 0..8).
+    void fillRoundRect(const Rect& r, int radius, Color c);
+
+    /// Draws the set bits of `mask` at (x, y), each scaled to `scale` pixels.
+    void drawMask(const Mask16& mask, int x, int y, Color c, int scale = 1);
+
+    /// Draws `mask` with a 1-pixel (times `scale`) outline around it.
+    void drawMaskOutlined(const Mask16& mask, int x, int y, Color fill, Color outline,
+                          int scale = 1);
+
+    /// Fills `r` with `a`, plus diagonal lines of `b` every `period` pixels.
+    void fillPattern(const Rect& r, Color a, Color b, int period);
+
+private:
+    Color* pixels_;
+    int width_;
+    int height_;
+    int stride_;
+    Rect clip_;
+};
+
+}  // namespace stubn::gfx

@@ -1,0 +1,111 @@
+#include <vector>
+
+#include "stubn/gfx/canvas.hpp"
+#include "stubn/gfx/color.hpp"
+#include "test.hpp"
+
+using namespace stubn::gfx;
+
+namespace {
+struct Buffer {
+    std::vector<Color> px;
+    Canvas canvas;
+    Buffer(int w, int h) : px(static_cast<std::size_t>(w * h), 0), canvas(px.data(), w, h) {}
+};
+}  // namespace
+
+TEST(rgb_packs_to_ds_bgr555_with_opaque_bit) {
+    CHECK_EQ(rgb(255, 0, 0), Color{0x801F});
+    CHECK_EQ(rgb(0, 255, 0), Color{0x83E0});
+    CHECK_EQ(rgb(0, 0, 255), Color{0xFC00});
+    CHECK_EQ(hex(0xFFFFFF), Color{0xFFFF});
+    CHECK_EQ(hex(0x000000), Color{0x8000});
+}
+
+TEST(to_rgb8_round_trips_extremes) {
+    Rgb8 white = toRgb8(hex(0xFFFFFF));
+    CHECK_EQ(white.r, 255);
+    CHECK_EQ(white.b, 255);
+    Rgb8 black = toRgb8(hex(0x000000));
+    CHECK_EQ(black.g, 0);
+}
+
+TEST(mix_interpolates_channels) {
+    CHECK_EQ(mix(hex(0x000000), hex(0xFFFFFF), 0), hex(0x000000));
+    CHECK_EQ(mix(hex(0x000000), hex(0xFFFFFF), 256), hex(0xFFFFFF));
+    Color half = mix(hex(0x000000), hex(0xFFFFFF), 128);
+    CHECK_EQ(half & 31, 15);
+}
+
+TEST(fill_rect_is_clipped_to_bounds) {
+    Buffer b(8, 8);
+    b.canvas.fillRect({-4, -4, 6, 6}, 7);
+    CHECK_EQ(b.canvas.pixel(0, 0), Color{7});
+    CHECK_EQ(b.canvas.pixel(1, 1), Color{7});
+    CHECK_EQ(b.canvas.pixel(2, 2), Color{0});
+    b.canvas.fillRect({6, 6, 100, 100}, 9);
+    CHECK_EQ(b.canvas.pixel(7, 7), Color{9});
+}
+
+TEST(clip_rect_limits_drawing) {
+    Buffer b(8, 8);
+    b.canvas.setClip({2, 2, 2, 2});
+    b.canvas.clear(5);
+    CHECK_EQ(b.canvas.pixel(1, 1), Color{0});
+    CHECK_EQ(b.canvas.pixel(2, 2), Color{5});
+    CHECK_EQ(b.canvas.pixel(3, 3), Color{5});
+    CHECK_EQ(b.canvas.pixel(4, 4), Color{0});
+    b.canvas.resetClip();
+    b.canvas.setPixel(7, 7, 1);
+    CHECK_EQ(b.canvas.pixel(7, 7), Color{1});
+}
+
+TEST(stroke_rect_draws_border_only) {
+    Buffer b(6, 6);
+    b.canvas.strokeRect({0, 0, 6, 6}, 3);
+    CHECK_EQ(b.canvas.pixel(0, 0), Color{3});
+    CHECK_EQ(b.canvas.pixel(5, 3), Color{3});
+    CHECK_EQ(b.canvas.pixel(2, 2), Color{0});
+}
+
+TEST(round_rect_cuts_corners_but_fills_edges) {
+    Buffer b(20, 12);
+    b.canvas.fillRoundRect({0, 0, 20, 12}, 5, 1);
+    CHECK_EQ(b.canvas.pixel(0, 0), Color{0});
+    CHECK_EQ(b.canvas.pixel(19, 11), Color{0});
+    CHECK_EQ(b.canvas.pixel(10, 0), Color{1});
+    CHECK_EQ(b.canvas.pixel(0, 6), Color{1});
+    CHECK_EQ(b.canvas.pixel(10, 6), Color{1});
+}
+
+TEST(draw_mask_scales_pixels) {
+    Buffer b(8, 8);
+    static constexpr std::uint16_t rows[] = {0b1000000000000000, 0b0100000000000000};
+    b.canvas.drawMask({2, 2, rows}, 0, 0, 4, 2);
+    CHECK_EQ(b.canvas.pixel(0, 0), Color{4});
+    CHECK_EQ(b.canvas.pixel(1, 1), Color{4});
+    CHECK_EQ(b.canvas.pixel(2, 0), Color{0});
+    CHECK_EQ(b.canvas.pixel(2, 2), Color{4});
+    CHECK_EQ(b.canvas.pixel(3, 3), Color{4});
+}
+
+TEST(fill_pattern_draws_diagonals) {
+    Buffer b(8, 8);
+    b.canvas.fillPattern({0, 0, 8, 8}, 1, 2, 4);
+    CHECK_EQ(b.canvas.pixel(0, 0), Color{2});
+    CHECK_EQ(b.canvas.pixel(1, 0), Color{1});
+    CHECK_EQ(b.canvas.pixel(4, 0), Color{2});
+    CHECK_EQ(b.canvas.pixel(3, 1), Color{2});
+    CHECK_EQ(b.canvas.pixel(5, 3), Color{2});
+}
+
+TEST(rect_geometry) {
+    Rect r{10, 20, 30, 40};
+    CHECK(r.contains({10, 20}));
+    CHECK(!r.contains({40, 20}));
+    CHECK_EQ(r.inset(2), (Rect{12, 22, 26, 36}));
+    CHECK(r.intersect({100, 100, 5, 5}).empty());
+    CHECK_EQ(r.center(), (Point{25, 40}));
+}
+
+TEST_MAIN()

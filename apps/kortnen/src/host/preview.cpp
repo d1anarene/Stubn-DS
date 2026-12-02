@@ -1,0 +1,95 @@
+// kortnen-preview: renders Kortnen DS screens to PNG on the desktop by feeding
+// scripted input into the same App code that runs on the console.
+//
+// Usage: kortnen-preview <output-dir> [scale]
+//
+// Each PNG shows the top screen above the bottom screen with a hinge gap,
+// like the real console.
+
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+#include "app.hpp"
+#include "stubn/gfx/png.hpp"
+#include "stubn/ui/input.hpp"
+#include "stubn/ui/theme.hpp"
+
+namespace {
+
+using stubn::gfx::Canvas;
+using stubn::gfx::Color;
+using stubn::gfx::kScreenHeight;
+using stubn::gfx::kScreenWidth;
+
+constexpr int kHinge = 12;
+
+struct Console {
+    std::vector<Color> top = std::vector<Color>(kScreenWidth * kScreenHeight);
+    std::vector<Color> bottom = std::vector<Color>(kScreenWidth * kScreenHeight);
+    Canvas topCanvas{top.data(), kScreenWidth, kScreenHeight};
+    Canvas bottomCanvas{bottom.data(), kScreenWidth, kScreenHeight};
+    kortnen::App app;
+    stubn::ui::InputTracker tracker;
+
+    Console() { app.draw(topCanvas, bottomCanvas, {true, true}); }
+
+    void frame(std::uint32_t held, bool touching = false, stubn::gfx::Point at = {}) {
+        kortnen::Redraw r = app.update(tracker.next(held, touching, at));
+        app.draw(topCanvas, bottomCanvas, r);
+    }
+    void press(std::uint32_t button) {
+        frame(button);
+        frame(0);
+    }
+
+    bool save(const std::string& path, int scale) const {
+        std::vector<Color> both(kScreenWidth * (2 * kScreenHeight + kHinge),
+                                stubn::ui::tokens::color::ink);
+        Canvas out{both.data(), kScreenWidth, 2 * kScreenHeight + kHinge};
+        for (int y = 0; y < kScreenHeight; ++y) {
+            for (int x = 0; x < kScreenWidth; ++x) {
+                out.setPixel(x, y, top[y * kScreenWidth + x]);
+                out.setPixel(x, y + kScreenHeight + kHinge, bottom[y * kScreenWidth + x]);
+            }
+        }
+        bool ok = stubn::gfx::writePng(path, out, scale);
+        std::printf("%s %s\n", ok ? "wrote" : "FAILED", path.c_str());
+        return ok;
+    }
+};
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        std::fprintf(stderr, "usage: %s <output-dir> [scale]\n", argv[0]);
+        return 2;
+    }
+    const std::string dir = argv[1];
+    const int scale = argc > 2 ? std::atoi(argv[2]) : 2;
+    bool ok = true;
+
+    Console c;
+    ok &= c.save(dir + "/title-de.png", scale);
+    c.press(stubn::ui::kButtonDown);
+    c.frame(stubn::ui::kButtonA);  // hold A: pressed state, language switches on press
+    ok &= c.save(dir + "/title-it-pressed.png", scale);
+    c.frame(0);
+    c.press(stubn::ui::kButtonA);
+    ok &= c.save(dir + "/title-en.png", scale);
+    c.press(stubn::ui::kButtonA);
+    ok &= c.save(dir + "/title-sts.png", scale);
+    c.press(stubn::ui::kButtonA);  // back to German
+    c.press(stubn::ui::kButtonDown);
+    c.press(stubn::ui::kButtonA);
+    ok &= c.save(dir + "/about-de.png", scale);
+    c.press(stubn::ui::kButtonB);
+    // Tap "Wattn spielen" with the stylus.
+    auto play = kortnen::TitleScreen::itemRects()[kortnen::TitleScreen::kPlay].center();
+    c.frame(0, true, play);
+    c.frame(0, false);
+    ok &= c.save(dir + "/wattn-de.png", scale);
+    return ok ? 0 : 1;
+}

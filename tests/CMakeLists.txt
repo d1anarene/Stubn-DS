@@ -1,0 +1,14 @@
+# Native unit tests (host only). Each test_*.cpp is its own executable and
+# CTest test; tests/support/test.hpp is a tiny dependency-free test harness.
+file(GLOB_RECURSE STUBN_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*/test_*.cpp")
+
+foreach(source IN LISTS STUBN_TEST_SOURCES)
+    get_filename_component(name "${source}" NAME_WE)
+    get_filename_component(dir "${source}" DIRECTORY)
+    get_filename_component(group "${dir}" NAME)
+    set(target "${group}_${name}")
+    add_executable(${target} "${source}")
+    target_include_directories(${target} PRIVATE support)
+    target_link_libraries(${target} PRIVATE kortnen_core stubn::ui stubn::gfx stubn::options)
+    add_test(NAME "${group}.${name}" COMMAND ${target})
+endforeach()

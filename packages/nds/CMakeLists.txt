@@ -1,0 +1,8 @@
+# stubn::nds — Nintendo DS platform layer (libnds). DS builds only.
+add_library(stubn_nds STATIC
+    src/display.cpp
+    src/input.cpp
+)
+add_library(stubn::nds ALIAS stubn_nds)
+target_include_directories(stubn_nds PUBLIC include)
+target_link_libraries(stubn_nds PUBLIC stubn::ui stubn::gfx stubn::options)

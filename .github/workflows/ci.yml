@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-tests:
+    name: Native tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake --preset host
+      - name: Build
+        run: cmake --build --preset host -j 4
+      - name: Test
+        run: ctest --preset host
+      - name: Render screen previews
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          mkdir -p build/preview
+          ./build/host/apps/kortnen/kortnen-preview build/preview 2
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-24.04'
+        with:
+          name: screen-previews
+          path: build/preview/*.png
+
+  ds-rom:
+    name: Nintendo DS ROM
+    runs-on: ubuntu-24.04
+    # Keep in sync with tools/docker/Dockerfile.
+    container: skylyrac/blocksds:slim-v1.25.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install CMake
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake
+      - name: Configure
+        run: cmake --preset ds
+      - name: Build
+        run: cmake --build --preset ds -j 4
+      - name: ROM info
+        run: |
+          ls -l build/ds/apps/kortnen/kortnen.nds
+          "$BLOCKSDS/tools/ndstool/ndstool" -i build/ds/apps/kortnen/kortnen.nds | head -20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kortnen-ds-rom
+          path: build/ds/apps/kortnen/kortnen.nds

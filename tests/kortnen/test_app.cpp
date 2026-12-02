@@ -1,0 +1,142 @@
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "app.hpp"
+#include "stubn/gfx/font.hpp"
+#include "stubn/gfx/utf8.hpp"
+#include "strings.hpp"
+#include "test.hpp"
+
+using namespace kortnen;
+using namespace stubn::ui;
+
+namespace {
+
+struct Harness {
+    App app;
+    InputTracker in;
+    Redraw step(std::uint32_t held, bool touching = false, stubn::gfx::Point p = {}) {
+        return app.update(in.next(held, touching, p));
+    }
+    void press(std::uint32_t b) {
+        step(b);
+        step(0);
+    }
+    void tap(stubn::gfx::Point p) {
+        step(0, true, p);
+        step(0, false);
+    }
+};
+
+}  // namespace
+
+TEST(starts_on_title_in_german) {
+    App app;
+    CHECK(app.screen() == ScreenId::Title);
+    CHECK(app.context().language == Language::German);
+}
+
+TEST(language_button_cycles_all_languages) {
+    Harness h;
+    h.press(kButtonDown);
+    h.press(kButtonA);
+    CHECK(h.app.context().language == Language::Italian);
+    h.press(kButtonA);
+    CHECK(h.app.context().language == Language::English);
+    h.press(kButtonA);
+    CHECK(h.app.context().language == Language::SouthTyrolean);
+    h.press(kButtonA);
+    CHECK(h.app.context().language == Language::German);
+}
+
+TEST(language_change_redraws_both_screens) {
+    Harness h;
+    h.press(kButtonDown);
+    Redraw r = h.step(kButtonA);
+    CHECK(r.top && r.bottom);
+}
+
+TEST(focus_move_redraws_bottom_only) {
+    Harness h;
+    Redraw r = h.step(kButtonDown);
+    CHECK(r.bottom);
+    CHECK(!r.top);
+}
+
+TEST(idle_frames_need_no_redraw) {
+    Harness h;
+    CHECK(!h.step(0).any());
+}
+
+TEST(touch_play_opens_wattn_and_b_returns) {
+    Harness h;
+    h.tap(TitleScreen::itemRects()[TitleScreen::kPlay].center());
+    CHECK(h.app.screen() == ScreenId::Wattn);
+    h.press(kButtonB);
+    CHECK(h.app.screen() == ScreenId::Title);
+}
+
+TEST(about_back_button_by_touch) {
+    Harness h;
+    h.tap(TitleScreen::itemRects()[TitleScreen::kAbout].center());
+    CHECK(h.app.screen() == ScreenId::About);
+    h.tap(MessageScreen::backRect().center());
+    CHECK(h.app.screen() == ScreenId::Title);
+}
+
+TEST(menu_buttons_meet_touch_target_size) {
+    for (const auto& r : TitleScreen::itemRects()) {
+        CHECK(r.h >= 24);
+        CHECK(r.x >= 2 && r.right() <= 254);
+    }
+}
+
+TEST(all_strings_present_in_all_languages) {
+    for (int l = 0; l < static_cast<int>(Language::Count); ++l) {
+        for (int t = 0; t < static_cast<int>(Text::Count); ++t) {
+            CHECK(!tr(static_cast<Language>(l), static_cast<Text>(t)).empty());
+        }
+    }
+}
+
+TEST(all_strings_render_with_font_glyphs) {
+    const auto& font = stubn::gfx::fonts::stubnSans();
+    for (int l = 0; l < static_cast<int>(Language::Count); ++l) {
+        for (int t = 0; t < static_cast<int>(Text::Count); ++t) {
+            std::string_view s = tr(static_cast<Language>(l), static_cast<Text>(t));
+            std::size_t pos = 0;
+            while (pos < s.size()) {
+                char32_t cp = stubn::gfx::decodeUtf8(s, pos);
+                bool ok = cp == U' ' || cp == U'\n' || font.find(cp) != nullptr;
+                if (!ok) std::printf("  missing glyph U+%04X in \"%.*s\"\n", static_cast<unsigned>(cp),
+                                     static_cast<int>(s.size()), s.data());
+                CHECK(ok);
+            }
+        }
+    }
+}
+
+TEST(all_strings_fit_their_screens) {
+    const auto& font = stubn::gfx::fonts::stubnSans();
+    for (int l = 0; l < static_cast<int>(Language::Count); ++l) {
+        auto lang = static_cast<Language>(l);
+        std::string language = std::string(tr(lang, Text::LanguageLabel)) + ": " +
+                               std::string(tr(lang, Text::LanguageName));
+        CHECK(stubn::gfx::measureText(font, language) <= 184 - 16);
+        CHECK(stubn::gfx::measureText(font, tr(lang, Text::PlayWattn)) <= 184 - 16);
+        CHECK(stubn::gfx::measureText(font, tr(lang, Text::AboutBody)) <= 216 - 16);
+        CHECK(stubn::gfx::measureText(font, tr(lang, Text::Tagline)) <= 248);
+    }
+}
+
+TEST(full_redraw_draws_every_pixel_opaque) {
+    std::vector<stubn::gfx::Color> top(256 * 192, 0), bottom(256 * 192, 0);
+    stubn::gfx::Canvas t(top.data(), 256, 192), b(bottom.data(), 256, 192);
+    App app;
+    app.draw(t, b, {true, true});
+    for (auto px : top) CHECK((px & stubn::gfx::kOpaqueBit) != 0);
+    for (auto px : bottom) CHECK((px & stubn::gfx::kOpaqueBit) != 0);
+}
+
+TEST_MAIN()

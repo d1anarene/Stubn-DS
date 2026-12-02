@@ -1,0 +1,63 @@
+# Stubn DS visual identity
+
+*Stubn* (dialect for *Stube*) is the warm, wood-panelled parlour of a South
+Tyrolean farmhouse, where cards are played after dinner. Every Stubn DS screen
+should feel like sitting in that room: tactile, warm, legible, a little
+playful. Modern retro: crisp pixel art at 1:1, no blur, no gradients except
+dithered textures, generous spacing.
+
+![Title screen](../images/kortnen-title.png)
+
+## Screens
+
+- **Top screen = the wall.** Cream plaster above Zirbe (stone-pine) panelling.
+  Information, scores, the "story" of the game.
+- **Bottom screen = the table.** Green felt. Everything you touch.
+
+## Color tokens (`stubn::ui::tokens::color`)
+
+| Token | Hex | Use |
+| --- | --- | --- |
+| `ink` | `#2A211C` | Text, outlines |
+| `inkSoft` | `#5C4A3E` | Secondary text |
+| `paper` | `#F4EAD5` | Plaster, secondary buttons, cards |
+| `paperShade` | `#E6D7B8` | Paper shadows, dividers |
+| `white` | `#FFFBF2` | Highlights, text on red |
+| `woodLight`/`wood`/`woodDark`/`woodDeep` | `#E0B47E` `#BF8550` `#7E4F2C` `#4E2F1B` | Panelling, footers, lips |
+| `feltLight`/`felt`/`feltDark` | `#3E8A63` `#2D6B4B` `#1D4A33` | Table surfaces |
+| `red`/`redDark` | `#C8352E` `#8E211D` | Primary actions, Herz, logo shadow |
+| `brass`/`brassDark` | `#E8B64C` `#A87A22` | Focus ring, plaques, Schelln |
+
+Colors are stored in the DS 15-bit format; values are rounded to 5 bits per
+channel.
+
+## Typography
+
+**Stubn Sans** — original proportional pixel font (`packages/gfx/src/font_stubn_sans.cpp`):
+11-px cell, 7-px capitals, 5-px x-height, 12-px line height. Covers ASCII,
+German (ÄÖÜäöüß) and Italian (àèéìíòóù …) letters. Headlines use integer
+scaling (logo: 3×). Never scale by non-integers.
+
+## Spacing and sizes
+
+Spacing scale `xs 2 · sm 4 · md 8 · lg 12 · xl 16 · xxl 24` px. Corner radii
+3 (small) and 5 (medium). Touch targets at least 24 px tall; standard button
+28 px.
+
+## Components
+
+- **Button** — ink outline, face, 3-px lip in a darker shade. Pressing sinks
+  the face into the lip. Primary = red with white text (one per screen);
+  Secondary = paper with ink text.
+- **Focus ring** — 2-px brass ring around the focused control. Always visible
+  when using buttons so physical navigation is never ambiguous.
+- **Footer hints** — dark wood strip on the bottom screen with D-pad / (A) /
+  (B) badges explaining controls in the current language.
+- **Suit symbols** — Herz (red), Schelln (brass), Laab (green), Oachl
+  (wood): the four suits of the German-suited deck used for Watten, drawn as
+  11×11 pixel art with ink outlines.
+
+## Motion (planned)
+
+Short, snappy, physical: cards slide with ease-out over 6–10 frames, buttons
+respond on the same frame, nothing blocks input for more than a few frames.
