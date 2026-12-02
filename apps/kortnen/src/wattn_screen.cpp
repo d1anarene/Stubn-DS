@@ -308,7 +308,12 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
     if (resultShown) {
         if (!resultSound_) {
             resultSound_ = true;
-            playSfx(g.handWinner() == teamOf(port_->localSeat()) ? Sfx::Win : Sfx::Lose);
+            const bool won = g.handWinner() == teamOf(port_->localSeat());
+            playSfx(won ? Sfx::Win : Sfx::Lose);
+            if (g.phase() == Phase::MatchOver) {
+                out.matchEnded = true;
+                out.matchWon = won;
+            }
         }
         const bool canContinue = g.phase() == Phase::MatchOver || port_->canAdvanceHand();
         if (!canContinue) return out;

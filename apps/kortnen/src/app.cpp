@@ -206,7 +206,10 @@ void SettingsScreen::drawTop(Canvas& canvas, const Context& ctx) const {
     stubn::gfx::drawTextIn(canvas, font(), tr(lang, body), {card.x + 8, card.y + 38, card.w - 16, card.h - 46},
                            col::ink);
     if (list_.focused() == kBack) {
-        std::string version = std::string("v") + KORTNEN_VERSION;
+        const Settings& s = ctx.settings;
+        std::string version = std::string("v") + KORTNEN_VERSION + "  \u00B7  " + std::string(tr(lang, Text::Matches)) +
+                              ": " + std::to_string(s.matchesPlayed) + ", " + std::to_string(s.matchesWon) + " " +
+                              std::string(tr(lang, Text::Won));
         stubn::gfx::drawTextIn(canvas, font(), version, {card.x, card.bottom() - 16, card.w, 12}, col::inkSoft);
     }
 }
@@ -271,6 +274,11 @@ Redraw App::update(const InputFrame& input) {
         }
         case ScreenId::Wattn: {
             WattnScreen::Outcome o = wattn_.update(input);
+            if (o.matchEnded) {
+                ++ctx_.settings.matchesPlayed;
+                if (o.matchWon) ++ctx_.settings.matchesWon;
+                saveSettings();
+            }
             if (o.exitToMenu) {
                 screen_ = ScreenId::Title;
                 if (networkGame_) {

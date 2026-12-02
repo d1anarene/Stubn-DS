@@ -50,6 +50,8 @@ public:
         Redraw redraw;
         bool exitToMenu = false;
         bool connectionLost = false;
+        bool matchEnded = false;  ///< The final result was just shown.
+        bool matchWon = false;
     };
     Outcome update(const stubn::ui::InputFrame& input);
     void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;

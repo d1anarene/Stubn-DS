@@ -17,6 +17,9 @@ struct Settings {
     int targetScore = 15;
     wattn::TrumpObligation trumpObligation = wattn::TrumpObligation::Always;
     bool guater = true;
+    /// Statistics: finished matches (any mode) and how many we won.
+    int matchesPlayed = 0;
+    int matchesWon = 0;
 
     wattn::Rules rules() const {
         wattn::Rules r;
@@ -33,7 +36,7 @@ struct Settings {
 inline constexpr std::array<int, 3> kTargetScores{11, 15, 18};
 
 /// Fixed binary layout: magic "KDS", version, payload, checksum.
-using SettingsBlob = std::array<std::uint8_t, 8>;
+using SettingsBlob = std::array<std::uint8_t, 16>;
 SettingsBlob encodeSettings(const Settings& s);
 /// Returns nullopt for missing, foreign or corrupted data. Older versions
 /// are upgraded (missing fields keep their defaults).

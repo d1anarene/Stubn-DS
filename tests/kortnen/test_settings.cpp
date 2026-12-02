@@ -25,8 +25,8 @@ TEST(house_rules_round_trip_and_old_files_upgrade) {
     // A version-1 file (language only) still loads, with default rules.
     SettingsBlob v1{'K', 'D', 'S', 1, 2, 0, 0, 0};
     std::uint8_t sum = 0x5A;
-    for (std::size_t i = 0; i + 1 < v1.size(); ++i) sum = static_cast<std::uint8_t>((sum << 1 | sum >> 7) ^ v1[i]);
-    v1.back() = sum;
+    for (std::size_t i = 0; i + 1 < 8; ++i) sum = static_cast<std::uint8_t>((sum << 1 | sum >> 7) ^ v1[i]);
+    v1[7] = sum;
     auto up = decodeSettings(v1);
     CHECK(up.has_value());
     CHECK(up->language == Language::English);
@@ -57,6 +57,26 @@ TEST(app_remembers_language_in_file) {
     App again(nullptr, &file);
     CHECK(again.context().settings.language == Language::Italian);
     std::remove(path.c_str());
+}
+
+TEST(statistics_round_trip) {
+    Settings s;
+    s.matchesPlayed = 300;
+    s.matchesWon = 299;
+    CHECK(*decodeSettings(encodeSettings(s)) == s);
+    s.matchesWon = 301;  // impossible
+    CHECK(!decodeSettings(encodeSettings(s)).has_value());
+}
+
+TEST(finished_match_is_counted) {
+    App app;
+    stubn::ui::InputTracker in;
+    app.update(in.next(stubn::ui::kButtonA, false));
+    app.update(in.next(0, false));
+    for (int f = 0; f < 200000 && app.screen() == ScreenId::Wattn; ++f)
+        app.update(in.next(f % 8 == 0 ? stubn::ui::kButtonA : 0u, false));
+    CHECK_EQ(app.context().settings.matchesPlayed, 1);
+    CHECK(app.context().settings.matchesWon <= 1);
 }
 
 TEST_MAIN()

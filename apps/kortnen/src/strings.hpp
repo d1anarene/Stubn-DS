@@ -85,6 +85,8 @@ enum class Text {
     HelpTarget,
     HelpTrumpRule,
     HelpGuater,
+    Matches,
+    Won,
     Count
 };
 

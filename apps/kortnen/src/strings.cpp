@@ -107,6 +107,8 @@ constexpr std::array<Row, kTexts> kStrings{{
      "La briscola sopra lo Schlag\nbatte perfino il Rechter.",
      "The trump one rank above the\nSchlag beats even the Rechter.",
      "Der Trumpf iber in Schlog\nsticht sogor in Rechtn."},
+    {"Partien", "Partite", "Matches", "Partien"},
+    {"gewonnen", "vinte", "won", "gwunnen"},
 }};
 
 constexpr std::array<Row, cards::kRankCount> kRanks{{
