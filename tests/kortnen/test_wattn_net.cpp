@@ -195,4 +195,25 @@ TEST(names_are_cut_at_character_boundaries) {
     CHECK_EQ(std::string(makeName("Abcdefghijkü").data()), std::string("Abcdefghijk"));
 }
 
+TEST(house_rules_reach_the_clients) {
+    Rules r;
+    r.blind = true;
+    r.targetScore = 11;
+    r.weliAlwaysTrump = true;
+    r.limitRule = LimitRule::NoRaise;
+    r.vierFoldPoints = 3;
+    HostSession host(TableMode::TwoPartners, r, 1);
+    ClientSession guest(7);
+    host.receive(1, guest.buildPacket());
+    CHECK(host.start(9));
+    guest.receive(host.buildPacket());
+    CHECK(guest.match() != nullptr);
+    const Rules& got = guest.match()->setup().rules;
+    CHECK(got.blind);
+    CHECK_EQ(got.targetScore, 11);
+    CHECK(got.weliAlwaysTrump);
+    CHECK(got.limitRule == LimitRule::NoRaise);
+    CHECK_EQ(got.vierFoldPoints, 3);
+}
+
 TEST_MAIN()

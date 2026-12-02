@@ -8,6 +8,20 @@ namespace {
 
 Contract contractOf(const PlayerView& v) { return {*v.schlag, *v.trump}; }
 
+bool knows(const PlayerView& v) { return v.schlag.has_value() && v.trump.has_value(); }
+
+/// Blindwatten without knowing the contract: lead high to probe, otherwise
+/// keep good cards and give the lowest rank.
+Advice adviseBlind(const PlayerView& v) {
+    std::optional<Card> pick;
+    for (Card c : v.hand) {
+        if (!v.legal.contains(c)) continue;
+        const bool better = !pick || (v.trick->count == 0 ? c.rank > pick->rank : c.rank < pick->rank);
+        if (better) pick = c;
+    }
+    return {Action::play(pick ? *pick : v.hand[0]), Reason::BlindGuess};
+}
+
 /// How valuable a card is to keep; used to pick what to throw away.
 int keepValue(Card card, const Contract& c, const Rules& rules) {
     const int s = strength(card, c, card.suit, rules);
@@ -47,6 +61,7 @@ bool isSureWinner(Card card, const Contract& c, const PlayerView& v) {
 }
 
 int countSureWinners(const PlayerView& v) {
+    if (!knows(v)) return 0;
     const Contract c = contractOf(v);
     int n = 0;
     for (Card card : v.hand)
@@ -111,6 +126,7 @@ Advice adviseTrump(const PlayerView& v) {
 }
 
 Advice advisePlay(const PlayerView& v) {
+    if (!knows(v)) return adviseBlind(v);
     const Contract c = contractOf(v);
     const Rules& rules = *v.rules;
     const Trick& t = *v.trick;
@@ -173,10 +189,11 @@ Advice adviseRaise(const PlayerView& v) {
 }
 
 Advice adviseAnswer(const PlayerView& v) {
-    const Contract c = contractOf(v);
     const int team = myTeam(v);
     const int have = v.tricksWon[static_cast<std::size_t>(team)];
     const int theirs = v.tricksWon[static_cast<std::size_t>(1 - team)];
+    if (!knows(v)) return {have >= theirs ? Action::accept() : Action::fold(), Reason::BlindGuess};
+    const Contract c = contractOf(v);
     const int winners = countSureWinners(v);
     if (have + winners >= kTricksToWin) return {Action::accept(), Reason::AcceptStrong, winners};
     if (theirs == kTricksToWin - 1 && winners == 0) return {Action::fold(), Reason::FoldWeak, winners};

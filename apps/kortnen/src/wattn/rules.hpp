@@ -63,6 +63,9 @@ struct Rules {
     bool schellAssGuaterIsWeli = false; ///< Schlag Ass with Schell trumps: the Weli is the Guater.
     bool cutterSeesBottomCard = true;   ///< The cutter may look at the bottom card (not in play).
     bool dealerSeesTopAndBottom = false;///< The dealer may look at the top and bottom card.
+    /// Blindwatten: only the two announcers know Schlag and Trumpf (they show
+    /// them to each other); only they must answer trumps. [W][S]
+    bool blind = false;
 };
 
 /// Schlag (rank) and Trumpf (suit) of the current hand.
@@ -155,8 +158,9 @@ struct PlayerView {
     CardSet legal;               ///< Cards this seat may play right now.
     bool canRaise;               ///< This seat may raise right now.
     std::array<int, kSeats> handSizes;
-    std::optional<Rank> schlag;  ///< Announced Schlag, if any.
-    std::optional<Suit> trump;   ///< Announced trump, if any.
+    std::optional<Rank> schlag;  ///< Announced Schlag, if known to this seat.
+    std::optional<Suit> trump;   ///< Announced trump, if known to this seat.
+    bool announced;              ///< Both announcements were made (known or not).
     const Trick* trick;          ///< Current (possibly empty) trick.
     int trickNumber;             ///< 0..4
     CardSet playedCards;         ///< All cards played in completed tricks.
@@ -225,6 +229,8 @@ public:
     std::span<const Card> knownOut(int seat) const;
     /// Who must answer a led trump in the current hand.
     bool mustAnswerTrump(int seat) const;
+    /// Whether `seat` knows Schlag and Trumpf (always, except in Blindwatten).
+    bool knowsContract(int seat) const;
     int handsPlayed() const { return handsPlayed_; }
 
     PlayerView view(int seat) const;

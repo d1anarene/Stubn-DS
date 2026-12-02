@@ -38,6 +38,7 @@ enum class Reason : std::uint8_t {
     AcceptStrong,       ///< Good chance to win: keep playing for more.
     AcceptChance,       ///< Some strength: worth the risk.
     FoldWeak,           ///< Little chance: give up cheaply.
+    BlindGuess,         ///< Blindwatten: Schlag and Trumpf unknown, play by feel.
 };
 
 struct Advice {

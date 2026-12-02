@@ -73,6 +73,9 @@ enum class Help {
     HelpOn,
     HelpOff,
     Concede,
+    BlindGuess,
+    TrickUnknown,
+    AnnouncedHidden,
     Count
 };
 

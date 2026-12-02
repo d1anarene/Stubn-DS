@@ -30,6 +30,7 @@ std::string adviceText(Language lang, const Advice& a) {
         case Reason::AcceptChance: return std::string(help(lang, Help::AcceptChance));
         case Reason::FoldWeak: return std::string(help(lang, Help::FoldWeak));
         case Reason::RaiseNotNow: return {};
+        case Reason::BlindGuess: return std::string(help(lang, Help::BlindGuess));
     }
     return {};
 }

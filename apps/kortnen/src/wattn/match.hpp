@@ -34,6 +34,7 @@ struct MatchSetup {
     std::array<SeatKind, kSeats> seats{SeatKind::Human, SeatKind::Cpu, SeatKind::Cpu, SeatKind::Cpu};
     /// Scripted deals for the first hands (tutorial); later hands are shuffled.
     std::vector<Deal> deals;
+    Difficulty difficulty = Difficulty::Normal;
 };
 
 /// A match as a growing log of actions on top of a deterministic Game.

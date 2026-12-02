@@ -16,8 +16,8 @@ bool applyEntry(Game& game, const LogEntry& e, const std::vector<Deal>& deals) {
 Match::Match(const MatchSetup& setup)
     : setup_(setup),
       game_(setup.rules, setup.seed, setup.firstDealer),
-      cpus_{CpuPlayer(setup.seed * 31 + 1), CpuPlayer(setup.seed * 31 + 2), CpuPlayer(setup.seed * 31 + 3),
-            CpuPlayer(setup.seed * 31 + 4)} {
+      cpus_{CpuPlayer(setup.seed * 31 + 1, setup.difficulty), CpuPlayer(setup.seed * 31 + 2, setup.difficulty),
+            CpuPlayer(setup.seed * 31 + 3, setup.difficulty), CpuPlayer(setup.seed * 31 + 4, setup.difficulty)} {
     if (!setup_.deals.empty()) game_.setNextDeal(setup_.deals[0]);
     game_.startHand();
     log_.reserve(512);

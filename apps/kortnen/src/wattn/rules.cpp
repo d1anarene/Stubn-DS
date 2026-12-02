@@ -202,7 +202,14 @@ std::span<const Card> Game::knownOut(int seat) const {
     return {peeks_[static_cast<std::size_t>(seat)].data(), static_cast<std::size_t>(peekCount_[static_cast<std::size_t>(seat)])};
 }
 
+bool Game::knowsContract(int seat) const {
+    return !rules_.blind || seat == dealer_ || seat == vorhand();
+}
+
 bool Game::mustAnswerTrump(int seat) const {
+    if (rules_.trumpObligation == TrumpObligation::None) return false;
+    // Blind players don't know the trump suit, so only announcers can be bound.
+    if (rules_.blind) return seat == dealer_ || seat == vorhand();
     switch (rules_.trumpObligation) {
         case TrumpObligation::AllPlayers: return true;
         case TrumpObligation::AnnouncersOnly: return seat == dealer_ || seat == vorhand();
@@ -367,8 +374,11 @@ PlayerView Game::view(int seat) const {
     v.legal = legalPlays(seat);
     v.canRaise = canRaise(seat);
     for (int s = 0; s < kSeats; ++s) v.handSizes[static_cast<std::size_t>(s)] = hands_[static_cast<std::size_t>(s)].size();
-    v.schlag = schlag_;
-    v.trump = trump_;
+    v.announced = schlag_.has_value() && trump_.has_value();
+    if (knowsContract(seat)) {
+        v.schlag = schlag_;
+        v.trump = trump_;
+    }
     v.trick = &trick_;
     v.trickNumber = trickNumber_;
     v.playedCards = played_;

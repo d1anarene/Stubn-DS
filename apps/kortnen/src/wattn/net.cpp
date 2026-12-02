@@ -220,7 +220,7 @@ HostBuffer HostSession::buildPacket() const {
     const MatchSetup& setup = match_->setup();
     put32(&b[20], static_cast<std::uint32_t>(setup.seed));
     b[24] = static_cast<std::uint8_t>(setup.rules.targetScore);
-    b[25] = static_cast<std::uint8_t>(setup.rules.trumpObligation);
+    b[25] = static_cast<std::uint8_t>(static_cast<unsigned>(setup.rules.trumpObligation) | (setup.rules.blind ? 0x80u : 0u));
     b[26] = encodeRuleFlags(setup.rules);
     b[27] = static_cast<std::uint8_t>((replaced_ & 0x0F) | ((setup.rules.vierFoldPoints & 0x0F) << 4));
 
@@ -284,7 +284,8 @@ void ClientSession::receive(std::span<const std::uint8_t> p) {
         MatchSetup setup;
         setup.seed = get32(&p[20]);
         setup.rules.targetScore = p[24];
-        setup.rules.trumpObligation = static_cast<TrumpObligation>(p[25]);
+        setup.rules.trumpObligation = static_cast<TrumpObligation>(p[25] & 0x0F);
+        setup.rules.blind = (p[25] & 0x80) != 0;
         decodeRuleFlags(p[26], setup.rules);
         setup.rules.vierFoldPoints = p[27] >> 4;
         setup.rules.baseValue = p[31] & 0x0F;

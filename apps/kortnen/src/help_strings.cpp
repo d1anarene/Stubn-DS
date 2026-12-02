@@ -152,6 +152,12 @@ constexpr std::array<Row, static_cast<int>(Help::Count)> kHelp{{
     {"Hilfe: an", "Aiuto: sì", "Help: on", "Hilfe: un"},
     {"Hilfe: aus", "Aiuto: no", "Help: off", "Hilfe: aus"},
     {"Runde aufgeben", "Arrendersi", "Give up hand", "Rundn aufgebn"},
+    {"Blind: Schlag und Trumpf kennst du nicht. Achte, wer womit sticht.",
+     "Alla cieca: non conosci Schlag e briscola. Guarda chi prende e con cosa.",
+     "Blind: you don't know Schlag and trumps. Watch who wins with what.",
+     "Blind: Schlog und Trumpf kennsch nit. Schaug, wer mit wos sticht."},
+    {"{1} gewinnt den Stich.", "{1} prende.", "{1} wins the trick.", "{1} gwinnt in Stich."},
+    {"Angesagt!", "Annunciato!", "Called!", "Ungsogt!"},
 }};
 
 }  // namespace
