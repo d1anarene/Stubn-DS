@@ -1,12 +1,12 @@
-# Schelln: a round sleigh bell, yellow top, red zigzag band, green bottom.
+# Schelln: round bell with a knob, yellow with a red band and slot.
 ....kkk....
-..kkpppkk..
-.kqppppPPk.
-kqpppppPPPk
-krprprprprk
+..kkkPkkk..
+.kqpppppPk.
+kqpppppppPk
 krrrrrrrrrk
-kvvvvvvvVVk
-kvvvkkkvVVk
-.kvvvvvVVk.
-..kkVVVkk..
+krrrrrrrrrk
+kppppppppPk
+kpppkkkppPk
+.kpppppppk.
+..kkPPPkk..
 ....kkk....

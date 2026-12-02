@@ -1,12 +1,12 @@
-# Oachl: an acorn with a fringed green cap, yellow and red nut.
+# Oachl: brown acorn under a wide dark cap with a stalk.
+.....kk....
 ....kk.....
+..kkkkkkk..
+.kPPqPPPPk.
+kPPPPPPPPPk
 .kkkkkkkkk.
-kvVvVvVvVvk
-kVvVvVvVvVk
-.kkkkkkkkk.
-.kpppPPPPk.
-.kpppPPPPk.
-.kpppPPPPk.
-..kppPPPk..
+..kqpppPk..
+..kqpppPk..
+..kpppPPk..
 ...kpPPk...
 ....kkk....

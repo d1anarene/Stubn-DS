@@ -1,12 +1,12 @@
-# Laab: a linden leaf hanging from its stem, light and dark half with veins.
+# Laab: leaf pointing up with a stem, green, centre vein.
 .....k.....
-..kkkkkkk..
-.kpppkPPPk.
-kppppkPPPPk
-kpkppkPPkPk
-kppkpkPkPPk
-.kpppkPPPk.
-..kppkPPk..
-...kpkPk...
+....kpk....
+...kqpPk...
+..kqpkpPk..
+.kqppkpPPk.
+kqpppkppPPk
+kppppkppPPk
+.kpppkpPPk.
+..kkpkPkk..
 ....kkk....
 .....k.....

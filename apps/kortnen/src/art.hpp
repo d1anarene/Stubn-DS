@@ -8,10 +8,10 @@ namespace kortnen::art {
 using Suit = cards::Suit;
 
 /// Card sizes: on the table (top screen) and in the hand (touchscreen).
-inline constexpr int kTableCardW = 36;
-inline constexpr int kTableCardH = 50;
-inline constexpr int kHandCardW = 42;
-inline constexpr int kHandCardH = 60;
+inline constexpr int kTableCardW = 40;
+inline constexpr int kTableCardH = 56;
+inline constexpr int kHandCardW = 46;
+inline constexpr int kHandCardH = 64;
 
 /// Card face filling `r` (use one of the sizes above). Original artwork.
 void drawCard(stubn::gfx::Canvas& canvas, cards::Card card, const stubn::gfx::Rect& r);

@@ -79,7 +79,7 @@ struct Console {
 };
 
 /// Every card of every deck theme at hand and table size, plus the backs.
-bool deckSheets(const std::string& dir, int scale) {
+bool deckSheets(const std::string& dir) {
     namespace art = kortnen::art;
     constexpr int kGap = 4;
     constexpr int kCols = 9;
@@ -106,10 +106,13 @@ bool deckSheets(const std::string& dir, int scale) {
             kortnen::themes::back(b).draw(canvas, {kGap + b * (art::kHandCardW + kGap), y, art::kHandCardW, art::kHandCardH});
         }
         for (int s = 0; s < 4; ++s) deck.drawSuit(canvas, s, w - 4 * 26 + s * 26, y + 4, 2);
-        const std::string path = dir + "/deck-" + std::to_string(d) + ".png";
-        const bool written = stubn::gfx::writePng(path, canvas, scale);
-        std::printf("%s %s\n", written ? "wrote" : "FAILED", path.c_str());
-        ok &= written;
+        // Native 1:1 (as on the console) and 4x nearest-neighbour for review.
+        for (const int s : {1, 4}) {
+            const std::string path = dir + "/deck-" + std::to_string(d) + (s == 1 ? "" : "-4x") + ".png";
+            const bool written = stubn::gfx::writePng(path, canvas, s);
+            std::printf("%s %s\n", written ? "wrote" : "FAILED", path.c_str());
+            ok &= written;
+        }
     }
     return ok;
 }
@@ -123,7 +126,7 @@ int main(int argc, char** argv) {
     }
     const std::string dir = argv[1];
     const int scale = argc > 2 ? std::atoi(argv[2]) : 2;
-    bool ok = deckSheets(dir, scale);
+    bool ok = deckSheets(dir);
 
     // Menus.
     {

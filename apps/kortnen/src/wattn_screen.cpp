@@ -57,10 +57,10 @@ Rect WattnScreen::coachRect() { return {6, 4, 244, 112}; }
 std::array<Rect, kHandSize> WattnScreen::handRects(int count) {
     std::array<Rect, kHandSize> r{};
     const int w = art::kHandCardW;
-    const int gap = 6;
+    const int gap = 4;
     const int total = count * w + (count - 1) * gap;
     const int x0 = (stubn::gfx::kScreenWidth - total) / 2;
-    for (int i = 0; i < count; ++i) r[static_cast<std::size_t>(i)] = {x0 + i * (w + gap), 126, w, art::kHandCardH};
+    for (int i = 0; i < count; ++i) r[static_cast<std::size_t>(i)] = {x0 + i * (w + gap), 125, w, art::kHandCardH};
     return r;
 }
 
@@ -77,10 +77,10 @@ Rect WattnScreen::tableCardRect(int pos) {
     const int w = art::kTableCardW;
     const int h = art::kTableCardH;
     switch (pos) {
-        case 0: return {110, 119, w, h};
-        case 1: return {62, 76, w, h};
-        case 2: return {110, 52, w, h};
-        default: return {158, 76, w, h};
+        case 0: return {108, 115, w, h};
+        case 1: return {60, 73, w, h};
+        case 2: return {108, 52, w, h};
+        default: return {156, 73, w, h};
     }
 }
 

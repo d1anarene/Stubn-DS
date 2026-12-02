@@ -14,7 +14,8 @@ any editor and reviewed in diffs:
                 Header lines contain a space; pixel rows never do.
   <rank>.txt              base figure for unter/ober/koenig (suit colours)
   <rank>-<suit>.txt       optional overlay giving each figure its own look
-  weli.txt, suit-<suit>.txt (11x11), pip-<suit>.txt (7x7), ornament.txt
+  weli.txt, suit-<suit>.txt (11x11), ornament.txt
+  rank-<rank>.txt         bold 9 px index glyphs (w 7 8 9 10 u o k a)
 
 The script composes the final images (figure + overlay + held suit symbol),
 gives every image its own palette and writes one C++ source file with
@@ -32,6 +33,7 @@ import zlib
 
 SUITS = ["herz", "schelln", "laab", "oachl"]
 FACES = ["unter", "ober", "koenig"]
+RANKS = ["w", "7", "8", "9", "10", "u", "o", "k", "a"]
 
 
 def fail(msg):
@@ -126,10 +128,12 @@ def build(deck_dir):
             fail(f"suit-{s} must be 11x11")
         suit_rows[s] = rows
         add("suit_" + s, rows, suit_pal[s])
-        _, pip = read_sprite(path("pip-" + s))
-        if len(pip) != 7 or len(pip[0]) != 7:
-            fail(f"pip-{s} must be 7x7")
-        add("pip_" + s, pip, suit_pal[s])
+
+    for r in RANKS:
+        _, rows = read_sprite(path("rank-" + r))
+        if len(rows) != 9:
+            fail(f"rank-{r} must be 9 rows tall")
+        add("rank_" + r, rows, {})
 
     for face in FACES:
         meta, base = read_sprite(path(face))

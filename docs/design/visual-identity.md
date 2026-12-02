@@ -22,31 +22,33 @@ hand and every decision** as large buttons.
 
 ## Cards
 
-The default deck **Tirol** follows the look of the traditional Salzburg /
-Tyrolean pattern that Watten is played with — drawn from scratch as pixel art,
-not copied from any printed deck:
+The default deck **Tirol** is drawn from scratch as pixel art in the spirit of
+the traditional Salzburg / Tyrolean pattern, with **readability at the native
+256×192 resolution as the first goal**:
 
-- white card stock with the thin black frame line of the old decks;
-- two-tone suit symbols: half-bright/half-dark Herz and Laab, a yellow and red
-  Oachl under a fringed green cap, a yellow-red-green Schelln;
-- number cards with Roman numerals (VII–X) and two columns of pips joined by a
-  golden stalk with red tendrils;
-- Unter, Ober and König as full figures in colourful costumes on a strip of
-  meadow — the Unter carries his suit low, the Ober raises it high, the König
-  holds it before his chest. Each suit has its own colours and details
-  (hair, beard, pipe, edelweiss, gold chain, evergreen sprig);
-- the Ass ("Sau") as a doubled suit symbol in a laurel wreath, and the Weli as
-  a crowned bell in a wreath;
+- white card stock with a strong ink edge, no decorative frame;
+- a bold index on every card: 9 px rank glyphs with 2 px strokes and Arabic
+  numerals (7–10, U, O, K, A, W) top-left, the full 11 px suit symbol top-right;
+- suits that differ in silhouette *and* colour: red heart pointing down, green
+  leaf pointing up, round yellow bell with a red band, brown acorn under a
+  wide dark cap;
+- number cards show one large (2×, 22 px) suit symbol — the index gives the
+  number — instead of many tiny pips;
+- Unter, Ober and König as costumed figures (Unter holds his suit low, Ober
+  raises it, König holds it before his chest); the Ass in a laurel wreath;
+  the Weli on a golden picture so it is recognised instantly;
 - backs with a diamond lattice and a Kortnen "K" medallion.
 
-A corner index (rank top-left, small suit top-right) stays on every card so
-cards remain readable at 256×192. Artwork is never scaled: on the small table
-cards (36×50 px) figures are cropped at the feet, hand cards are 42×60 px. The
-simpler original deck remains available as **Schlicht**. Cards you may not
-play are tinted toward the felt; the focused card rises 8 px inside a brass
-ring. How the art is made: [card-art.md](card-art.md).
+Cards are 40×56 px on the table and 46×64 px in the hand (up from 36×50 and
+42×60; five hand cards still fit side by side). Artwork is drawn 1:1 or at
+integer scale only, never interpolated. The previous simple deck remains
+available as **Schlicht**. `make preview` writes `deck-0.png` (native 1:1) and
+`deck-0-4x.png` (4× nearest neighbour). How the art is made:
+[card-art.md](card-art.md).
 
-![Tirol deck](../images/deck-tyrol.png)
+![Tirol deck, native 1:1](../images/deck-tyrol.png)
+
+![Tirol deck, 4× nearest neighbour](../images/deck-tyrol-4x.png)
 
 ## Color tokens (`stubn::ui::tokens::color`)
 

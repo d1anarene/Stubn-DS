@@ -15,7 +15,8 @@ the artwork is reviewable in diffs, reproducible, and needs no image tools.
 - `palette.txt` — `<char> RRGGBB` fixed colours, plus per-suit colour slots
   (`@herz a=… A=…`) so one figure gets a different costume in every suit.
   `.` is transparent.
-- `suit-<suit>.txt` (11×11), `pip-<suit>.txt` (7×7) — suit symbols.
+- `suit-<suit>.txt` (11×11) — suit symbols (corner index; 2× on number cards).
+- `rank-<rank>.txt` — bold 9 px index glyphs.
 - `unter.txt`, `ober.txt`, `koenig.txt` — base figures with a `hold X Y`
   header giving where the suit symbol is placed in the figure's hand.
 - `<figure>-<suit>.txt` — optional overlay with `at X Y`, giving a figure its
@@ -33,7 +34,7 @@ the C++ source and look at the cards in context:
 
 ```bash
 python3 tools/cards/build_deck.py assets/cards/tyrol packages/carddeck/src/tyrol_art.cpp
-make preview   # build/preview/deck-*.png shows every card at both sizes
+make preview   # build/preview/deck-*.png: every card at both sizes, 1:1 and 4x
 ```
 
 CI regenerates the sprites and fails if the committed file differs.

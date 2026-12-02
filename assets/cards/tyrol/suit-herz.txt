@@ -1,10 +1,10 @@
-# Herz: the traditional two-tone heart, bright left half, dark right half.
+# Herz: heart pointing down, red, two-tone.
 .kkk...kkk.
-kqppk.kPPPk
-kpppppPPPPk
-kpppppPPPPk
-kpppppPPPPk
-.kppppPPPk.
+kqppk.kpPPk
+kpppppppPPk
+kpppppppPPk
+kpppppppPPk
+.kpppppPPk.
 ..kpppPPk..
 ...kppPk...
 ....kpk....

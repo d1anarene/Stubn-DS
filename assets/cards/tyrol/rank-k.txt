@@ -1,0 +1,10 @@
+# Card index glyph 'K': 9 px tall, 2 px strokes for the DS screen.
+kk...kk
+kk..kk.
+kk.kk..
+kkkk...
+kkk....
+kkkk...
+kk.kk..
+kk..kk.
+kk...kk
