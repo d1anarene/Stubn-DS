@@ -33,14 +33,14 @@ void drawHints(Canvas& canvas, const Context& ctx, bool withMove, bool withBack)
     int y = footer.y + 4;
     int x = tok::space::md;
     if (withMove) {
-        x = stubn::ui::drawDpadHint(canvas, x, y, tr(ctx.language, Text::HintMove), col::paper);
+        x = stubn::ui::drawDpadHint(canvas, x, y, tr(ctx.settings.language, Text::HintMove), col::paper);
         x += tok::space::lg;
     }
-    x = stubn::ui::drawButtonHint(canvas, x, y, "A", tr(ctx.language, Text::HintConfirm), col::paper,
+    x = stubn::ui::drawButtonHint(canvas, x, y, "A", tr(ctx.settings.language, Text::HintConfirm), col::paper,
                                   col::paper, col::woodDeep);
     if (withBack) {
         x += tok::space::lg;
-        stubn::ui::drawButtonHint(canvas, x, y, "B", tr(ctx.language, Text::Back), col::paper,
+        stubn::ui::drawButtonHint(canvas, x, y, "B", tr(ctx.settings.language, Text::Back), col::paper,
                                   col::paper, col::woodDeep);
     }
 }
@@ -77,11 +77,11 @@ TitleScreen::Outcome TitleScreen::update(const InputFrame& input, Context& ctx) 
             out.navigate = ScreenId::Multiplayer;
             break;
         case kLanguage:
-            ctx.language = nextLanguage(ctx.language);
+            ctx.settings.language = nextLanguage(ctx.settings.language);
             out.redraw = {true, true};
             break;
-        case kAbout:
-            out.navigate = ScreenId::About;
+        case kSettings:
+            out.navigate = ScreenId::Settings;
             break;
         default:
             break;
@@ -105,7 +105,7 @@ void TitleScreen::drawTop(Canvas& canvas, const Context& ctx) const {
         sx += kSuitSize + kSuitGap;
     }
     art::drawLogo(canvas, 48);
-    stubn::gfx::drawTextIn(canvas, font(), tr(ctx.language, Text::Tagline), {0, 80, canvas.width(), 34},
+    stubn::gfx::drawTextIn(canvas, font(), tr(ctx.settings.language, Text::Tagline), {0, 80, canvas.width(), 34},
                            col::inkSoft);
 
     // Brass plaque on the panelling.
@@ -122,10 +122,10 @@ void TitleScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
     art::drawFelt(canvas);
     auto rects = itemRects();
     std::string language =
-        std::string(tr(ctx.language, Text::LanguageLabel)) + ": " + std::string(tr(ctx.language, Text::LanguageName));
-    const std::string_view labels[kItemCount] = {tr(ctx.language, Text::PlayWattn),
-                                                 tr(ctx.language, Text::Multiplayer), language,
-                                                 tr(ctx.language, Text::About)};
+        std::string(tr(ctx.settings.language, Text::LanguageLabel)) + ": " + std::string(tr(ctx.settings.language, Text::LanguageName));
+    const std::string_view labels[kItemCount] = {tr(ctx.settings.language, Text::PlayWattn),
+                                                 tr(ctx.settings.language, Text::Multiplayer), language,
+                                                 tr(ctx.settings.language, Text::SettingsTitle)};
     for (int i = 0; i < kItemCount; ++i) {
         stubn::ui::drawButton(canvas, rects[static_cast<std::size_t>(i)], labels[i],
                               i == kPlay ? stubn::ui::ButtonVariant::Primary
@@ -136,45 +136,100 @@ void TitleScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
 }
 
 // ---------------------------------------------------------------------------
-// MessageScreen
+// SettingsScreen
 
-MessageScreen::MessageScreen(Text title, Text body) : title_(title), body_(body), buttons_(1) {}
+SettingsScreen::SettingsScreen() : list_(kItemCount) {}
 
-Rect MessageScreen::backRect() {
-    constexpr int w = 120;
-    return {(stubn::gfx::kScreenWidth - w) / 2, 120, w, tok::size::button};
+std::array<Rect, SettingsScreen::kItemCount> SettingsScreen::itemRects() {
+    constexpr int x = (stubn::gfx::kScreenWidth - kButtonWidth) / 2;
+    constexpr int h = tok::size::button;
+    constexpr int step = h + tok::space::md;
+    constexpr int top = 26;
+    return {{{x, top, kButtonWidth, h},
+             {x, top + step, kButtonWidth, h},
+             {x, top + 2 * step, kButtonWidth, h},
+             {x, top + 3 * step, kButtonWidth, h}}};
 }
 
-MessageScreen::Outcome MessageScreen::update(const InputFrame& input) {
+SettingsScreen::Outcome SettingsScreen::update(const InputFrame& input, Context& ctx) {
     Outcome out;
-    const Rect rects[] = {backRect()};
-    FocusList::Result r = buttons_.update(input, rects);
+    auto rects = itemRects();
+    const int before = list_.focused();
+    FocusList::Result r = list_.update(input, rects);
     if (r.activated >= 0) playSfx(Sfx::Click);
     out.redraw.bottom = r.changed;
-    out.back = r.activated == 0 || (!input.touching && input.isPressed(stubn::ui::kButtonB));
+    if (list_.focused() != before) out.redraw.top = true;  // help text follows focus
+    Settings& s = ctx.settings;
+    switch (r.activated) {
+        case kTarget: {
+            std::size_t i = 0;
+            while (i < kTargetScores.size() && kTargetScores[i] != s.targetScore) ++i;
+            s.targetScore = kTargetScores[(i + 1) % kTargetScores.size()];
+            out.changed = true;
+            break;
+        }
+        case kTrumpRule:
+            s.trumpObligation = static_cast<wattn::TrumpObligation>((static_cast<int>(s.trumpObligation) + 1) % 3);
+            out.changed = true;
+            break;
+        case kGuater:
+            s.guater = !s.guater;
+            out.changed = true;
+            break;
+        case kBack:
+            out.back = true;
+            break;
+        default:
+            break;
+    }
+    if (!input.touching && input.isPressed(stubn::ui::kButtonB)) out.back = true;
+    if (out.changed) out.redraw = {true, true};
     return out;
 }
 
-void MessageScreen::drawTop(Canvas& canvas, const Context& ctx) const {
-    constexpr int kPanelTop = 160;
-    art::drawStubeWall(canvas, kPanelTop);
-    Rect card{20, 18, canvas.width() - 40, 128};
+void SettingsScreen::drawTop(Canvas& canvas, const Context& ctx) const {
+    const Language lang = ctx.settings.language;
+    art::drawStubeWall(canvas, 160);
+    Rect card{20, 14, canvas.width() - 40, 136};
     canvas.fillRoundRect(card.translated(0, 2), tok::radius::md, col::paperShade);
     canvas.fillRoundRect(card, tok::radius::md, col::ink);
     canvas.fillRoundRect(card.inset(1), tok::radius::md - 1, col::white);
-    stubn::gfx::drawTextIn(canvas, font(), tr(ctx.language, title_), {card.x, card.y + 10, card.w, 20},
-                           col::red, stubn::gfx::Align::Center);
-    canvas.hline(card.x + 24, card.y + 34, card.w - 48, col::paperShade);
-    stubn::gfx::drawTextIn(canvas, font(), tr(ctx.language, body_),
-                           {card.x + 8, card.y + 40, card.w - 16, card.h - 48}, col::ink);
+    Text title = Text::SettingsTitle, body = Text::AboutBody;
+    switch (list_.focused()) {
+        case kTarget: title = Text::PlayTo; body = Text::HelpTarget; break;
+        case kTrumpRule: title = Text::TrumpRule; body = Text::HelpTrumpRule; break;
+        case kGuater: title = Text::Guater; body = Text::HelpGuater; break;
+        default: title = Text::AboutTitle; break;
+    }
+    stubn::gfx::drawTextIn(canvas, font(), tr(lang, title), {card.x, card.y + 8, card.w, 20}, col::red);
+    canvas.hline(card.x + 24, card.y + 32, card.w - 48, col::paperShade);
+    stubn::gfx::drawTextIn(canvas, font(), tr(lang, body), {card.x + 8, card.y + 38, card.w - 16, card.h - 46},
+                           col::ink);
+    if (list_.focused() == kBack) {
+        std::string version = std::string("v") + KORTNEN_VERSION;
+        stubn::gfx::drawTextIn(canvas, font(), version, {card.x, card.bottom() - 16, card.w, 12}, col::inkSoft);
+    }
 }
 
-void MessageScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
+void SettingsScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
+    const Language lang = ctx.settings.language;
+    const Settings& s = ctx.settings;
     art::drawFelt(canvas);
-    stubn::ui::drawButton(canvas, backRect(), tr(ctx.language, Text::Back),
-                          stubn::ui::ButtonVariant::Secondary,
-                          {buttons_.focused() == 0, buttons_.pressed() == 0});
-    drawHints(canvas, ctx, false, true);
+    auto rects = itemRects();
+    const Text rule = s.trumpObligation == wattn::TrumpObligation::Always       ? Text::Always
+                      : s.trumpObligation == wattn::TrumpObligation::FirstTrickOnly ? Text::FirstTrickOnly
+                                                                                    : Text::Never;
+    const std::string labels[kItemCount] = {
+        std::string(tr(lang, Text::PlayTo)) + ": " + std::to_string(s.targetScore),
+        std::string(tr(lang, Text::TrumpRule)) + ": " + std::string(tr(lang, rule)),
+        std::string(tr(lang, Text::Guater)) + ": " + std::string(tr(lang, s.guater ? Text::Yes : Text::No)),
+        std::string(tr(lang, Text::Back)),
+    };
+    for (int i = 0; i < kItemCount; ++i) {
+        stubn::ui::drawButton(canvas, rects[static_cast<std::size_t>(i)], labels[i], stubn::ui::ButtonVariant::Secondary,
+                              {list_.focused() == i, list_.pressed() == i});
+    }
+    drawHints(canvas, ctx, true, true);
 }
 
 // ---------------------------------------------------------------------------
@@ -183,29 +238,33 @@ void MessageScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
 App::App(Radio* radio, const SettingsFile* settings)
     : settingsFile_(settings),
       radio_(radio ? *radio : noRadio_),
-      multiplayer_(radio_),
-      about_(Text::AboutTitle, Text::AboutBody) {
+      multiplayer_(radio_) {
     if (settingsFile_) {
-        if (auto s = settingsFile_->load()) ctx_.language = s->language;
+        if (auto s = settingsFile_->load()) ctx_.settings = *s;
     }
+}
+
+void App::saveSettings() const {
+    if (settingsFile_) settingsFile_->save(ctx_.settings);
 }
 
 Redraw App::update(const InputFrame& input) {
     ++frames_;
     switch (screen_) {
         case ScreenId::Title: {
-            const Language before = ctx_.language;
+            const Language before = ctx_.settings.language;
             TitleScreen::Outcome o = title_.update(input, ctx_);
-            if (ctx_.language != before && settingsFile_) settingsFile_->save(Settings{ctx_.language});
+            if (ctx_.settings.language != before) saveSettings();
             if (o.navigate) {
                 screen_ = *o.navigate;
                 // The frame count when the player starts varies from game to
                 // game, which makes a good shuffle seed without a clock.
                 if (screen_ == ScreenId::Wattn) {
                     networkGame_ = false;
-                    wattn_.startLocal(0x5747A77Eull ^ (frames_ * 0x9E3779B97F4A7C15ull));
+                    wattn_.startLocal(0x5747A77Eull ^ (frames_ * 0x9E3779B97F4A7C15ull), ctx_.settings.rules());
                 }
                 if (screen_ == ScreenId::Multiplayer) multiplayer_.enter();
+                if (screen_ == ScreenId::Settings) settings_.enter();
                 return {true, true};
             }
             return o.redraw;
@@ -227,7 +286,8 @@ Redraw App::update(const InputFrame& input) {
             return o.redraw;
         }
         case ScreenId::Multiplayer: {
-            MultiplayerScreen::Outcome o = multiplayer_.update(input, frames_ * 0x9E3779B97F4A7C15ull);
+            MultiplayerScreen::Outcome o =
+                multiplayer_.update(input, frames_ * 0x9E3779B97F4A7C15ull, ctx_.settings.rules());
             if (o.startMatch) {
                 networkGame_ = true;
                 wattn_.start(o.startMatch);
@@ -240,8 +300,9 @@ Redraw App::update(const InputFrame& input) {
             }
             return o.redraw;
         }
-        case ScreenId::About: {
-            MessageScreen::Outcome o = about_.update(input);
+        case ScreenId::Settings: {
+            SettingsScreen::Outcome o = settings_.update(input, ctx_);
+            if (o.changed) saveSettings();
             if (o.back) {
                 screen_ = ScreenId::Title;
                 return {true, true};
@@ -266,9 +327,9 @@ void App::draw(Canvas& top, Canvas& bottom, Redraw which) const {
             if (which.top) multiplayer_.drawTop(top, ctx_);
             if (which.bottom) multiplayer_.drawBottom(bottom, ctx_);
             break;
-        case ScreenId::About:
-            if (which.top) about_.drawTop(top, ctx_);
-            if (which.bottom) about_.drawBottom(bottom, ctx_);
+        case ScreenId::Settings:
+            if (which.top) settings_.drawTop(top, ctx_);
+            if (which.bottom) settings_.drawBottom(bottom, ctx_);
             break;
     }
 }

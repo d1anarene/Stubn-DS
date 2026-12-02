@@ -74,6 +74,17 @@ enum class Text {
     ThenTrumps,
     ThenLedSuit,
     RankingGeneral,
+    SettingsTitle,
+    PlayTo,
+    TrumpRule,
+    Always,
+    FirstTrickOnly,
+    Never,
+    Yes,
+    No,
+    HelpTarget,
+    HelpTrumpRule,
+    HelpGuater,
     Count
 };
 

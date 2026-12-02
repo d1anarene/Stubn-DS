@@ -46,7 +46,8 @@ Milestones are internal checkpoints; work continues across them.
 - ✅ Card ranking help for the current contract (shown while paused)
 - ✅ Language remembered on the card (`/data/kortnen/settings.dat`, FAT via DLDI)
 - ✅ Sound effects (Maxmod): synthesized originals, card/collect/knock/turn/win/lose/click
-- ⏳ House rules and statistics in settings
+- ✅ Settings page with house rules (target 11/15/18, Trumpfzwang scope, Guater), saved; hosts share theirs
+- ⏳ Statistics (matches played/won)
 - ⏳ Seat configuration screen and difficulty levels
 
 ## M5 — Local wireless multiplayer ✅ (pending hardware verification)

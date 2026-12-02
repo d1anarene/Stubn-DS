@@ -70,6 +70,13 @@ played.
 - **Gespannt**: a team with at least `target − 2` points (13 of 15) may not raise.
 - The first team to reach **15 points** (`targetScore`) wins the match.
 
+## House rules in the game
+
+*Einstellungen* offers the variants players disagree on most: target score
+(11 / 15 / 18), Trumpfzwang scope (always / first trick only / never) and
+whether the Guater exists. A multiplayer host's settings apply to everyone at
+the table.
+
 ## Open questions (to verify with wattn.org / local players)
 
 - Exact Trumpfzwang scope in South Tyrol (always vs. only when the

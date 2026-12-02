@@ -1,5 +1,6 @@
 #pragma once
 
+#include "settings.hpp"
 #include "strings.hpp"
 
 namespace kortnen {
@@ -17,11 +18,11 @@ struct Redraw {
     }
 };
 
-enum class ScreenId { Title, Wattn, Multiplayer, About };
+enum class ScreenId { Title, Wattn, Multiplayer, Settings };
 
 /// State shared by all screens.
 struct Context {
-    Language language = Language::German;
+    Settings settings;
 };
 
 }  // namespace kortnen

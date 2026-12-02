@@ -38,7 +38,7 @@ struct Harness {
 TEST(starts_on_title_in_german) {
     App app;
     CHECK(app.screen() == ScreenId::Title);
-    CHECK(app.context().language == Language::German);
+    CHECK(app.context().settings.language == Language::German);
 }
 
 TEST(language_button_cycles_all_languages) {
@@ -46,13 +46,13 @@ TEST(language_button_cycles_all_languages) {
     h.press(kButtonDown);
     h.press(kButtonDown);
     h.press(kButtonA);
-    CHECK(h.app.context().language == Language::Italian);
+    CHECK(h.app.context().settings.language == Language::Italian);
     h.press(kButtonA);
-    CHECK(h.app.context().language == Language::English);
+    CHECK(h.app.context().settings.language == Language::English);
     h.press(kButtonA);
-    CHECK(h.app.context().language == Language::SouthTyrolean);
+    CHECK(h.app.context().settings.language == Language::SouthTyrolean);
     h.press(kButtonA);
-    CHECK(h.app.context().language == Language::German);
+    CHECK(h.app.context().settings.language == Language::German);
 }
 
 TEST(language_change_redraws_both_screens) {
@@ -61,7 +61,7 @@ TEST(language_change_redraws_both_screens) {
     h.step(0, true, p);
     Redraw r = h.step(0, false);
     CHECK(r.top && r.bottom);
-    CHECK(h.app.context().language == Language::Italian);
+    CHECK(h.app.context().settings.language == Language::Italian);
     CHECK(h.app.screen() == ScreenId::Title);
 }
 
@@ -169,6 +169,11 @@ TEST(wattn_strings_fit_their_buttons) {
                        Text::StartMatch, Text::Cancel, Text::Multiplayer})
             CHECK(stubn::gfx::measureText(font, tr(lang, t)) <= 200 - 8);
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::MultiplayerIntro)) <= 216 - 8);
+        for (Text t : {Text::HelpTarget, Text::HelpTrumpRule, Text::HelpGuater, Text::AboutBody})
+            CHECK(stubn::gfx::measureText(font, tr(lang, t)) <= 216 - 16);
+        for (Text v : {Text::Always, Text::FirstTrickOnly, Text::Never})
+            CHECK(stubn::gfx::measureText(font, std::string(tr(lang, Text::TrumpRule)) + ": " + std::string(tr(lang, v))) <= 184 - 8);
+        CHECK(stubn::gfx::measureText(font, std::string(tr(lang, Text::Guater)) + ": " + std::string(tr(lang, Text::Yes))) <= 184 - 8);
         for (Text t : {Text::WaitingForHost, Text::WaitingForPlayers, Text::ConnectionLost, Text::ConnectFailed,
                        Text::NoWireless, Text::Searching})
             CHECK(stubn::gfx::measureText(font, tr(lang, t)) <= 216 - 8);
@@ -177,12 +182,25 @@ TEST(wattn_strings_fit_their_buttons) {
     }
 }
 
-TEST(about_back_button_by_touch) {
+TEST(settings_change_house_rules_used_by_new_matches) {
     Harness h;
-    h.tap(TitleScreen::itemRects()[TitleScreen::kAbout].center());
-    CHECK(h.app.screen() == ScreenId::About);
-    h.tap(MessageScreen::backRect().center());
+    h.tap(TitleScreen::itemRects()[TitleScreen::kSettings].center());
+    CHECK(h.app.screen() == ScreenId::Settings);
+    auto items = SettingsScreen::itemRects();
+    h.tap(items[SettingsScreen::kTarget].center());     // 15 -> 18
+    h.tap(items[SettingsScreen::kTrumpRule].center());  // always -> first trick
+    h.tap(items[SettingsScreen::kGuater].center());     // on -> off
+    const Settings& s = h.app.context().settings;
+    CHECK_EQ(s.targetScore, 18);
+    CHECK(s.trumpObligation == wattn::TrumpObligation::FirstTrickOnly);
+    CHECK(!s.guater);
+    h.press(kButtonB);
     CHECK(h.app.screen() == ScreenId::Title);
+    h.tap(TitleScreen::itemRects()[TitleScreen::kPlay].center());
+    const wattn::Rules& r = h.app.wattn().game().rules();
+    CHECK_EQ(r.targetScore, 18);
+    CHECK(r.trumpObligation == wattn::TrumpObligation::FirstTrickOnly);
+    CHECK(!r.guater);
 }
 
 TEST(menu_buttons_meet_touch_target_size) {

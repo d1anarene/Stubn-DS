@@ -92,7 +92,11 @@ int main(int argc, char** argv) {
     c.press(stubn::ui::kButtonA);  // back to German
     c.press(stubn::ui::kButtonDown);
     c.press(stubn::ui::kButtonA);
-    ok &= c.save(dir + "/about-de.png", scale);
+    c.press(stubn::ui::kButtonDown);
+    ok &= c.save(dir + "/settings-trumpf.png", scale);
+    c.press(stubn::ui::kButtonDown);
+    c.press(stubn::ui::kButtonDown);
+    ok &= c.save(dir + "/settings-about.png", scale);
     c.press(stubn::ui::kButtonB);
     // Tap "Wattn spielen" with the stylus.
     auto play = kortnen::TitleScreen::itemRects()[kortnen::TitleScreen::kPlay].center();

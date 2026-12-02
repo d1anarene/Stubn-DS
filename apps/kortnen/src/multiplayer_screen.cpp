@@ -28,16 +28,16 @@ std::string seatLine(const Context& ctx, int seat, std::uint32_t token, std::uin
                      std::string_view name) {
     std::string line = std::to_string(seat + 1) + "  ";
     if (token != 0 && token == me) {
-        line += tr(ctx.language, Text::You);
+        line += tr(ctx.settings.language, Text::You);
     } else if (token != 0 && !name.empty()) {
         line += name;
     } else if (token != 0) {
-        line += std::string(tr(ctx.language, Text::Player)) + " " + std::to_string(seat + 1);
+        line += std::string(tr(ctx.settings.language, Text::Player)) + " " + std::to_string(seat + 1);
     } else if (humanSeat) {
-        line += std::string(tr(ctx.language, Text::Player)) + " " + std::to_string(seat + 1) + " (" +
-                std::string(tr(ctx.language, Text::SeatFree)) + ")";
+        line += std::string(tr(ctx.settings.language, Text::Player)) + " " + std::to_string(seat + 1) + " (" +
+                std::string(tr(ctx.settings.language, Text::SeatFree)) + ")";
     } else {
-        line += tr(ctx.language, Text::Cpu);
+        line += tr(ctx.settings.language, Text::Cpu);
     }
     return line;
 }
@@ -87,7 +87,8 @@ void MultiplayerScreen::stop() {
     foundCount_ = 0;
 }
 
-MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, std::uint64_t seed) {
+MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, std::uint64_t seed,
+                                                     const wattn::Rules& rules) {
     Outcome out;
     ++frames_;
 
@@ -180,7 +181,7 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
             }
             {
                 const auto mode = static_cast<TableMode>(chosen);
-                host_.emplace(mode, wattn::Rules{}, radio_.token());
+                host_.emplace(mode, rules, radio_.token());
                 host_->setHostName(radio_.playerName());
                 const int clients = host_->humansNeeded() - 1;
                 if (!radio_.startHost(clients)) {
@@ -223,7 +224,7 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
 }
 
 void MultiplayerScreen::drawTop(Canvas& canvas, const Context& ctx) const {
-    const Language lang = ctx.language;
+    const Language lang = ctx.settings.language;
     art::drawStubeWall(canvas, 160);
     Rect card{20, 14, canvas.width() - 40, 136};
     canvas.fillRoundRect(card.translated(0, 2), tok::radius::md, col::paperShade);
@@ -289,7 +290,7 @@ void MultiplayerScreen::drawTop(Canvas& canvas, const Context& ctx) const {
 }
 
 void MultiplayerScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
-    const Language lang = ctx.language;
+    const Language lang = ctx.settings.language;
     art::drawFelt(canvas);
     using stubn::ui::ButtonVariant;
     auto button = [&](int i, std::string_view label, ButtonVariant v) {

@@ -140,11 +140,11 @@ int WattnScreen::screenPos(int seat) const { return (seat - port_->localSeat() +
 
 std::string WattnScreen::seatName(const Context& ctx, int seat) const {
     static constexpr std::string_view kNames[] = {"Vroni", "Luis", "Moidl", "Sepp"};
-    if (seat == port_->localSeat()) return std::string(tr(ctx.language, Text::You));
+    if (seat == port_->localSeat()) return std::string(tr(ctx.settings.language, Text::You));
     if (port_->humanAt(seat)) {
         std::string_view name = port_->humanName(seat);
         if (!name.empty()) return std::string(name);
-        return std::string(tr(ctx.language, Text::Player)) + " " + std::to_string(seat + 1);
+        return std::string(tr(ctx.settings.language, Text::Player)) + " " + std::to_string(seat + 1);
     }
     return std::string(kNames[seat]);
 }
@@ -394,7 +394,7 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
 namespace {
 
 void drawRanking(Canvas& canvas, const Context& ctx, const Game& g) {
-    const Language lang = ctx.language;
+    const Language lang = ctx.settings.language;
     Rect panel{6, kHeaderH + 4, canvas.width() - 12, canvas.height() - kHeaderH - 8};
     canvas.fillRoundRect(panel, tok::radius::md, col::ink);
     canvas.fillRoundRect(panel.inset(1), tok::radius::md - 1, col::paper);
@@ -466,7 +466,7 @@ void drawRanking(Canvas& canvas, const Context& ctx, const Game& g) {
 
 void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
     const Game& g = *view_;
-    const Language lang = ctx.language;
+    const Language lang = ctx.settings.language;
     art::drawFelt(canvas);
 
     // Wooden rim and header with score and contract.
@@ -581,7 +581,7 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
 
 void WattnScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
     const Game& g = *view_;
-    const Language lang = ctx.language;
+    const Language lang = ctx.settings.language;
     const Mode m = mode();
     const int me = port_->localSeat();
     art::drawFelt(canvas);

@@ -18,7 +18,7 @@ namespace kortnen {
 /// Title screen: logo on top, main menu on the touchscreen.
 class TitleScreen {
 public:
-    enum Item { kPlay, kMultiplayer, kLanguage, kAbout, kItemCount };
+    enum Item { kPlay, kMultiplayer, kLanguage, kSettings, kItemCount };
 
     TitleScreen();
 
@@ -37,25 +37,28 @@ private:
     stubn::ui::FocusList menu_;
 };
 
-/// A simple page: heading and text on top, a Back button on the touchscreen.
-class MessageScreen {
+/// Settings: house rules for Wattn. The top screen explains the focused
+/// option (or shows the about text when "Back" is focused).
+class SettingsScreen {
 public:
-    MessageScreen(Text title, Text body);
+    enum Item { kTarget, kTrumpRule, kGuater, kBack, kItemCount };
+
+    SettingsScreen();
 
     struct Outcome {
         Redraw redraw;
         bool back = false;
+        bool changed = false;  ///< Settings changed (save them).
     };
-    Outcome update(const stubn::ui::InputFrame& input);
+    Outcome update(const stubn::ui::InputFrame& input, Context& ctx);
     void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;
     void drawBottom(stubn::gfx::Canvas& canvas, const Context& ctx) const;
 
-    static stubn::gfx::Rect backRect();
+    void enter() { list_.setFocused(0); }
+    static std::array<stubn::gfx::Rect, kItemCount> itemRects();
 
 private:
-    Text title_;
-    Text body_;
-    stubn::ui::FocusList buttons_;
+    stubn::ui::FocusList list_;
 };
 
 /// The whole application, independent of the platform: feed it one
@@ -72,6 +75,7 @@ public:
 
     ScreenId screen() const { return screen_; }
     const Context& context() const { return ctx_; }
+    void saveSettings() const;
     const WattnScreen& wattn() const { return wattn_; }
     const MultiplayerScreen& multiplayer() const { return multiplayer_; }
 
@@ -85,7 +89,7 @@ private:
     WattnScreen wattn_;
     MultiplayerScreen multiplayer_;
     bool networkGame_ = false;
-    MessageScreen about_;
+    SettingsScreen settings_;
     std::uint64_t frames_ = 0;
 };
 

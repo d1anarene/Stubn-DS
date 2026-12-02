@@ -6,20 +6,37 @@
 #include <string>
 
 #include "strings.hpp"
+#include "wattn/rules.hpp"
 
 namespace kortnen {
 
 /// What Kortnen DS remembers between sessions.
 struct Settings {
     Language language = Language::German;
+    /// House rules used for new Wattn matches (and shared when hosting).
+    int targetScore = 15;
+    wattn::TrumpObligation trumpObligation = wattn::TrumpObligation::Always;
+    bool guater = true;
+
+    wattn::Rules rules() const {
+        wattn::Rules r;
+        r.targetScore = targetScore;
+        r.trumpObligation = trumpObligation;
+        r.guater = guater;
+        return r;
+    }
 
     friend bool operator==(const Settings&, const Settings&) = default;
 };
 
+/// Target scores offered in the settings.
+inline constexpr std::array<int, 3> kTargetScores{11, 15, 18};
+
 /// Fixed binary layout: magic "KDS", version, payload, checksum.
 using SettingsBlob = std::array<std::uint8_t, 8>;
 SettingsBlob encodeSettings(const Settings& s);
-/// Returns nullopt for missing, foreign or corrupted data.
+/// Returns nullopt for missing, foreign or corrupted data. Older versions
+/// are upgraded (missing fields keep their defaults).
 std::optional<Settings> decodeSettings(const SettingsBlob& blob);
 
 /// Settings kept in a small file. Works with stdio on the desktop and on the
