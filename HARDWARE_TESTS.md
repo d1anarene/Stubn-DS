@@ -36,6 +36,15 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 2. Expect: the console sleeps (power LED changes) and resumes exactly where it was.
 - Result: _not yet tested_
 
+### HW-7 — Play a full Wattn match (v0.1.0+)
+1. Start "Wattn spielen", play a match to 15 points using only buttons, then
+   another using only the stylus.
+2. Expect: smooth CPU pacing (~0.5 s per move), tricks stay visible ~1 s,
+   no stutter when both screens redraw, cards readable on the DSi LCD.
+3. Note how long a match takes and any rule that feels wrong to a local player
+   (see open questions in docs/games/wattn-rules.md).
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

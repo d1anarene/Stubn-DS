@@ -55,6 +55,9 @@ public:
     /// Draws the set bits of `mask` at (x, y), each scaled to `scale` pixels.
     void drawMask(const Mask16& mask, int x, int y, Color c, int scale = 1);
 
+    /// Blends every pixel in `r` toward `c` by `t`/256 (e.g. to dim an area).
+    void tint(const Rect& r, Color c, int t);
+
     /// Draws `mask` with a 1-pixel (times `scale`) outline around it.
     void drawMaskOutlined(const Mask16& mask, int x, int y, Color fill, Color outline,
                           int scale = 1);

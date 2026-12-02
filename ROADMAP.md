@@ -19,26 +19,34 @@ Milestones are internal checkpoints; work continues across them.
 - ✅ Docs: README, CLAUDE.md, build, testing (melonDS, DSpico), architecture, design
 - ✅ GitHub Actions: Linux + macOS native tests, DS ROM artifact, screen previews
 
-## M2 — Watten rules engine 🔄
+## M2 — Watten rules engine ✅
 
-- ⏳ Research South Tyrolean Watten rules; write `docs/games/wattn-rules.md`
-- ⏳ Card model: German-suited 33-card deck incl. Weli
-- ⏳ Rules: deal, announce Schlag/Trumpf, trick-taking with Rechter/Linker (as researched),
-  Kritische if applicable, scoring, Bieten/Gehen (raising), game to target points
-- ⏳ Deterministic RNG (seeded) for tests and replays
-- ⏳ Exhaustive native tests incl. full simulated games
+- ✅ Rules research (wattn.org unreachable from the dev environment; public sources) →
+  `docs/games/wattn-rules.md` incl. open questions
+- ✅ Card model: German-suited 33-card deck incl. Weli; seeded xorshift RNG
+- ✅ Deal 3+2, Schlag by Vorhand, Trumpf by dealer; Guater > Rechter > Blinde > trumps > led suit
+- ✅ Trumpfzwang (Rechter/Guater exempt), raising/folding, gespannt, match to 15
+- ✅ House-rule options (target, base value, obligation scope, Guater on/off)
+- ✅ 20 rule tests + 500 random full matches checking invariants
 
-## M3 — CPU players 💤
-- Information-set-safe player view (only what a human in that seat knows)
-- Rule-based heuristic CPU (announcing, playing, raising/folding)
-- Simulation harness: CPU vs CPU tournaments to tune difficulty
+## M3 — CPU players ✅
 
-## M4 — Singleplayer Wattn 💤
-- Card rendering package (original German-suited card art)
-- Table layout: hand on touchscreen, trick and score on top screen
-- Game setup (seat configuration human/CPU), round flow, score sheet
-- Animations (deal, play, collect), sound effects (Maxmod)
-- Settings + save data (language, stats)
+- ✅ `PlayerView`: CPUs only see their own hand, public announcements and played cards
+- ✅ Heuristic CPU: Schlag/trump choice, sure-winner detection, raising, answering raises
+- ✅ Tests: 200 CPU matches without illegal moves; CPU team beats random play 200/200
+
+## M4 — Singleplayer Wattn 🔄
+
+- ✅ Original card faces and backs
+- ✅ Table on top screen (seats, trick, score/contract header, speech bubbles)
+- ✅ Hand and decisions on touchscreen: Schlag grid, trump buttons, raise (X / tap),
+  accept/fold, results; pause menu (Start)
+- ✅ Full matches playable with buttons only and with touch only (tested end-to-end)
+- ⏳ Card animations (deal, play, collect trick)
+- ⏳ Sound effects (Maxmod)
+- ⏳ Settings + save data (language, house rules, statistics)
+- ⏳ Seat configuration screen and difficulty levels
+- ⏳ Help screen explaining the card ranking
 
 ## M5 — Local wireless multiplayer 💤
 - DSWifi local (ad-hoc/NiFi-style) networking, host/join lobby

@@ -1,0 +1,512 @@
+#include "wattn_screen.hpp"
+
+#include <string>
+
+#include "art.hpp"
+#include "stubn/gfx/font.hpp"
+#include "stubn/ui/theme.hpp"
+#include "stubn/ui/widgets.hpp"
+
+namespace kortnen {
+
+using cards::Card;
+using cards::Rank;
+using cards::Suit;
+using stubn::gfx::Canvas;
+using stubn::gfx::Point;
+using stubn::gfx::Rect;
+using stubn::ui::FocusList;
+using stubn::ui::InputFrame;
+using namespace wattn;
+namespace tok = stubn::ui::tokens;
+namespace col = stubn::ui::tokens::color;
+
+namespace {
+
+constexpr int kHeaderH = 18;
+
+const stubn::gfx::Font& font() { return stubn::gfx::fonts::stubnSans(); }
+
+std::string_view seatName(const Context& ctx, int seat) {
+    static constexpr std::string_view kNames[] = {"", "Luis", "Moidl", "Sepp"};
+    return seat == WattnScreen::kHuman ? tr(ctx.language, Text::You) : kNames[seat];
+}
+
+// Seat positions on the top screen, relative to the human at the bottom.
+// Play passes clockwise, so the next seat sits on the left.
+Rect plaqueRect(int seat) {
+    switch (seat) {
+        case 0: return {98, 173, 60, 15};
+        case 1: return {3, 112, 52, 15};
+        case 2: return {98, 21, 60, 15};
+        default: return {201, 112, 52, 15};
+    }
+}
+
+Rect tableCardRect(int seat) {
+    const int w = art::kTableCardW;
+    const int h = art::kTableCardH;
+    switch (seat) {
+        case 0: return {110, 119, w, h};
+        case 1: return {62, 76, w, h};
+        case 2: return {110, 39, w, h};
+        default: return {158, 76, w, h};
+    }
+}
+
+std::string num(int v) { return std::to_string(v); }
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// Layout
+
+std::array<Rect, 9> WattnScreen::schlagRects() {
+    std::array<Rect, 9> r{};
+    for (int i = 0; i < 9; ++i) r[static_cast<std::size_t>(i)] = {12 + (i % 3) * 80, 24 + (i / 3) * 31, 72, 25};
+    return r;
+}
+
+std::array<Rect, 4> WattnScreen::trumpRects() {
+    std::array<Rect, 4> r{};
+    for (int i = 0; i < 4; ++i) r[static_cast<std::size_t>(i)] = {10 + i * 60, 34, 54, 50};
+    return r;
+}
+
+std::array<Rect, 2> WattnScreen::answerRects() { return {{{20, 52, 100, 28}, {136, 52, 100, 28}}}; }
+
+std::array<Rect, 2> WattnScreen::pauseRects() { return {{{52, 40, 152, 28}, {52, 80, 152, 28}}}; }
+
+Rect WattnScreen::continueRect() { return {68, 64, 120, 28}; }
+
+Rect WattnScreen::raiseRect() { return {150, 24, 96, 26}; }
+
+std::array<Rect, kHandSize> WattnScreen::handRects(int count) {
+    std::array<Rect, kHandSize> r{};
+    const int w = art::kHandCardW;
+    const int gap = 6;
+    const int total = count * w + (count - 1) * gap;
+    const int x0 = (stubn::gfx::kScreenWidth - total) / 2;
+    for (int i = 0; i < count; ++i) r[static_cast<std::size_t>(i)] = {x0 + i * (w + gap), 126, w, art::kHandCardH};
+    return r;
+}
+
+// ---------------------------------------------------------------------------
+// State
+
+WattnScreen::WattnScreen()
+    : cpus_{CpuPlayer(1), CpuPlayer(2), CpuPlayer(3), CpuPlayer(4)},
+      schlag_(9, FocusList::Axis::Grid, 3),
+      trump_(4, FocusList::Axis::Horizontal),
+      hand_(kHandSize, FocusList::Axis::Horizontal),
+      answer_(2, FocusList::Axis::Horizontal),
+      continue_(1),
+      pause_(2) {}
+
+void WattnScreen::start(std::uint64_t seed, const Rules& rules) {
+    // Dealer is seat 3, so the human (seat 0) is Vorhand and calls first.
+    game_.emplace(rules, seed, 3);
+    for (int s = 0; s < kSeats; ++s) cpus_[static_cast<std::size_t>(s)] = CpuPlayer(seed * 31 + static_cast<std::uint64_t>(s) + 1);
+    bubbles_ = {};
+    timer_ = kCpuDelay;
+    showTrick_ = false;
+    paused_ = false;
+    humanTurn_ = false;
+    raisePressed_ = raiseTouch_ = false;
+    game_->startHand();
+}
+
+WattnScreen::Mode WattnScreen::mode() const {
+    if (paused_) return Mode::Paused;
+    if (showTrick_) return Mode::ShowTrick;
+    const Game& g = *game_;
+    switch (g.phase()) {
+        case Phase::HandOver: return Mode::HandResult;
+        case Phase::MatchOver: return Mode::MatchResult;
+        default: break;
+    }
+    if (g.currentSeat() != kHuman) return Mode::Waiting;
+    switch (g.phase()) {
+        case Phase::AnnounceSchlag: return Mode::ChooseSchlag;
+        case Phase::AnnounceTrump: return Mode::ChooseTrump;
+        case Phase::RaisePending: return Mode::AnswerRaise;
+        default: return Mode::Play;
+    }
+}
+
+bool WattnScreen::humanCanRaise() const { return game_->canRaise(kHuman); }
+
+void WattnScreen::onHumanTurnStart() {
+    const Game& g = *game_;
+    hand_.setCount(g.hand(kHuman).size());
+    if (g.phase() == Phase::Play) {
+        // Put the focus on the first card that may be played.
+        CardSet legal = g.legalPlays(kHuman);
+        auto cards = g.hand(kHuman).cards();
+        for (int i = 0; i < static_cast<int>(cards.size()); ++i) {
+            if (legal.contains(cards[static_cast<std::size_t>(i)])) {
+                hand_.setFocused(i);
+                break;
+            }
+        }
+    }
+    if (g.phase() == Phase::RaisePending) answer_.setFocused(0);
+}
+
+void WattnScreen::apply(int seat, const Action& a, Redraw& redraw) {
+    Game& g = *game_;
+    const int trickBefore = g.trickNumber();
+    if (!g.apply(seat, a)) return;
+
+    Bubble& b = bubbles_[static_cast<std::size_t>(seat)];
+    switch (a.kind) {
+        case Action::Kind::AnnounceSchlag: b = {Bubble::Kind::Schlag, a.rank, {}, kBubbleTime}; break;
+        case Action::Kind::AnnounceTrump: b = {Bubble::Kind::Trump, {}, a.suit, kBubbleTime}; break;
+        case Action::Kind::Raise: b = {Bubble::Kind::Raise, {}, {}, kBubbleTime}; break;
+        case Action::Kind::Accept: b = {Bubble::Kind::Accept, {}, {}, kBubbleTime}; break;
+        case Action::Kind::Fold: b = {Bubble::Kind::Fold, {}, {}, kBubbleTime}; break;
+        default: break;
+    }
+    if (g.trickNumber() != trickBefore) {
+        showTrick_ = true;
+        timer_ = kTrickDelay;
+    } else {
+        timer_ = kCpuDelay;
+    }
+    hand_.setCount(g.hand(kHuman).size());
+    continue_.setFocused(0);
+    humanTurn_ = false;
+    redraw = {true, true};
+}
+
+WattnScreen::Outcome WattnScreen::update(const InputFrame& input) {
+    Outcome out;
+    Game& g = *game_;
+
+    for (Bubble& b : bubbles_) {
+        if (b.timer > 0 && --b.timer == 0) out.redraw.top = true;
+    }
+
+    // Pause menu (Start).
+    if (paused_) {
+        auto r = pause_.update(input, pauseRects());
+        out.redraw.bottom = out.redraw.bottom || r.changed;
+        if (r.activated == 0 || input.isPressed(stubn::ui::kButtonStart) || input.isPressed(stubn::ui::kButtonB)) {
+            paused_ = false;
+            out.redraw = {true, true};
+        } else if (r.activated == 1) {
+            out.exitToMenu = true;
+        }
+        return out;
+    }
+    const bool resultShown = g.phase() == Phase::HandOver || g.phase() == Phase::MatchOver;
+    if (input.isPressed(stubn::ui::kButtonStart) && !resultShown) {
+        paused_ = true;
+        pause_.setFocused(0);
+        out.redraw = {true, true};
+        return out;
+    }
+
+    // A finished trick stays on the table for a moment (A or a tap skips).
+    if (showTrick_) {
+        if (--timer_ <= 0 || input.isPressed(stubn::ui::kButtonA) || input.touchPressed) {
+            showTrick_ = false;
+            timer_ = kCpuDelay;
+            out.redraw = {true, true};
+        }
+        return out;
+    }
+
+    if (resultShown) {
+        auto r = continue_.update(input, std::array{continueRect()});
+        out.redraw.bottom = out.redraw.bottom || r.changed;
+        if (r.activated == 0) {
+            if (g.phase() == Phase::MatchOver) {
+                out.exitToMenu = true;
+            } else {
+                g.startHand();
+                bubbles_ = {};
+                timer_ = kCpuDelay;
+                out.redraw = {true, true};
+            }
+        }
+        return out;
+    }
+
+    const int seat = g.currentSeat();
+    if (seat != kHuman) {
+        if (--timer_ <= 0) apply(seat, cpus_[static_cast<std::size_t>(seat)].decide(g.view(seat)), out.redraw);
+        return out;
+    }
+
+    if (!humanTurn_) {
+        humanTurn_ = true;
+        onHumanTurnStart();
+        out.redraw = {true, true};
+    }
+
+    switch (g.phase()) {
+        case Phase::AnnounceSchlag: {
+            auto r = schlag_.update(input, schlagRects());
+            out.redraw.bottom = out.redraw.bottom || r.changed;
+            if (r.activated >= 0) apply(kHuman, Action::schlag(static_cast<Rank>(r.activated)), out.redraw);
+            break;
+        }
+        case Phase::AnnounceTrump: {
+            auto r = trump_.update(input, trumpRects());
+            out.redraw.bottom = out.redraw.bottom || r.changed;
+            if (r.activated >= 0) apply(kHuman, Action::trump(static_cast<Suit>(r.activated)), out.redraw);
+            break;
+        }
+        case Phase::RaisePending: {
+            auto r = answer_.update(input, answerRects());
+            out.redraw.bottom = out.redraw.bottom || r.changed;
+            if (r.activated == 0) apply(kHuman, Action::accept(), out.redraw);
+            if (r.activated == 1) apply(kHuman, Action::fold(), out.redraw);
+            break;
+        }
+        case Phase::Play: {
+            // Raise: X button or tapping the Bieten button.
+            if (humanCanRaise()) {
+                const Rect rr = raiseRect();
+                if (input.touchPressed && rr.contains(input.touch)) raiseTouch_ = true;
+                bool wasPressed = raisePressed_;
+                raisePressed_ = raiseTouch_ && input.touching && rr.contains(input.touch);
+                if (wasPressed != raisePressed_) out.redraw.bottom = true;
+                bool tapped = raiseTouch_ && input.touchReleased && rr.contains(input.touch);
+                if (!input.touching) raiseTouch_ = false;
+                if (tapped || input.isPressed(stubn::ui::kButtonX)) {
+                    raisePressed_ = false;
+                    apply(kHuman, Action::raise(), out.redraw);
+                    break;
+                }
+            }
+            const int count = g.hand(kHuman).size();
+            auto rects = handRects(count);
+            auto r = hand_.update(input, std::span<const Rect>(rects.data(), static_cast<std::size_t>(count)));
+            out.redraw.bottom = out.redraw.bottom || r.changed;
+            if (r.activated >= 0) {
+                Card card = g.hand(kHuman).cards()[static_cast<std::size_t>(r.activated)];
+                if (g.isLegal(kHuman, Action::play(card))) apply(kHuman, Action::play(card), out.redraw);
+            }
+            break;
+        }
+        default:
+            break;
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// Drawing: top screen (the table)
+
+void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
+    const Game& g = *game_;
+    const Language lang = ctx.language;
+    art::drawFelt(canvas);
+
+    // Wooden rim and header with score and contract.
+    canvas.fillRect({0, 0, canvas.width(), kHeaderH}, col::woodDeep);
+    canvas.hline(0, kHeaderH, canvas.width(), col::woodDark);
+    std::string score = std::string(tr(lang, Text::TeamUs)) + " " + num(g.scores()[0]) + " · " +
+                        num(g.scores()[1]) + " " + std::string(tr(lang, Text::TeamThem));
+    stubn::gfx::drawText(canvas, font(), score, 6, 3, col::paper);
+
+    int x = canvas.width() - 6;
+    std::string value = std::string(tr(lang, Text::PlayingFor)) + " " + num(g.handValue());
+    x -= stubn::gfx::measureText(font(), value);
+    stubn::gfx::drawText(canvas, font(), value, x, 3, col::brass);
+    if (g.trump()) {
+        x -= 11 + tok::space::md;
+        art::drawSuit(canvas, *g.trump(), x, 4);
+    }
+    if (g.schlag()) {
+        std::string_view label = art::rankLabel(*g.schlag());
+        x -= stubn::gfx::measureText(font(), label) + tok::space::sm;
+        stubn::gfx::drawText(canvas, font(), label, x, 3, col::paper);
+    }
+
+    // Seat plaques: brass for the seat to act, a little deck for the dealer.
+    for (int s = 0; s < kSeats; ++s) {
+        Rect p = plaqueRect(s);
+        bool active = !showTrick_ && g.currentSeat() == s &&
+                      g.phase() != Phase::HandOver && g.phase() != Phase::MatchOver;
+        canvas.fillRoundRect(p.translated(0, 1), tok::radius::sm, col::feltDark);
+        canvas.fillRoundRect(p, tok::radius::sm, active ? col::brass : col::paper);
+        stubn::gfx::drawTextIn(canvas, font(), seatName(ctx, s), p, col::ink);
+        if (g.dealer() == s) {
+            Rect deck{p.right() - 10, p.y - 9, 10, 13};
+            art::drawCardBack(canvas, deck.translated(1, 1));
+            art::drawCardBack(canvas, deck);
+        }
+    }
+
+    // Cards on the table.
+    const Trick& t = showTrick_ ? g.lastTrick() : g.trick();
+    for (int i = 0; i < t.count; ++i) {
+        const PlayedCard& pc = t.cards[static_cast<std::size_t>(i)];
+        Rect r = tableCardRect(pc.seat);
+        if (showTrick_ && pc.seat == t.winner) canvas.fillRoundRect(r.inset(-2), 5, col::brass);
+        art::drawCard(canvas, pc.card, r);
+    }
+
+    // Speech bubbles.
+    for (int s = 0; s < kSeats; ++s) {
+        const Bubble& b = bubbles_[static_cast<std::size_t>(s)];
+        if (b.timer <= 0) continue;
+        std::string text;
+        switch (b.kind) {
+            case Bubble::Kind::Schlag:
+                text = std::string(tr(lang, Text::Schlag)) + ": " + std::string(rankName(lang, b.rank));
+                break;
+            case Bubble::Kind::Trump:
+                text = std::string(tr(lang, Text::Trump)) + ": " + std::string(suitName(lang, b.suit));
+                break;
+            case Bubble::Kind::Raise: text = std::string(tr(lang, Text::SaysRaise)); break;
+            case Bubble::Kind::Accept: text = std::string(tr(lang, Text::SaysAccept)); break;
+            case Bubble::Kind::Fold: text = std::string(tr(lang, Text::SaysFold)); break;
+            default: continue;
+        }
+        Rect p = plaqueRect(s);
+        int w = stubn::gfx::measureText(font(), text) + 10;
+        Rect r{p.center().x - w / 2, p.bottom() + 4, w, 15};
+        if (s == 0) r.y = p.y - 19;
+        r.x = std::max(2, std::min(r.x, canvas.width() - 2 - w));
+        canvas.fillRoundRect(r, tok::radius::sm, col::ink);
+        canvas.fillRoundRect(r.inset(1), tok::radius::sm - 1, col::white);
+        stubn::gfx::drawTextIn(canvas, font(), text, r, col::ink);
+    }
+
+    // Results.
+    const bool handOver = g.phase() == Phase::HandOver || g.phase() == Phase::MatchOver;
+    if (handOver && !showTrick_) {
+        const bool usWon = g.handWinner() == teamOf(kHuman);
+        const bool match = g.phase() == Phase::MatchOver;
+        Rect panel{36, 58, 184, 74};
+        canvas.fillRoundRect(panel.translated(0, 3), tok::radius::md, col::feltDark);
+        canvas.fillRoundRect(panel, tok::radius::md, col::ink);
+        canvas.fillRoundRect(panel.inset(1), tok::radius::md - 1, col::paper);
+        Text headline = match ? (usWon ? Text::MatchWon : Text::MatchLost) : (usWon ? Text::HandWon : Text::HandLost);
+        stubn::gfx::drawTextIn(canvas, font(), tr(lang, headline), {panel.x, panel.y + 8, panel.w, 20},
+                               usWon ? col::red : col::inkSoft, stubn::gfx::Align::Center, match ? 1 : 1);
+        std::string detail = match ? num(g.scores()[0]) + " : " + num(g.scores()[1])
+                                   : "+" + num(g.handValue()) + " " + std::string(tr(lang, Text::Points));
+        stubn::gfx::drawTextIn(canvas, font(), detail, {panel.x, panel.y + 32, panel.w, 30}, col::ink,
+                               stubn::gfx::Align::Center, 2);
+    }
+
+    if (paused_) {
+        canvas.tint({0, kHeaderH + 1, canvas.width(), canvas.height() - kHeaderH - 1}, col::ink, 140);
+        stubn::gfx::drawTextIn(canvas, font(), tr(lang, Text::Paused), {0, 80, canvas.width(), 30}, col::paper,
+                               stubn::gfx::Align::Center, 2);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Drawing: bottom screen (hand and decisions)
+
+void WattnScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
+    const Game& g = *game_;
+    const Language lang = ctx.language;
+    const Mode m = mode();
+    art::drawFelt(canvas);
+
+    // Status line.
+    std::string status;
+    switch (m) {
+        case Mode::ChooseSchlag: status = std::string(tr(lang, Text::ChooseSchlag)); break;
+        case Mode::ChooseTrump:
+            status = std::string(tr(lang, Text::ChooseTrump)) + " (" + std::string(tr(lang, Text::Schlag)) + ": " +
+                     std::string(rankName(lang, *g.schlag())) + ")";
+            break;
+        case Mode::Play: status = std::string(tr(lang, Text::PlayACard)); break;
+        case Mode::AnswerRaise:
+            status = std::string(tr(lang, Text::OpponentsRaise)) + " " + num(g.handValue() + 1);
+            break;
+        case Mode::Waiting:
+            status = std::string(seatName(ctx, g.currentSeat())) + " " + std::string(tr(lang, Text::IsThinking)) + "…";
+            break;
+        default: break;
+    }
+    if (!status.empty()) {
+        canvas.fillRect({0, 0, canvas.width(), 17}, col::feltDark);
+        stubn::gfx::drawTextIn(canvas, font(), status, {0, 1, canvas.width(), 16}, col::paper);
+    }
+
+    // The hand.
+    auto cards = g.hand(kHuman).cards();
+    const int count = static_cast<int>(cards.size());
+    auto rects = handRects(count);
+    const CardSet legal = g.legalPlays(kHuman);
+    for (int i = 0; i < count; ++i) {
+        Rect r = rects[static_cast<std::size_t>(i)];
+        const bool interactive = m == Mode::Play;
+        const bool focused = interactive && hand_.focused() == i;
+        const bool pressed = interactive && hand_.pressed() == i;
+        if (focused) r = r.translated(0, pressed ? -4 : -8);
+        if (focused) canvas.fillRoundRect(r.inset(-2), 5, col::brass);
+        art::drawCard(canvas, cards[static_cast<std::size_t>(i)], r);
+        if (interactive && !legal.contains(cards[static_cast<std::size_t>(i)])) canvas.tint(r, col::feltDark, 120);
+    }
+
+    // Decisions.
+    using stubn::ui::ButtonVariant;
+    switch (m) {
+        case Mode::ChooseSchlag: {
+            auto rs = schlagRects();
+            for (int i = 0; i < 9; ++i)
+                stubn::ui::drawButton(canvas, rs[static_cast<std::size_t>(i)], rankName(lang, static_cast<Rank>(i)),
+                                      ButtonVariant::Secondary, {schlag_.focused() == i, schlag_.pressed() == i});
+            break;
+        }
+        case Mode::ChooseTrump: {
+            auto rs = trumpRects();
+            for (int i = 0; i < 4; ++i) {
+                Rect r = rs[static_cast<std::size_t>(i)];
+                const bool pressed = trump_.pressed() == i;
+                stubn::ui::drawButton(canvas, r, "", ButtonVariant::Secondary, {trump_.focused() == i, pressed});
+                const int sink = pressed ? 2 : 0;
+                art::drawSuit(canvas, static_cast<Suit>(i), r.x + (r.w - 22) / 2, r.y + 5 + sink, 2);
+                stubn::gfx::drawTextIn(canvas, font(), suitName(lang, static_cast<Suit>(i)),
+                                       {r.x, r.y + 30 + sink, r.w, 12}, col::ink);
+            }
+            break;
+        }
+        case Mode::AnswerRaise: {
+            auto rs = answerRects();
+            stubn::ui::drawButton(canvas, rs[0], tr(lang, Text::Accept), ButtonVariant::Primary,
+                                  {answer_.focused() == 0, answer_.pressed() == 0});
+            stubn::ui::drawButton(canvas, rs[1], tr(lang, Text::Fold), ButtonVariant::Secondary,
+                                  {answer_.focused() == 1, answer_.pressed() == 1});
+            break;
+        }
+        case Mode::Play:
+            if (humanCanRaise()) {
+                std::string label = std::string(tr(lang, Text::Raise)) + " " + num(g.handValue() + 1);
+                Rect r = raiseRect();
+                stubn::ui::drawButton(canvas, r, label, ButtonVariant::Primary, {false, raisePressed_});
+                stubn::ui::drawButtonHint(canvas, 12, r.y + 7, "X", tr(lang, Text::Raise), col::paper, col::paper,
+                                          col::feltDark);
+            }
+            break;
+        case Mode::HandResult:
+        case Mode::MatchResult:
+            stubn::ui::drawButton(canvas, continueRect(),
+                                  tr(lang, m == Mode::MatchResult ? Text::ToMenu : Text::Continue),
+                                  ButtonVariant::Primary, {continue_.focused() == 0, continue_.pressed() == 0});
+            break;
+        case Mode::Paused: {
+            canvas.tint(canvas.bounds(), col::ink, 120);
+            auto rs = pauseRects();
+            stubn::ui::drawButton(canvas, rs[0], tr(lang, Text::Resume), ButtonVariant::Primary,
+                                  {pause_.focused() == 0, pause_.pressed() == 0});
+            stubn::ui::drawButton(canvas, rs[1], tr(lang, Text::ToMenu), ButtonVariant::Secondary,
+                                  {pause_.focused() == 1, pause_.pressed() == 1});
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+}  // namespace kortnen

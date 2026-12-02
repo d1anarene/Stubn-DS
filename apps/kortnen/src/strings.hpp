@@ -2,6 +2,8 @@
 
 #include <string_view>
 
+#include "cards/card.hpp"
+
 namespace kortnen {
 
 /// UI languages. Südtirolerisch is the optional South Tyrolean dialect.
@@ -16,14 +18,41 @@ enum class Text {
     Back,
     HintMove,
     HintConfirm,
-    WattnTitle,
-    WattnBody,
     AboutTitle,
     AboutBody,
+    // Wattn table
+    You,
+    TeamUs,
+    TeamThem,
+    Schlag,
+    Trump,
+    PlayingFor,
+    ChooseSchlag,
+    ChooseTrump,
+    PlayACard,
+    IsThinking,
+    OpponentsRaise,
+    Raise,
+    Accept,
+    Fold,
+    SaysRaise,
+    SaysAccept,
+    SaysFold,
+    HandWon,
+    HandLost,
+    Points,
+    MatchWon,
+    MatchLost,
+    Continue,
+    ToMenu,
+    Paused,
+    Resume,
     Count
 };
 
 std::string_view tr(Language lang, Text text);
+std::string_view rankName(Language lang, cards::Rank rank);
+std::string_view suitName(Language lang, cards::Suit suit);
 
 Language nextLanguage(Language lang);
 

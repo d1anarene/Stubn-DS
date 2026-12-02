@@ -6,29 +6,11 @@
 #include "stubn/gfx/canvas.hpp"
 #include "stubn/ui/focus_list.hpp"
 #include "stubn/ui/input.hpp"
+#include "screen.hpp"
 #include "strings.hpp"
+#include "wattn_screen.hpp"
 
 namespace kortnen {
-
-/// Which screens need to be redrawn after an update.
-struct Redraw {
-    bool top = false;
-    bool bottom = false;
-
-    bool any() const { return top || bottom; }
-    Redraw& operator|=(Redraw o) {
-        top = top || o.top;
-        bottom = bottom || o.bottom;
-        return *this;
-    }
-};
-
-enum class ScreenId { Title, Wattn, About };
-
-/// State shared by all screens.
-struct Context {
-    Language language = Language::German;
-};
 
 /// Title screen: logo on top, main menu on the touchscreen.
 class TitleScreen {
@@ -85,13 +67,15 @@ public:
 
     ScreenId screen() const { return screen_; }
     const Context& context() const { return ctx_; }
+    const WattnScreen& wattn() const { return wattn_; }
 
 private:
     Context ctx_;
     ScreenId screen_ = ScreenId::Title;
     TitleScreen title_;
-    MessageScreen wattn_;
+    WattnScreen wattn_;
     MessageScreen about_;
+    std::uint64_t frames_ = 0;
 };
 
 }  // namespace kortnen

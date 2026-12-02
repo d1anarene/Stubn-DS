@@ -10,6 +10,7 @@ namespace kortnen::art {
 using stubn::gfx::Canvas;
 using stubn::gfx::Color;
 using stubn::gfx::Mask16;
+using stubn::gfx::Point;
 using stubn::gfx::Rect;
 namespace c = stubn::ui::tokens::color;
 
@@ -133,6 +134,70 @@ void drawLogo(Canvas& canvas, int y) {
     canvas.fillRoundRect(badge.translated(0, 2), 4, c::redDark);
     canvas.fillRoundRect(badge, 4, c::red);
     stubn::gfx::drawTextIn(canvas, font, "DS", badge, c::white);
+}
+
+const char* rankLabel(cards::Rank rank) {
+    static constexpr const char* kLabels[] = {"W", "7", "8", "9", "10", "U", "O", "K", "A"};
+    return kLabels[static_cast<int>(rank)];
+}
+
+namespace {
+
+Color suitInk(Suit s) {
+    switch (s) {
+        case Suit::Herz: return c::red;
+        case Suit::Schelln: return c::brassDark;
+        case Suit::Laab: return c::felt;
+        case Suit::Oachl: default: return c::woodDark;
+    }
+}
+
+}  // namespace
+
+void drawCard(Canvas& canvas, cards::Card card, const Rect& r) {
+    const auto& font = stubn::gfx::fonts::stubnSans();
+    canvas.fillRoundRect(r, 3, c::ink);
+    canvas.fillRoundRect(r.inset(1), 2, c::white);
+
+    const bool face = card.rank >= cards::Rank::Unter;
+    const bool big = r.w >= kHandCardW;
+    const Color ink = suitInk(card.suit);
+
+    // Picture cards and the Weli get a coloured band behind the symbol.
+    if (face || card.isWeli()) {
+        Rect band{r.x + 3, r.y + 14, r.w - 6, r.h - 18};
+        canvas.fillRect(band, c::paper);
+        canvas.hline(band.x, band.y, band.w, ink);
+        canvas.hline(band.x, band.bottom() - 1, band.w, ink);
+    }
+
+    // Corner index: label top-left, small suit top-right.
+    stubn::gfx::drawText(canvas, font, rankLabel(card.rank), r.x + 3, r.y + 1, ink);
+    drawSuit(canvas, card.suit, r.right() - 13, r.y + 3);
+
+    // Centre symbol.
+    const int scale = 2;
+    const int sym = 11 * scale;
+    int sx = r.x + (r.w - sym) / 2;
+    int sy = r.y + 15 + (r.h - 15 - sym) / 2;
+    drawSuit(canvas, card.suit, sx, sy - (face && big ? 4 : 0), scale);
+    if (face && big) {
+        stubn::gfx::drawTextIn(canvas, font, rankLabel(card.rank), {r.x, r.bottom() - 15, r.w, 11}, c::ink);
+    }
+    if (card.isWeli() && big) {
+        stubn::gfx::drawTextIn(canvas, font, "Weli", {r.x, r.bottom() - 15, r.w, 11}, c::redDark);
+    }
+}
+
+void drawCardBack(Canvas& canvas, const Rect& r) {
+    canvas.fillRoundRect(r, 3, c::ink);
+    canvas.fillRoundRect(r.inset(1), 2, c::white);
+    Rect inner = r.inset(3);
+    canvas.fillPattern(inner, c::red, c::redDark, 3);
+    canvas.strokeRect(inner, c::brass);
+    Point center = inner.center();
+    canvas.fillRect({center.x - 3, center.y - 3, 7, 7}, c::brass);
+    canvas.fillRect({center.x - 1, center.y - 1, 3, 3}, c::red);
 }
 
 Rect drawFooter(Canvas& canvas, int height) {

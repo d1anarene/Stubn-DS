@@ -171,22 +171,32 @@ void MessageScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
 // ---------------------------------------------------------------------------
 // App
 
-App::App() : wattn_(Text::WattnTitle, Text::WattnBody), about_(Text::AboutTitle, Text::AboutBody) {}
+App::App() : about_(Text::AboutTitle, Text::AboutBody) {}
 
 Redraw App::update(const InputFrame& input) {
+    ++frames_;
     switch (screen_) {
         case ScreenId::Title: {
             TitleScreen::Outcome o = title_.update(input, ctx_);
             if (o.navigate) {
                 screen_ = *o.navigate;
+                // The frame count when the player starts varies from game to
+                // game, which makes a good shuffle seed without a clock.
+                if (screen_ == ScreenId::Wattn) wattn_.start(0x5747A77Eull ^ (frames_ * 0x9E3779B97F4A7C15ull));
                 return {true, true};
             }
             return o.redraw;
         }
-        case ScreenId::Wattn:
+        case ScreenId::Wattn: {
+            WattnScreen::Outcome o = wattn_.update(input);
+            if (o.exitToMenu) {
+                screen_ = ScreenId::Title;
+                return {true, true};
+            }
+            return o.redraw;
+        }
         case ScreenId::About: {
-            MessageScreen& page = screen_ == ScreenId::Wattn ? wattn_ : about_;
-            MessageScreen::Outcome o = page.update(input);
+            MessageScreen::Outcome o = about_.update(input);
             if (o.back) {
                 screen_ = ScreenId::Title;
                 return {true, true};
@@ -204,12 +214,13 @@ void App::draw(Canvas& top, Canvas& bottom, Redraw which) const {
             if (which.bottom) title_.drawBottom(bottom, ctx_);
             break;
         case ScreenId::Wattn:
-        case ScreenId::About: {
-            const MessageScreen& page = screen_ == ScreenId::Wattn ? wattn_ : about_;
-            if (which.top) page.drawTop(top, ctx_);
-            if (which.bottom) page.drawBottom(bottom, ctx_);
+            if (which.top) wattn_.drawTop(top, ctx_);
+            if (which.bottom) wattn_.drawBottom(bottom, ctx_);
             break;
-        }
+        case ScreenId::About:
+            if (which.top) about_.drawTop(top, ctx_);
+            if (which.bottom) about_.drawBottom(bottom, ctx_);
+            break;
     }
 }
 

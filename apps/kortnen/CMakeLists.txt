@@ -8,6 +8,7 @@ add_library(kortnen_core STATIC
     src/wattn/rules.cpp
     src/art.cpp
     src/strings.cpp
+    src/wattn_screen.cpp
 )
 target_include_directories(kortnen_core PUBLIC src)
 target_link_libraries(kortnen_core PUBLIC stubn::ui stubn::gfx stubn::options)

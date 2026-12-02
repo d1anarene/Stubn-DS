@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "app.hpp"
+#include "wattn_screen.hpp"
 #include "stubn/gfx/png.hpp"
 #include "stubn/ui/input.hpp"
 #include "stubn/ui/theme.hpp"
@@ -90,6 +91,37 @@ int main(int argc, char** argv) {
     auto play = kortnen::TitleScreen::itemRects()[kortnen::TitleScreen::kPlay].center();
     c.frame(0, true, play);
     c.frame(0, false);
-    ok &= c.save(dir + "/wattn-de.png", scale);
+    // Play through a match, saving the first occurrence of each game mode.
+    using Mode = kortnen::WattnScreen::Mode;
+    std::vector<std::pair<Mode, std::string>> wanted = {
+        {Mode::ChooseSchlag, "wattn-schlag"}, {Mode::Waiting, "wattn-waiting"},
+        {Mode::ChooseTrump, "wattn-trump"},   {Mode::Play, "wattn-play"},
+        {Mode::ShowTrick, "wattn-trick"},     {Mode::AnswerRaise, "wattn-raise"},
+        {Mode::HandResult, "wattn-hand-result"}, {Mode::MatchResult, "wattn-match-result"},
+    };
+    std::vector<bool> saved(wanted.size(), false);
+    int frames = 0;
+    bool pausedShot = false;
+    while (c.app.screen() == kortnen::ScreenId::Wattn && frames < 100000) {
+        Mode m = c.app.wattn().mode();
+        for (std::size_t i = 0; i < wanted.size(); ++i) {
+            // Wait a few frames into Waiting so a speech bubble is visible.
+            if (!saved[i] && wanted[i].first == m &&
+                (m != Mode::Waiting || c.app.wattn().game().schlag().has_value())) {
+                ok &= c.save(dir + "/" + wanted[i].second + ".png", scale);
+                saved[i] = true;
+            }
+        }
+        if (m == Mode::Play && !pausedShot) {
+            pausedShot = true;
+            c.press(stubn::ui::kButtonRight);
+            ok &= c.save(dir + "/wattn-play-focus.png", scale);
+            c.press(stubn::ui::kButtonStart);
+            ok &= c.save(dir + "/wattn-paused.png", scale);
+            c.press(stubn::ui::kButtonStart);
+        }
+        c.frame(frames % 6 == 0 ? stubn::ui::kButtonA : 0u);
+        ++frames;
+    }
     return ok ? 0 : 1;
 }

@@ -99,6 +99,14 @@ TEST(fill_pattern_draws_diagonals) {
     CHECK_EQ(b.canvas.pixel(5, 3), Color{2});
 }
 
+TEST(tint_blends_toward_color) {
+    Buffer b(4, 4);
+    b.canvas.clear(hex(0x000000));
+    b.canvas.tint({0, 0, 2, 4}, hex(0xFFFFFF), 256);
+    CHECK_EQ(b.canvas.pixel(0, 0), hex(0xFFFFFF));
+    CHECK_EQ(b.canvas.pixel(3, 0), hex(0x000000));
+}
+
 TEST(rect_geometry) {
     Rect r{10, 20, 30, 40};
     CHECK(r.contains({10, 20}));

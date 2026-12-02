@@ -117,4 +117,34 @@ TEST(input_tracker_reports_edges_and_last_touch) {
     CHECK_EQ(f.touch, (stubn::gfx::Point{10, 20}));
 }
 
+TEST(grid_moves_by_rows_and_columns) {
+    std::array<Rect, 9> grid{};
+    for (int i = 0; i < 9; ++i) grid[static_cast<std::size_t>(i)] = {(i % 3) * 30, (i / 3) * 30, 25, 25};
+    FocusList list(9, FocusList::Axis::Grid, 3);
+    InputTracker in;
+    list.update(in.next(kButtonDown, false), grid);
+    CHECK_EQ(list.focused(), 3);
+    list.update(in.next(kButtonRight, false), grid);
+    CHECK_EQ(list.focused(), 4);
+    list.update(in.next(0, false), grid);
+    list.update(in.next(kButtonUp, false), grid);
+    list.update(in.next(0, false), grid);
+    list.update(in.next(kButtonUp, false), grid);
+    CHECK_EQ(list.focused(), 7);  // wraps around
+    CHECK_EQ(list.update(in.next(0, true, {35, 65}), grid).activated, -1);
+    CHECK_EQ(list.update(in.next(0, false), grid).activated, 7);
+}
+
+TEST(set_count_clamps_focus) {
+    FocusList list(5, FocusList::Axis::Horizontal);
+    list.setFocused(4);
+    list.setCount(3);
+    CHECK_EQ(list.focused(), 2);
+    list.setCount(0);
+    CHECK_EQ(list.focused(), 0);
+    InputTracker in;
+    auto r = list.update(in.next(kButtonRight | kButtonA, false), {});
+    CHECK_EQ(r.activated, -1);
+}
+
 TEST_MAIN()

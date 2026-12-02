@@ -9,9 +9,13 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 
 | App | Status |
 | --- | --- |
-| **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Title screen and menu playable; rules engine in progress |
+| **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Singleplayer Wattn playable against CPU players |
 
-![Kortnen DS title screen](docs/images/kortnen-title.png)
+<p>
+<img src="docs/images/kortnen-title.png" width="256" alt="Kortnen DS title screen">
+<img src="docs/images/wattn-play.png" width="256" alt="Choosing a card in Wattn">
+<img src="docs/images/wattn-trick.png" width="256" alt="A finished trick">
+</p>
 
 Targets the original Nintendo DS, DS Lite and DSi (DS mode). Every screen works
 with both the touchscreen and the buttons.
@@ -44,6 +48,10 @@ tests/       Native unit tests, one directory per package/app
 docs/        Architecture, build, testing, design and game rules
 ```
 
+Wattn's rules engine and CPU players live in `apps/kortnen/src/wattn/`;
+card model and seeded RNG in `apps/kortnen/src/cards/`. They will move to
+`packages/` once a second game needs them.
+
 Game and UI logic is platform independent and fully testable on the desktop;
 only `packages/nds` and each app's `src/nds/` touch the hardware. See
 [docs/architecture.md](docs/architecture.md).
@@ -55,6 +63,7 @@ only `packages/nds` and each app's `src/nds/` touch the hardware. See
 - [HARDWARE_TESTS.md](HARDWARE_TESTS.md) — checks that need a real console
 - [CLAUDE.md](CLAUDE.md) — conventions for AI-assisted development
 - [docs/design/visual-identity.md](docs/design/visual-identity.md) — design system
+- [docs/games/wattn-rules.md](docs/games/wattn-rules.md) — Watten rules as implemented, with sources
 
 ## Legal
 

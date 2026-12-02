@@ -105,6 +105,14 @@ void Canvas::fillPattern(const Rect& r, Color a, Color b, int period) {
     }
 }
 
+void Canvas::tint(const Rect& r, Color c, int t) {
+    Rect area = r.intersect(clip_);
+    for (int y = area.y; y < area.bottom(); ++y) {
+        Color* row = pixels_ + y * stride_;
+        for (int x = area.x; x < area.right(); ++x) row[x] = mix(row[x], c, t);
+    }
+}
+
 void Canvas::drawMaskOutlined(const Mask16& mask, int x, int y, Color fill, Color outline,
                               int scale) {
     drawMask(mask, x - scale, y, outline, scale);

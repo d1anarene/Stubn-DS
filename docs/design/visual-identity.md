@@ -14,6 +14,21 @@ dithered textures, generous spacing.
   Information, scores, the "story" of the game.
 - **Bottom screen = the table.** Green felt. Everything you touch.
 
+In a card game the top screen becomes the **card table seen from above**
+(felt with a wooden rim and a score header) and the touchscreen holds **your
+hand and every decision** as large buttons.
+
+![Wattn table](../images/wattn-trick.png)
+
+## Cards
+
+Original German-suited card faces: cream paper, ink outline, corner index
+(W, 7–10, U, O, K, A) in the suit's colour with a small suit symbol, a large
+centre symbol, and a paper band for picture cards and the Weli. Backs are red
+with a brass frame. Table cards are 36×50 px, hand cards 42×60 px. Cards you
+may not play are tinted toward the felt; the focused card rises 8 px inside a
+brass ring.
+
 ## Color tokens (`stubn::ui::tokens::color`)
 
 | Token | Hex | Use |

@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "app.hpp"
+#include "wattn_screen.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/gfx/utf8.hpp"
 #include "strings.hpp"
@@ -69,12 +70,85 @@ TEST(idle_frames_need_no_redraw) {
     CHECK(!h.step(0).any());
 }
 
-TEST(touch_play_opens_wattn_and_b_returns) {
+TEST(touch_play_opens_wattn_and_pause_menu_returns) {
     Harness h;
     h.tap(TitleScreen::itemRects()[TitleScreen::kPlay].center());
     CHECK(h.app.screen() == ScreenId::Wattn);
     h.press(kButtonB);
+    CHECK(h.app.screen() == ScreenId::Wattn);
+    h.press(kButtonStart);
+    CHECK(h.app.wattn().mode() == WattnScreen::Mode::Paused);
+    h.press(kButtonStart);  // resume
+    CHECK(h.app.wattn().mode() != WattnScreen::Mode::Paused);
+    h.press(kButtonStart);
+    h.tap(WattnScreen::pauseRects()[1].center());
     CHECK(h.app.screen() == ScreenId::Title);
+}
+
+TEST(full_match_through_the_ui_with_buttons_only) {
+    Harness h;
+    h.press(kButtonA);  // "Wattn spielen" is focused
+    CHECK(h.app.screen() == ScreenId::Wattn);
+    int frames = 0;
+    while (h.app.screen() == ScreenId::Wattn && frames < 200000) {
+        // Press A every few frames, sometimes move: the UI must never get stuck.
+        std::uint32_t b = (frames % 8 == 0) ? kButtonA : (frames % 97 == 0 ? kButtonRight : 0u);
+        h.step(b);
+        ++frames;
+    }
+    CHECK(h.app.screen() == ScreenId::Title);  // match finished, "To menu" pressed
+    CHECK(frames < 200000);
+}
+
+TEST(full_match_through_the_ui_with_touch_only) {
+    Harness h;
+    h.tap(TitleScreen::itemRects()[TitleScreen::kPlay].center());
+    int frames = 0;
+    std::uint32_t pick = 0;
+    while (h.app.screen() == ScreenId::Wattn && frames < 200000) {
+        const WattnScreen& w = h.app.wattn();
+        stubn::gfx::Point p{};
+        switch (w.mode()) {
+            case WattnScreen::Mode::ChooseSchlag: p = WattnScreen::schlagRects()[pick++ % 9].center(); break;
+            case WattnScreen::Mode::ChooseTrump: p = WattnScreen::trumpRects()[pick++ % 4].center(); break;
+            case WattnScreen::Mode::AnswerRaise: p = WattnScreen::answerRects()[0].center(); break;
+            case WattnScreen::Mode::HandResult:
+            case WattnScreen::Mode::MatchResult: p = WattnScreen::continueRect().center(); break;
+            case WattnScreen::Mode::Play: {
+                int n = w.game().hand(WattnScreen::kHuman).size();
+                p = WattnScreen::handRects(n)[pick++ % static_cast<std::uint32_t>(n)].center();
+                break;
+            }
+            default: break;
+        }
+        if (p.x != 0) {
+            h.tap(p);
+            frames += 2;
+        } else {
+            h.step(0);
+            ++frames;
+        }
+    }
+    CHECK(h.app.screen() == ScreenId::Title);
+}
+
+TEST(wattn_strings_fit_their_buttons) {
+    const auto& font = stubn::gfx::fonts::stubnSans();
+    for (int l = 0; l < static_cast<int>(Language::Count); ++l) {
+        auto lang = static_cast<Language>(l);
+        for (int r = 0; r < 9; ++r) CHECK(stubn::gfx::measureText(font, rankName(lang, static_cast<cards::Rank>(r))) <= 72 - 8);
+        for (int s = 0; s < 4; ++s) CHECK(stubn::gfx::measureText(font, suitName(lang, static_cast<cards::Suit>(s))) <= 54 - 4);
+        for (Text t : {Text::Accept, Text::Fold}) CHECK(stubn::gfx::measureText(font, tr(lang, t)) <= 100 - 8);
+        for (Text t : {Text::Continue, Text::ToMenu}) CHECK(stubn::gfx::measureText(font, tr(lang, t)) <= 120 - 8);
+        CHECK(stubn::gfx::measureText(font, std::string(tr(lang, Text::Raise)) + " 99") <= 96 - 8);
+        std::string trumpStatus = std::string(tr(lang, Text::ChooseTrump)) + " (" + std::string(tr(lang, Text::Schlag)) +
+                                  ": " + std::string(rankName(lang, cards::Rank::Koenig)) + ")";
+        CHECK(stubn::gfx::measureText(font, trumpStatus) <= 250);
+        CHECK(stubn::gfx::measureText(font, std::string(tr(lang, Text::OpponentsRaise)) + " 10") <= 250);
+        CHECK(stubn::gfx::measureText(font, std::string(tr(lang, Text::MatchWon))) <= 180);
+        std::string header = std::string(tr(lang, Text::TeamUs)) + " 14 · 14 " + std::string(tr(lang, Text::TeamThem));
+        CHECK(stubn::gfx::measureText(font, header) <= 110);
+    }
 }
 
 TEST(about_back_button_by_touch) {

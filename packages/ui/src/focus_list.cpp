@@ -13,7 +13,15 @@ int hitTest(std::span<const gfx::Rect> items, gfx::Point p) {
 
 }  // namespace
 
-FocusList::FocusList(int count, Axis axis) : count_(count), axis_(axis) {}
+FocusList::FocusList(int count, Axis axis, int columns)
+    : count_(count), axis_(axis), columns_(columns < 1 ? 1 : columns) {}
+
+void FocusList::setCount(int count) {
+    count_ = count < 0 ? 0 : count;
+    if (focused_ >= count_) focused_ = count_ > 0 ? count_ - 1 : 0;
+    pressed_ = -1;
+    touchOrigin_ = -1;
+}
 
 void FocusList::setFocused(int index) {
     if (index >= 0 && index < count_) focused_ = index;
@@ -39,10 +47,18 @@ FocusList::Result FocusList::update(const InputFrame& input, std::span<const gfx
             touchOrigin_ = -1;
         }
     } else if (!input.touching && count_ > 0) {
-        const std::uint32_t prev = axis_ == Axis::Vertical ? kButtonUp : kButtonLeft;
-        const std::uint32_t next = axis_ == Axis::Vertical ? kButtonDown : kButtonRight;
-        if (input.isRepeated(prev)) focused_ = (focused_ + count_ - 1) % count_;
-        if (input.isRepeated(next)) focused_ = (focused_ + 1) % count_;
+        auto step = [&](int delta) { focused_ = ((focused_ + delta) % count_ + count_) % count_; };
+        if (axis_ == Axis::Vertical) {
+            if (input.isRepeated(kButtonUp)) step(-1);
+            if (input.isRepeated(kButtonDown)) step(1);
+        } else {
+            if (input.isRepeated(kButtonLeft)) step(-1);
+            if (input.isRepeated(kButtonRight)) step(1);
+        }
+        if (axis_ == Axis::Grid) {
+            if (input.isRepeated(kButtonUp)) step(-columns_);
+            if (input.isRepeated(kButtonDown)) step(columns_);
+        }
         if (focused_ != before) pressed_ = -1;
 
         if (input.isPressed(kButtonA)) {
