@@ -8,6 +8,29 @@ std::uint32_t clipLength(const gfx::AnimClip& clip) {
     return total;
 }
 
+namespace {
+
+constexpr int kJumpStart = 4;
+constexpr int kAirTicks = 28;
+constexpr int kLandingTicks = 5;
+
+int damage(Move m) {
+    switch (m) {
+        case Move::Punch: return kPunchDamage;
+        case Move::Kick: return kKickDamage;
+        case Move::LowPunch: return 5;
+        case Move::LowKick: return 9;
+        default: return 0;
+    }
+}
+
+}  // namespace
+
+int Fighter::height() const {
+    const int t = jumpTick - kJumpStart;
+    return t > 0 && t < kAirTicks ? t * (kAirTicks - t) / 5 : 0;
+}
+
 const gfx::AnimFrame& Fighter::frame() const {
     const gfx::AnimClip& clip = art->move(move).clip;
     return clip.frames[gfx::clipFrame(clip, moveTick)];
@@ -36,6 +59,8 @@ bool busy(const Fighter& f) {
     switch (f.move) {
         case Move::Punch:
         case Move::Kick:
+        case Move::LowPunch:
+        case Move::LowKick:
         case Move::Hit:
             return f.moveTick < clipLength(clip);
         case Move::Ko:
@@ -52,12 +77,27 @@ int clamp(int v, int lo, int hi) {
 }  // namespace
 
 void Fight::control(Fighter& f, const Intent& in) {
-    if (busy(f)) return;
+    if (f.jumpTick > 0) {
+        if (++f.jumpTick >= kJumpStart + kAirTicks + kLandingTicks) f.jumpTick = 0;
+        if (f.move == Move::Jump && f.jumpTick > 0) {
+            if (f.height() > 0) {
+                if (in.forward != in.back) f.x += in.forward == f.facingRight ? 1 : -1;
+                if (in.punch || in.kick) f.start(in.punch ? Move::Punch : Move::Kick);
+            }
+            return;
+        }
+    }
+    if (busy(f) || f.jumpTick > 0) return;
     Move next = Move::Idle;
-    if (in.punch) {
-        next = Move::Punch;
+    if (in.jump) {
+        next = Move::Jump;
+        f.jumpTick = 1;
+    } else if (in.punch) {
+        next = in.crouch ? Move::LowPunch : Move::Punch;
     } else if (in.kick) {
-        next = Move::Kick;
+        next = in.crouch ? Move::LowKick : Move::Kick;
+    } else if (in.crouch) {
+        next = Move::Crouch;
     } else if (in.block) {
         next = Move::Block;
     } else if (in.forward != in.back) {
@@ -65,29 +105,23 @@ void Fight::control(Fighter& f, const Intent& in) {
         const int dir = (in.forward == f.facingRight) ? 1 : -1;
         f.x += dir * ((f.moveTick & 1) ? 2 : 1);  // 1.5 px per frame
     }
-    if (next != f.move || next == Move::Punch || next == Move::Kick) f.start(next);
+    if (next != f.move || isAttack(next) || next == Move::Jump) f.start(next);
 }
 
-HitResult Fight::resolveAttack(Fighter& a, Fighter& t) {
-    if ((a.move != Move::Punch && a.move != Move::Kick) || a.attackDone || t.knockedOut())
-        return HitResult::None;
+HitResult Fight::checkAttack(Fighter& a, const Fighter& t) {
+    if (!isAttack(a.move) || a.attackDone || t.knockedOut()) return HitResult::None;
     const FighterMove& mv = a.art->move(a.move);
-    const gfx::AnimClip& clip = mv.clip;
-    const int index = gfx::clipFrame(clip, a.moveTick);
-    if (index < mv.activeFrame) return HitResult::None;
-    a.attackDone = true;  // one chance per attack
+    if (gfx::clipFrame(mv.clip, a.moveTick) != mv.activeFrame) return HitResult::None;
+    a.attackDone = true;
     const int distance = a.facingRight ? t.x - a.x : a.x - t.x;
-    if (index != mv.activeFrame || distance < 0 || distance > mv.reach * kArtScale)
-        return HitResult::None;
-    if (t.move == Move::Block) return HitResult::Blocked;
-    t.health -= a.move == Move::Punch ? kPunchDamage : kKickDamage;
-    if (t.health <= 0) {
-        t.health = 0;
-        t.start(Move::Ko);
-        return HitResult::KnockOut;
-    }
-    t.start(Move::Hit);
-    return HitResult::Hit;
+    if (distance < 0 || distance > mv.reach * kArtScale) return HitResult::None;
+    const bool low = isLowAttack(a.move);
+    const int above = t.height() - a.height();
+    if ((low && above > 6) || above > 30 || above < -30) return HitResult::None;
+    if (t.move == Move::Crouch && a.move == Move::Punch) return HitResult::None;
+    if ((t.move == Move::Block && !low) || (t.move == Move::Crouch && low))
+        return HitResult::Blocked;
+    return damage(a.move) >= t.health ? HitResult::KnockOut : HitResult::Hit;
 }
 
 Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
@@ -108,8 +142,16 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
         f_[1].facingRight = !f_[0].facingRight;
     }
     Events ev;
-    ev.toFighter[1] = resolveAttack(f_[0], f_[1]);
-    ev.toFighter[0] = resolveAttack(f_[1], f_[0]);
+    // Judge both attacks against the same poses. Equal timing can trade hits.
+    ev.toFighter[1] = checkAttack(f_[0], f_[1]);
+    ev.toFighter[0] = checkAttack(f_[1], f_[0]);
+    const int incoming[] = {damage(f_[1].move), damage(f_[0].move)};
+    for (int i = 0; i < 2; ++i) {
+        if (ev.toFighter[i] == HitResult::Hit || ev.toFighter[i] == HitResult::KnockOut) {
+            f_[i].health = clamp(f_[i].health - incoming[i], 0, kMaxHealth);
+            f_[i].start(f_[i].health ? Move::Hit : Move::Ko);
+        }
+    }
     return ev;
 }
 
@@ -118,7 +160,7 @@ void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
     const gfx::AnimFrame& fr = f.frame();
     const int left = f.facingRight ? art.anchor - fr.dx : art.width - 1 - art.anchor + fr.dx;
     canvas.drawIndexed(fr.pixels, art.width, art.height, art.width, art.palettes[f.costume & 1],
-                       f.x - left * kArtScale, groundY - (art.height - fr.dy) * kArtScale,
+                       f.x - left * kArtScale, groundY - f.height() - (art.height - fr.dy) * kArtScale,
                        kArtScale, !f.facingRight);
 }
 

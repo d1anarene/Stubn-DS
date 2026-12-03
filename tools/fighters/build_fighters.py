@@ -32,7 +32,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pixelart"))
 from pixelart import blit, c_bytes, ds_color, load_image, to_rgb, write_gif, write_png, zoom  # noqa: E402
 
-MOVES = ["idle", "walk", "punch", "kick", "hit", "block", "ko"]
+MOVES = ["idle", "walk", "punch", "kick", "hit", "block", "ko", "jump", "crouch", "low-punch", "low-kick"]
 TICKS_PER_SECOND = 60
 
 
@@ -181,9 +181,9 @@ def write_cpp(fighters, out):
             frames = ", ".join(
                 f"{{k_{fid}_pose{ids[tuple(f['poses'][fr['pose']])]}, {fr['ticks']}, {fr['dx']}, {fr['dy']}}}"
                 for fr in mv["frames"])
-            L.append(f"constexpr gfx::AnimFrame k_{fid}_{m}[] = {{{frames}}};")
+            L.append(f"constexpr gfx::AnimFrame k_{fid}_{m.replace('-', '_')}[] = {{{frames}}};")
         moves = ",\n        ".join(
-            f"{{{{k_{fid}_{m}, {len(f['moves'][m]['frames'])}, {'true' if f['moves'][m]['loop'] else 'false'}}}, "
+            f"{{{{k_{fid}_{m.replace('-', '_')}, {len(f['moves'][m]['frames'])}, {'true' if f['moves'][m]['loop'] else 'false'}}}, "
             f"{f['moves'][m]['active']}, {f['moves'][m]['reach']}}}"
             for m in MOVES)
         w, h = f["size"]

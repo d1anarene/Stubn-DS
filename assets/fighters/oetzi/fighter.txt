@@ -1,110 +1,179 @@
-# Ötzi: the balanced all-rounder. Frames are 56x56, facing right; the feet's
-# centre is at x 22 and the soles on the bottom row.
-size 56 56
-anchor 22
+size 65 60
+anchor 23
 
 pose stand
-  axe 6 27
-  arm-back 10 30
-  legs-stand 14 44
-  torso 13 29
-  head 17 14
-  arm-guard 26 31
+  legs-stand-rear 5 37
+  arm-back 28 20
+  legs-stand 24 36
+  torso 15 22
+  head 15 2
+  arm-guard 15 25
 
 pose breathe
-  axe 6 28
-  arm-back 10 31
-  legs-stand 14 44
-  torso 13 30
-  head 17 15
-  arm-guard 26 32
+  legs-stand-rear-breathe 5 38
+  arm-back 28 21
+  legs-stand-breathe 24 37
+  torso 15 23
+  head 15 3
+  arm-guard 15 26
 
-pose step
-  axe 6 26
-  arm-back 10 29
-  legs-step 14 44
-  torso 13 28
-  head 17 13
-  arm-guard 26 30
+pose stride
+  legs-wide-rear 0 35
+  arm-back 29 19
+  legs-wide 25 35
+  torso 16 21
+  head 16 1
+  arm-step 14 23
 
-pose punch-wind
-  axe 5 27
-  arm-back 9 30
-  legs-stand 14 44
-  torso 12 29
-  head 16 14
-  arm-guard 24 32
+pose pass
+  legs-step-rear 10 39
+  arm-back 28 21
+  legs-step 20 40
+  torso 15 23
+  head 15 3
+  arm-guard 15 26
 
-pose punch
-  axe 7 27
-  arm-back 11 30
-  legs-stand 14 44
-  torso 14 29
-  head 19 14
-  arm-punch 27 31
+pose coil
+  legs-load-rear 5 39
+  arm-back 26 22
+  legs-load 22 38
+  torso 13 24
+  head 13 4
+  arm-wind 9 25
+
+pose strike
+  legs-lunge-rear 3 36
+  arm-back 32 20
+  legs-lunge 28 36
+  torso 19 22
+  head 19 2
+  arm-punch 22 17
+
+pose recover
+  legs-lunge-rear-recover 3 37
+  arm-back 30 21
+  legs-lunge-recover 27 36
+  torso 17 23
+  head 17 3
+  arm-step 15 25
+
+pose chamber
+  legs-lift-rear 8 38
+  arm-back 27 21
+  legs-lift 24 31
+  torso 14 23
+  head 14 3
+  arm-block 15 15
 
 pose kick
-  axe 5 27
-  arm-back 9 30
-  legs-kick 14 44
-  torso 12 29
-  head 15 14
-  arm-guard 24 31
+  legs-kick-rear 9 39
+  arm-back 25 20
+  legs-kick 23 19
+  torso 12 22
+  head 12 2
+  arm-guard 12 25
 
 pose hit
-  axe 4 28
-  arm-back 8 31
-  legs-stand 14 44
-  torso 12 30
-  head 14 16
-  arm-down 25 31
+  legs-load-rear-hit 5 40
+  arm-back 24 22
+  legs-load-hit 20 37
+  torso 11 24
+  head 11 4
+  arm-down 9 25
 
 pose block
-  axe 6 28
-  arm-back 10 31
-  legs-stand 14 44
-  torso 12 30
-  head 16 15
-  arm-block 25 21
+  legs-load-rear 5 39
+  arm-back 26 22
+  legs-load 22 38
+  torso 13 24
+  head 13 4
+  arm-block 14 16
 
 pose fall
-  axe 2 34
-  arm-back 7 36
-  legs-stand 14 44
-  torso 10 35
-  head 10 22
-  arm-down 23 37
+  legs-fold-rear 2 43
+  arm-back 23 28
+  legs-fold 21 42
+  torso 10 30
+  head 10 10
+  arm-down 8 31
+
+pose crouch
+  legs-kneel-rear 7 44
+  arm-back 26 29
+  legs-kneel 26 43
+  torso 13 31
+  head 13 11
+  arm-guard 13 34
+
+pose jab-low
+  legs-kneel-rear-jab-low 7 44
+  arm-back 31 30
+  legs-kneel-jab-low 29 44
+  torso 18 32
+  head 18 12
+  arm-jab-low 21 31
+
+pose sweep
+  legs-sweep-rear 6 44
+  arm-back 24 29
+  legs-sweep 24 43
+  torso 11 31
+  head 11 11
+  arm-wind 7 32
+
+pose jump
+  legs-tuck-rear 9 35
+  arm-back 28 21
+  legs-tuck 25 32
+  torso 15 23
+  head 15 3
+  arm-block 16 15
 
 pose ko
-  ko 4 49
+  ko 2 39
 
 move idle loop
-  frame 450 stand
-  frame 450 breathe
-
+  frame 520 stand
+  frame 420 breathe
 move walk loop
-  frame 130 step 0 0
-  frame 130 stand 0 0
-
-move punch once active 1 reach 32
-  frame 70 punch-wind
-  frame 130 punch
-  frame 100 stand
-
-move kick once active 1 reach 34
-  frame 100 stand
-  frame 170 kick
-  frame 120 stand
-
-move hit once
-  frame 80 hit -1 0
-  frame 200 hit -2 0
-  frame 60 stand
-
+  frame 100 stride
+  frame 85 stand
+  frame 100 pass
+  frame 85 breathe
+move punch once active 1 reach 33
+  frame 75 coil
+  frame 84 strike
+  frame 100 recover
+  frame 80 stand
+move kick once active 2 reach 38
+  frame 85 coil
+  frame 130 chamber
+  frame 110 kick
+  frame 130 chamber
+  frame 150 stand
+move jump once
+  frame 65 crouch
+  frame 140 jump
+  frame 190 chamber
+  frame 140 jump
+  frame 85 crouch
+move crouch loop
+  frame 500 crouch
+move low-punch once active 1 reach 29
+  frame 65 crouch
+  frame 90 jab-low
+  frame 120 crouch
+move low-kick once active 2 reach 38
+  frame 90 crouch
+  frame 80 coil
+  frame 130 sweep
+  frame 180 crouch
 move block loop
   frame 1000 block
-
+move hit once
+  frame 95 hit
+  frame 105 coil
 move ko once
-  frame 120 hit -2 0
-  frame 160 fall -4 0
-  frame 1000 ko -6 0
+  frame 100 hit
+  frame 140 fall
+  frame 900 ko

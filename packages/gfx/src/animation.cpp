@@ -42,11 +42,8 @@ void drawFigure(Canvas& canvas, const AnimFigure& f, const Color* palette, int s
         off[i] = o;
         const int lx = x + l.x + o.x;
         const int ly = y + l.y + o.y;
-        if (l.fromBase) {
-            // Resting region layers are already part of the base.
-            if (o.x != 0 || o.y != 0) {
-                canvas.drawIndexed(f.base + l.y * f.width + l.x, l.width, l.height, f.width, palette, lx, ly);
-            }
+        if (l.restingPixels) {
+            canvas.drawIndexed(l.restingPixels, l.width, l.height, l.width, palette, lx, ly);
         } else if (fr && fr->pixels) {
             canvas.drawIndexed(fr->pixels, l.width, l.height, l.width, palette, lx, ly);
         }

@@ -1,6 +1,5 @@
-# The Laab Unter wears an edelweiss on his cap.
-at 11 3
-layer torso
+at 6 6
+layer head
 .w.
 wgw
 .w.

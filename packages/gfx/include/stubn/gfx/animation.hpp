@@ -35,7 +35,7 @@ struct AnimLayer {
     std::int16_t x, y;            ///< Position in the figure.
     std::uint8_t width, height;
     std::int8_t parent;           ///< Layer whose offset is added (-1: none; parents come first).
-    bool fromBase;                ///< Draws the base region at (x, y) instead of own pixels.
+    const std::uint8_t* restingPixels;  ///< Isolated region, or null for a layer with frame art.
 };
 
 struct AnimFigure {

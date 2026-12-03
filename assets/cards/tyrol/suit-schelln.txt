@@ -1,12 +1,11 @@
-# Schelln: round bell with a knob, yellow with a red band and slot.
 ....kkk....
-..kkkPkkk..
+....kqk....
+..kkkgkkk..
 .kqpppppPk.
-kqpppppppPk
-krrrrrrrrrk
-krrrrrrrrrk
-kppppppppPk
-kpppkkkppPk
-.kpppppppk.
+kqqpppppPPk
+kpppppppPPk
+kPPggggGPPk
+.kppkppkPk.
+.kppPkkPPk.
 ..kkPPPkk..
 ....kkk....

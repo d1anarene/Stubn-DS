@@ -1,23 +1,28 @@
-# Ötzi, the iceman: fur cap, long hair and beard, striped goat-hide coat,
-# woven grass cloak, leather leggings, hay-stuffed shoes and his copper axe.
-k 1E1410   # outline
-s DDA07C   # skin
-S A86E4E   # skin shade
-W F4EEE0   # eye
-h 4A3020   # hair, beard
-H 6E4A30   # hair highlight
-f 8A6440   # fur cap
-F 5A3E26   # fur cap dark
-c D2B07A   # coat, light strips
-C 7E5A36   # coat, dark strips
-g C2A858   # grass cloak
-G 7E6E30   # grass cloak dark
-l 8A5E3A   # leggings
-L 5E3E24   # leggings dark
-b E2C470   # hay
-B 6A4428   # shoe leather
-a E08040   # copper blade
-A 9A4A20   # copper dark
-w 9A6A3C   # axe handle
-# Second costume: pale goat hide and a greener cloak.
-@p2 c=E6E0D2 C=5C5650 g=8FB060 G=50703A l=6A6058 L=443C36 f=B8B0A0 F=7A7266
+k 261E30
+s E0A176
+t F5C398
+S B56B56
+W FFF1CC
+h 4B3040
+H 79504A
+c C38C5A
+C 845951
+b F0C68A
+g D7A34B
+G 8B6540
+f A87B60
+F 694E4F
+l 92624C
+L 583E43
+B 714F49
+a DF8348
+A 9E4D46
+w 99694D
+q FFE299
+r D65063
+R 83354B
+d 97465A
+D 5C344E
+y A8B3AD
+Y E7DBBC
+@p2 c=ACC2B0 C=627E7E g=78A59B G=46646B f=95AA9F F=617477 b=E3D8B3

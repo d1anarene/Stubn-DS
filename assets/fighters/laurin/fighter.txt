@@ -1,0 +1,195 @@
+size 65 60
+anchor 23
+
+pose stand
+  cape 8 16
+  legs-stand-rear 5 38
+  arm-back 28 23
+  legs-stand 24 38
+  torso 12 24
+  head 16 7
+  arm-guard 15 28
+
+pose breathe
+  cape 8 17
+  legs-stand-rear-breathe 5 39
+  arm-back 28 24
+  legs-stand-breathe 24 38
+  torso 12 25
+  head 16 8
+  arm-guard 15 29
+
+pose stride
+  cape 9 15
+  legs-wide-rear 0 36
+  arm-back 29 22
+  legs-wide 25 36
+  torso 13 23
+  head 17 6
+  arm-step 14 26
+
+pose pass
+  cape 8 17
+  legs-step-rear 10 41
+  arm-back 28 24
+  legs-step 20 41
+  torso 12 25
+  head 16 8
+  arm-guard 15 29
+
+pose coil
+  cape 6 18
+  legs-load-rear 5 41
+  arm-back 26 25
+  legs-load 22 39
+  torso 10 26
+  head 14 9
+  arm-wind 9 28
+
+pose strike
+  cape 12 16
+  legs-lunge-rear 3 37
+  arm-back 32 23
+  legs-lunge 29 37
+  torso 16 24
+  head 20 7
+  arm-punch 22 21
+
+pose recover
+  cape 10 17
+  legs-lunge-rear-recover 3 38
+  arm-back 30 24
+  legs-lunge-recover 28 38
+  torso 14 25
+  head 18 8
+  arm-step 15 28
+
+pose chamber
+  cape 7 17
+  legs-lift-rear 8 40
+  arm-back 27 24
+  legs-lift 23 31
+  torso 11 25
+  head 15 8
+  arm-block 15 18
+
+pose kick
+  cape 5 16
+  legs-kick-rear 9 40
+  arm-back 25 23
+  legs-kick 22 19
+  torso 9 24
+  head 13 7
+  arm-guard 12 28
+
+pose hit
+  cape 4 18
+  legs-load-rear-hit 5 42
+  arm-back 24 25
+  legs-load-hit 21 39
+  torso 8 26
+  head 12 9
+  arm-down 9 28
+
+pose block
+  cape 6 18
+  legs-load-rear 5 41
+  arm-back 26 25
+  legs-load 22 39
+  torso 10 26
+  head 14 9
+  arm-block 14 19
+
+pose fall
+  cape 3 24
+  legs-fold-rear 2 44
+  arm-back 23 31
+  legs-fold 22 44
+  torso 7 32
+  head 11 15
+  arm-down 8 34
+
+pose crouch
+  cape 6 25
+  legs-kneel-rear 7 46
+  arm-back 26 32
+  legs-kneel 25 44
+  torso 10 33
+  head 14 16
+  arm-guard 13 37
+
+pose jab-low
+  cape 11 26
+  legs-kneel-rear-jab-low 7 46
+  arm-back 31 33
+  legs-kneel-jab-low 27 45
+  torso 15 34
+  head 19 17
+  arm-jab-low 21 34
+
+pose sweep
+  cape 4 25
+  legs-sweep-rear 6 46
+  arm-back 24 32
+  legs-sweep 24 45
+  torso 8 33
+  head 12 16
+  arm-wind 7 35
+
+pose jump
+  cape 8 17
+  legs-tuck-rear 9 37
+  arm-back 28 24
+  legs-tuck 24 32
+  torso 12 25
+  head 16 8
+  arm-block 16 18
+
+pose ko
+  ko 2 39
+
+move idle loop
+  frame 520 stand
+  frame 420 breathe
+move walk loop
+  frame 100 stride
+  frame 85 stand
+  frame 100 pass
+  frame 85 breathe
+move punch once active 1 reach 30
+  frame 110 coil
+  frame 84 strike
+  frame 100 recover
+  frame 80 stand
+move kick once active 2 reach 39
+  frame 85 coil
+  frame 130 chamber
+  frame 110 kick
+  frame 130 chamber
+  frame 150 stand
+move jump once
+  frame 65 crouch
+  frame 140 jump
+  frame 190 chamber
+  frame 140 jump
+  frame 85 crouch
+move crouch loop
+  frame 500 crouch
+move low-punch once active 1 reach 29
+  frame 65 crouch
+  frame 90 jab-low
+  frame 120 crouch
+move low-kick once active 2 reach 38
+  frame 90 crouch
+  frame 80 coil
+  frame 130 sweep
+  frame 180 crouch
+move block loop
+  frame 1000 block
+move hit once
+  frame 95 hit
+  frame 105 coil
+move ko once
+  frame 100 hit
+  frame 140 fall
+  frame 900 ko

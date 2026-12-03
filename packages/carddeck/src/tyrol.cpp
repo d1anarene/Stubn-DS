@@ -17,10 +17,8 @@ namespace art = tyrol_art;
 namespace {
 
 constexpr Color kInk = hex(0x2A211C);
-constexpr Color kPaper = hex(0xFFFDF6);     // white card stock
-constexpr Color kWeliGlow = hex(0xFFE9A0);  // the Weli's golden picture
-constexpr Color kGrass = hex(0x4F9A62);
-constexpr Color kGrassDark = hex(0x2E6B47);
+constexpr Color kPaper = hex(0xFFF5DD);     // white card stock
+constexpr Color kWeliGlow = hex(0xF5D589);  // the Weli's golden picture
 // Face cards: each suit's picture gets a light tint and a frame in its colour.
 constexpr std::array<Color, 4> kPictureTint{hex(0xFCE7E1), hex(0xFFF2C6), hex(0xE2F1DC), hex(0xF1E5D5)};
 constexpr std::array<Color, 4> kSuitInk{hex(0xB8302A), hex(0xC08A18), hex(0x1C6A38), hex(0x6E4424)};
@@ -37,26 +35,35 @@ const std::array<const Sprite*, 9> kRanks{&art::rank_w, &art::rank_7, &art::rank
 
 int clampSuit(int s) { return s >= 0 && s < 4 ? s : 0; }
 
-/// Where an illustration of `w` x `h` goes in `area`: centred, standing on
-/// a strip of meadow if there is room, else on the bottom edge; taller ones
-/// are cropped at the bottom instead of scaled.
-gfx::Point placeIllustration(Canvas& canvas, int w, int h, const Rect& area) {
-    const int x = area.x + (area.w - w) / 2;
-    int y = area.y;
-    if (h + 2 <= area.h) {
-        y = area.bottom() - 2 - h;
-        canvas.fillRect({area.x + 2, area.bottom() - 3, area.w - 4, 2}, kGrass);
-        canvas.hline(area.x + 3, area.bottom() - 1, area.w - 6, kGrassDark);
-    } else if (h <= area.h) {
-        y = area.bottom() - h;
+// Two columns of three or four, with the remaining pips on the centre line.
+void drawPips(Canvas& canvas, int suit, int count, const Rect& area) {
+    const std::array<const Sprite*, 4> pips{&art::pip_herz, &art::pip_schelln, &art::pip_laab, &art::pip_oachl};
+    const Sprite& pip = *pips[static_cast<std::size_t>(suit)];
+    const int rows = count >= 9 ? 4 : 3;
+    const int gap = (area.h - 9) / (rows - 1);
+    const int top = area.y + (area.h - (rows - 1) * gap - 7) / 2;
+    const int cx = area.x + (area.w - 7) / 2;
+    for (int row = 0; row < rows; ++row) {
+        const int y = top + row * gap;
+        canvas.drawSprite(pip, area.x + 2, y);
+        canvas.drawSprite(pip, area.right() - 9, y);
     }
-    return {x, y};
+    const int extra = count - 2 * rows;
+    if (extra == 1) canvas.drawSprite(pip, cx, top + (rows - 1) * gap / 2);
+    if (extra == 2) {
+        canvas.drawSprite(pip, cx, top + gap / 2);
+        canvas.drawSprite(pip, cx, top + (rows - 1) * gap - gap / 2);
+    }
+}
+
+gfx::Point placeIllustration(int w, int h, const Rect& area) {
+    return {area.x + (area.w - w) / 2, area.y + (area.h > h ? (area.h - h) / 2 : 0)};
 }
 
 void drawIllustration(Canvas& canvas, const Sprite& sprite, const Rect& area) {
     const Rect saved = canvas.clip();
     canvas.setClip(area.intersect(saved));
-    const gfx::Point p = placeIllustration(canvas, sprite.width, sprite.height, area);
+    const gfx::Point p = placeIllustration(sprite.width, sprite.height, area);
     canvas.drawSprite(sprite, p.x, p.y);
     canvas.setClip(saved);
 }
@@ -68,7 +75,7 @@ void drawFigure(Canvas& canvas, int figure, int suit, const Rect& area, int sequ
     const gfx::AnimFigure& anim = *fa.anim;
     const Rect saved = canvas.clip();
     canvas.setClip(area.intersect(saved));
-    const gfx::Point p = placeIllustration(canvas, anim.width, anim.height, area);
+    const gfx::Point p = placeIllustration(anim.width, anim.height, area);
     gfx::Point offsets[gfx::kMaxAnimLayers]{};
     gfx::drawFigure(canvas, anim, art::figurePalette[suit], sequence, tick, p.x, p.y, offsets);
     auto offsetOf = [&](int layer) { return layer >= 0 ? offsets[layer] : gfx::Point{}; };
@@ -99,8 +106,7 @@ void drawCard(Canvas& canvas, theme::CardFace card, const Rect& r, int sequence,
     // Picture area below the index.
     const Rect area{r.x + 3, r.y + 16, r.w - 6, r.h - 19};
     if (rank >= 1 && rank <= 4) {
-        // Number cards: one large suit symbol; the index tells the number.
-        canvas.drawSprite(symbol, area.x + (area.w - 22) / 2, area.y + (area.h - 22) / 2, 2);
+        drawPips(canvas, suit, rank + 6, area);
     } else if (rank == 0) {
         // The Weli stands out with a golden picture.
         canvas.fillRoundRect(area, 2, kWeliGlow);
@@ -112,7 +118,7 @@ void drawCard(Canvas& canvas, theme::CardFace card, const Rect& r, int sequence,
         const Rect saved = canvas.clip();
         canvas.setClip(area.intersect(saved));
         canvas.drawSprite(orn, area.x + (area.w - orn.width) / 2, ornY);
-        canvas.drawSprite(symbol, area.x + (area.w - 22) / 2, ornY - 6, 2);
+        canvas.drawSprite(symbol, area.x + (area.w - 22) / 2, area.y + (area.h - 22) / 2 - 2, 2);
         canvas.setClip(saved);
     } else {
         // Face cards: the illustrated figure in its own framed, tinted picture.

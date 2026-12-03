@@ -1,32 +1,37 @@
-# König animation: a slow, dignified nod; he raises his sceptre to win.
-layer head 8 0 14 15 base
-layer eyes 12 9 6 1 parent head
-layer sceptre 21 10 6 19 base
-
-clip head breathe loop
-frame 1800
-frame 1800 0 1
-clip head nod loop
-frame 300 0 1
-frame 300
-clip head bow once
-frame 120 0 1
-frame 120 0 2
-frame 120 0 1
-frame 120
-
-clip eyes blink loop
-frame 3500
-frame 140
-S....S
-clip eyes open once
-frame 1000
-
-clip sceptre raise loop
-frame 220 0 -2
-frame 220 0 -3
-
-sequence idle head=breathe eyes=blink
-sequence selected head=nod eyes=open
-sequence played head=bow eyes=blink
-sequence winning head=breathe eyes=open sceptre=raise
+layer head 0 0 25 20 base
+layer eye 17 13 3 1 parent head
+layer hand 21 15 11 11
+attach symbol hand
+clip head rest loop
+frame 2100
+frame 320 0 1
+frame 240
+clip head look once
+frame 110 0 1
+frame 180 1 0
+frame 520 1 0
+clip head nod once
+frame 80 0 -1
+frame 125 0 1
+frame 150
+clip head salute loop
+frame 900
+frame 190 0 -1
+frame 290
+clip eye blink loop
+frame 3000
+frame 115
+SSS
+clip hand lift once
+frame 150
+frame 130 0 -1
+frame 600 0 -2
+clip hand flourish loop
+frame 200 0 -1
+frame 260 0 -2
+frame 200 0 -1
+frame 800
+sequence idle head=rest eye=blink
+sequence selected head=look eye=blink hand=lift
+sequence played head=nod eye=blink
+sequence winning head=salute eye=blink hand=flourish

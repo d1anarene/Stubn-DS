@@ -1,7 +1,6 @@
-# The Oachl Unter smokes a pipe.
-at 16 10
-layer torso
-...kkk
-...klk
-kkkkkk
-...kk.
+at 18 17
+layer head
+......kk
+.....klk
+..kkkkkk
+kkk.....

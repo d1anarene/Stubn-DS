@@ -10,6 +10,7 @@
 namespace stubn::carddeck::tyrol_art {
 
 extern const gfx::Sprite suit_herz, suit_schelln, suit_laab, suit_oachl;
+extern const gfx::Sprite pip_herz, pip_schelln, pip_laab, pip_oachl;
 extern const gfx::Sprite rank_w, rank_7, rank_8, rank_9, rank_10, rank_u, rank_o, rank_k, rank_a;
 extern const gfx::Sprite ornament_herz, ornament_schelln, ornament_laab, ornament_oachl;
 extern const gfx::Sprite weli;

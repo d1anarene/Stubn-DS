@@ -207,6 +207,10 @@ def build(deck_dir):
             fail(f"suit-{s} must be 11x11")
         suit_rows[s] = rows
         add("suit_" + s, rows, suit_pal[s])
+        _, pip = load_image(path("pip-" + s))
+        if len(pip) != 7 or len(pip[0]) != 7:
+            fail(f"pip-{s} must be 7x7")
+        add("pip_" + s, pip, suit_pal[s])
     for r in RANKS:
         _, rows = load_image(path("rank-" + r))
         if len(rows) != 11:
@@ -222,15 +226,24 @@ def build(deck_dir):
     for face in FACES:
         meta, base = load_image(path(face))
         h, w = len(base), len(base[0])
-        index_rows = []
         for y, row in enumerate(base):
             for x, ch in enumerate(row):
                 if ch != "." and ch not in logical:
                     fail(f"{face}: unknown colour '{ch}' at {x},{y}")
-            index_rows.append([0 if ch == "." else logical[ch] for ch in row])
         anim_path = path("anim-" + face)
         anim = read_anim(anim_path, w, h) if os.path.exists(anim_path) else {
             "layers": [], "clips": {}, "sequences": {s: {} for s in SEQUENCES}, "attach": {}}
+        # Lift moving regions out of the backdrop. Give overlapping pixels to
+        # the frontmost layer so moving a limb never leaves a second outline.
+        backdrop = [list(row) for row in base]
+        for layer in reversed(anim["layers"]):
+            if layer["base"]:
+                x, y, w0, h0 = (layer[k] for k in ("x", "y", "w", "h"))
+                region = backdrop[y:y + h0]
+                layer["art"] = ["".join(row[x:x + w0]) for row in region]
+                for row in region:
+                    row[x:x + w0] = ["."] * w0
+        backdrop = ["".join(row) for row in backdrop]
         layer_names = {l["name"]: i for i, l in enumerate(anim["layers"])}
         decor = {}
         for s in SUITS:
@@ -246,7 +259,7 @@ def build(deck_dir):
         if hold is None:
             fail(f"{face}: hold X Y is required")
         deck["figures"][face] = {
-            "w": w, "h": h, "rows": base, "index": index_rows, "anim": anim, "decor": decor,
+            "w": w, "h": h, "rows": backdrop, "index": [[logical.get(ch, 0) for ch in row] for row in backdrop], "anim": anim, "decor": decor,
             "hold": (hold[0], hold[1], anim["attach"].get("symbol", -1)), "suit_rows": suit_rows,
         }
     return deck
@@ -291,6 +304,12 @@ def write_cpp(deck, name, out):
         L += c_bytes(fig["index"])
         L.append("};")
         total += fig["w"] * fig["h"]
+        for layer in anim["layers"]:
+            if layer["base"]:
+                L.append(f"constexpr std::uint8_t k_{face}_{layer['name']}_px[] = {{")
+                L += c_bytes([[logical.get(ch, 0) for ch in row] for row in layer["art"]])
+                L.append("};")
+                total += layer["w"] * layer["h"]
         clip_ids = {}
         for ci, ((lname, cname), clip) in enumerate(anim["clips"].items()):
             layer = anim["layers"][clip["layer"]]
@@ -311,7 +330,7 @@ def write_cpp(deck, name, out):
         n = len(anim["layers"])
         if n:
             layers = ", ".join(
-                f"{{{l['x']}, {l['y']}, {l['w']}, {l['h']}, {l['parent']}, {'true' if l['base'] else 'false'}}}"
+                f"{{{l['x']}, {l['y']}, {l['w']}, {l['h']}, {l['parent']}, {('k_' + face + '_' + l['name'] + '_px') if l['base'] else 'nullptr'}}}"
                 for l in anim["layers"])
             L.append(f"constexpr gfx::AnimLayer k_{face}_layers[] = {{{layers}}};")
             table = []
@@ -389,9 +408,7 @@ def render_figure(deck, face, suit, seq, tick):
             ox, oy = ox + fr["dx"], oy + fr["dy"]
         offs.append((ox, oy))
         if l["base"]:
-            if (ox, oy) != (0, 0):
-                region = [r[l["x"]:l["x"] + l["w"]] for r in fig["rows"][l["y"]:l["y"] + l["h"]]]
-                put(region, l["x"] + ox, l["y"] + oy)
+            put(l["art"], l["x"] + ox, l["y"] + oy)
         elif fr and fr["rows"]:
             put(fr["rows"], l["x"] + ox, l["y"] + oy)
     for s, d in fig["decor"].items():
@@ -470,7 +487,7 @@ def write_animations(deck, out_dir, z=4):
             l = anim["layers"][clip["layer"]]
             for fr in clip["frames"]:
                 if l["base"]:
-                    region = [r[l["x"]:l["x"] + l["w"]] for r in fig["rows"][l["y"]:l["y"] + l["h"]]]
+                    region = l["art"]
                 else:
                     region = fr["rows"] or ["." * l["w"]] * l["h"]
                 colors = dict(deck["fixed"], **deck["suit_pal"]["herz"])
