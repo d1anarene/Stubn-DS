@@ -250,5 +250,48 @@ int main(int argc, char** argv) {
     }
     ok &= host.save(dir + "/mp-host-lobby.png", scale);
     ok &= guest.save(dir + "/mp-guest-lobby.png", scale);
+
+    // A networked match to the end: the guest's verdict on the result.
+    {
+        kortnen::Air air2;
+        kortnen::LoopRadio hr(air2, 333, 0), gr(air2, 444, 1);
+        kortnen::App::Services h2, g2;
+        h2.radio = &hr;
+        g2.radio = &gr;
+        Console h(h2), g(g2);
+        h.wattnMenu();
+        h.tap(kortnen::WattnMenuScreen::itemRects()[kortnen::WattnMenuScreen::kMultiplayer].center());
+        h.tap(MultiplayerScreen::itemRect(0).center());
+        h.tap(MultiplayerScreen::itemRect(0).center());  // two as partners
+        g.wattnMenu();
+        g.tap(kortnen::WattnMenuScreen::itemRects()[kortnen::WattnMenuScreen::kMultiplayer].center());
+        g.tap(MultiplayerScreen::itemRect(1).center());
+        for (int i = 0; i < 40; ++i) {
+            h.frame(0);
+            g.frame(0);
+        }
+        g.tap(MultiplayerScreen::itemRect(0).center());
+        for (int i = 0; i < 60; ++i) {
+            h.frame(0);
+            g.frame(0);
+        }
+        h.tap(MultiplayerScreen::itemRect(0).center());  // start
+        if (h.app.screen() != kortnen::ScreenId::Wattn) {
+            std::fprintf(stderr, "networked match did not start\n");
+            return 1;
+        }
+        auto done = [](Console& c) {
+            return c.app.screen() == kortnen::ScreenId::Wattn && c.app.wattn().mode() == Mode::MatchResult;
+        };
+        for (int f = 0; f < 800000 && !(done(h) && done(g)); ++f) {
+            h.frame(!done(h) && f % 8 == 0 ? stubn::ui::kButtonA : 0u);
+            g.frame(!done(g) && f % 8 == 4 ? stubn::ui::kButtonA : 0u);
+        }
+        for (int i = 0; i < 60; ++i) {
+            h.frame(0);
+            g.frame(0);
+        }
+        ok &= g.save(dir + "/mp-guest-result.png", scale);
+    }
     return ok ? 0 : 1;
 }

@@ -3,6 +3,7 @@
 
 #include <fat.h>
 #include <nds.h>
+#include <time.h>
 
 #include "app.hpp"
 #include "nds/radio_nds.hpp"
@@ -30,6 +31,11 @@ int main() {
     services.save = haveFs ? &saveFile : nullptr;
     services.firmwareName = radio.playerName();
     kortnen::App app(services);
+    // The DS has no random number generator. Multiplayer randomness comes
+    // from the clock, the console's identity, input timing (in App) and the
+    // noisy raw readings of the touch screen.
+    app.mixEntropy(static_cast<std::uint32_t>(time(nullptr)));
+    app.mixEntropy(radio.token());
 
     app.draw(display.top(), display.bottom(), {true, true});
     display.invalidateAll();
@@ -42,7 +48,14 @@ int main() {
         // Screen changes fade in through the hardware master brightness.
         setBrightness(3, -app.fadeLevel());
 
-        kortnen::Redraw redraw = app.update(input.read());
+        const stubn::ui::InputFrame frame = input.read();
+        if (frame.touching) {
+            touchPosition raw;
+            touchRead(&raw);
+            app.mixEntropy(static_cast<std::uint32_t>(raw.rawx) | (static_cast<std::uint32_t>(raw.rawy) << 16));
+            app.mixEntropy(static_cast<std::uint32_t>(raw.z1) | (static_cast<std::uint32_t>(raw.z2) << 16));
+        }
+        kortnen::Redraw redraw = app.update(frame);
         if (redraw.any()) {
             app.draw(display.top(), display.bottom(), redraw);
             display.invalidate(redraw.top, redraw.bottom);

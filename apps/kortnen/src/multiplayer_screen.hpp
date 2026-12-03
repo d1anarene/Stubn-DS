@@ -6,6 +6,7 @@
 #include "net_ports.hpp"
 #include "radio.hpp"
 #include "screen.hpp"
+#include "stubn/crypto/crypto.hpp"
 #include "stubn/gfx/canvas.hpp"
 #include "stubn/ui/focus_list.hpp"
 #include "stubn/ui/input.hpp"
@@ -32,7 +33,7 @@ public:
         bool back = false;
         MatchPort* startMatch = nullptr;  ///< Set when the match begins.
     };
-    Outcome update(const stubn::ui::InputFrame& input, std::uint64_t seed, const wattn::Rules& rules,
+    Outcome update(const stubn::ui::InputFrame& input, stubn::crypto::Entropy& entropy, const wattn::Rules& rules,
                    const std::string& playerName);
     void drawTop(stubn::gfx::Canvas& canvas, const Context& ctx) const;
     void drawBottom(stubn::gfx::Canvas& canvas, const Context& ctx) const;

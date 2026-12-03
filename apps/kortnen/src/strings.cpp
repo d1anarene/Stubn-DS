@@ -178,6 +178,10 @@ constexpr std::array<Row, kTexts> kStrings{{
      "Der Trumpf iber in Schlog\nsticht sogor in Rechtn."},
     {"Partien", "Partite", "Matches", "Partien"},
     {"gewonnen", "vinte", "won", "gwunnen"},
+    {"Ergebnis wird geprüft ...", "Verifica del risultato ...", "Checking the result ...",
+     "Ergebnis werd kontrolliert ..."},
+    {"Ergebnis bestätigt", "Risultato confermato", "Result confirmed", "Ergebnis passt"},
+    {"Ergebnis nicht bestätigt", "Risultato non confermato", "Result not confirmed", "Ergebnis passt nit"},
 }};
 
 constexpr std::array<Row, cards::kRankCount> kRanks{{

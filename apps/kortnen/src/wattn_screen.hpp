@@ -79,6 +79,7 @@ public:
     /// The game as currently shown (may lag behind the match log).
     const wattn::Game& game() const { return *view_; }
     int localSeat() const { return port_->localSeat(); }
+    ResultCheck resultCheck() const { return port_->resultCheck(); }
     const stubn::ui::Coach& coach() const { return coach_; }
     bool helpOpen() const { return helpOpen_; }
     /// Index of the hand card selected by a first tap (-1 if none).
@@ -173,6 +174,7 @@ private:
     std::array<std::uint32_t, wattn::kSeats> landedAt_{};  ///< When each seat's card landed.
     std::uint32_t trickShownAt_ = 0;
     std::uint32_t topAnimKey_ = 0, bottomAnimKey_ = 0;
+    ResultCheck shownCheck_ = ResultCheck::None;  ///< Fair-play verdict on screen.
     bool showTrick_ = false;
     bool paused_ = false;
     bool helpOpen_ = false;

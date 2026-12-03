@@ -118,6 +118,12 @@ Redraw App::handleNav(Nav nav) {
 Redraw App::update(const InputFrame& input) {
     ++frames_;
     if (fade_ > 0) --fade_;
+    // Input edges and their timing are the main source of randomness.
+    if (input.pressed || input.released || input.touchPressed || input.touchReleased) {
+        entropy_.mix(static_cast<std::uint32_t>(frames_));
+        entropy_.mix(input.held ^ (input.pressed << 16));
+        entropy_.mix(static_cast<std::uint32_t>(input.touch.x) | (static_cast<std::uint32_t>(input.touch.y) << 16));
+    }
     // Ignore input while a screen fades in, so taps don't hit the new screen.
     const InputFrame in = fade_ > kFadeFrames / 2 ? InputFrame{} : input;
 
@@ -139,7 +145,7 @@ Redraw App::update(const InputFrame& input) {
         case ScreenId::Appearance: return menu(appearance_.update(in, ctx_));
         case ScreenId::Multiplayer: {
             MultiplayerScreen::Outcome o =
-                multiplayer_.update(in, frames_ * 0x9E3779B97F4A7C15ull, ctx_.settings.rules(), ctx_.playerName());
+                multiplayer_.update(in, entropy_, ctx_.settings.rules(), ctx_.playerName());
             if (o.startMatch) {
                 networkGame_ = true;
                 tutorialGame_ = false;

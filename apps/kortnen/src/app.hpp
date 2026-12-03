@@ -8,6 +8,7 @@
 #include "savegame.hpp"
 #include "screen.hpp"
 #include "settings.hpp"
+#include "stubn/crypto/crypto.hpp"
 #include "stubn/gfx/canvas.hpp"
 #include "stubn/ui/input.hpp"
 #include "tutorial.hpp"
@@ -32,6 +33,9 @@ public:
 
     /// Advances one frame. Returns which screens must be redrawn.
     Redraw update(const stubn::ui::InputFrame& input);
+    /// Adds platform noise (timer values, raw touch readings, the clock) to
+    /// the randomness behind multiplayer sessions. The DS has no hardware RNG.
+    void mixEntropy(std::uint32_t noise) { entropy_.mix(noise); }
     void draw(stubn::gfx::Canvas& top, stubn::gfx::Canvas& bottom, Redraw which) const;
 
     ScreenId screen() const { return screen_; }
@@ -74,6 +78,7 @@ private:
     bool networkGame_ = false;
     bool tutorialGame_ = false;
     std::uint64_t frames_ = 0;
+    stubn::crypto::Entropy entropy_;  ///< Fed with input timing every frame.
     int fade_ = 0;  ///< Frames left in the current fade-in.
 };
 

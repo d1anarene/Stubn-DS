@@ -10,6 +10,14 @@ namespace kortnen {
 
 /// Connects the Wattn table UI to a match, wherever it runs: locally against
 /// CPUs, on this console as network host, or on a host console we joined.
+/// Fair-play check of a finished networked match (docs/design/fair-play.md).
+enum class ResultCheck : std::uint8_t {
+    None,       ///< Local game: nothing to check.
+    Checking,   ///< Waiting for the revealed random bytes (or the guests' verdicts).
+    Confirmed,  ///< Replayed and found identical.
+    Failed,     ///< Some console could not reproduce the result.
+};
+
 class MatchPort {
 public:
     virtual ~MatchPort() = default;
@@ -33,6 +41,7 @@ public:
     virtual bool humanAt(int seat) const { return seat == localSeat(); }
     /// Name of the person at `seat`, if known.
     virtual std::string_view humanName(int /*seat*/) const { return {}; }
+    virtual ResultCheck resultCheck() const { return ResultCheck::None; }
 };
 
 /// Singleplayer: the human in seat 0, CPUs elsewhere, all on this console.

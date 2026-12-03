@@ -158,6 +158,13 @@ void Game::startHand() {
         d[1] = deck[cards::kWattenDeckSize - 1];
         peekCount_[static_cast<std::size_t>(dealer_)] = 2;
     }
+    if (nextPeeks_) {
+        // Given by the authority (a replica cannot derive them from its deck).
+        peeks_ = nextPeeks_->cards;
+        for (int s = 0; s < kSeats; ++s)
+            peekCount_[static_cast<std::size_t>(s)] = nextPeeks_->count[static_cast<std::size_t>(s)] > 2 ? 2 : nextPeeks_->count[static_cast<std::size_t>(s)];
+        nextPeeks_.reset();
+    }
 
     // "Es gehen die Vier": exactly one team gestrichen, the other >= 4 behind.
     vierDecider_ = -1;
@@ -172,6 +179,7 @@ void Game::startHand() {
 
     schlag_.reset();
     trump_.reset();
+    contractHidden_ = false;
     trick_ = Trick{};
     lastTrick_ = Trick{};
     trickNumber_ = 0;
@@ -268,6 +276,46 @@ bool Game::isLegal(int seat, const Action& a) const {
 
 bool Game::apply(int seat, const Action& a) {
     if (!isLegal(seat, a)) return false;
+    return applyChecked(seat, a);
+}
+
+bool Game::applyAsReplica(int seat, const Action& a, bool hidden, int trickWinner) {
+    if (perspective_ < 0 || seat == perspective_ || a.kind != Action::Kind::Play) {
+        // Our own moves, and everything that depends only on public state,
+        // are checked as usual; hidden announcements only for phase and turn.
+        if (hidden && (a.kind == Action::Kind::AnnounceSchlag || a.kind == Action::Kind::AnnounceTrump)) {
+            if (seat != current_ || !isLegal(seat, a)) return false;
+            contractHidden_ = true;
+            return applyChecked(seat, a);  // placeholder value, never shown
+        }
+        if (!isLegal(seat, a)) return false;
+    } else {
+        // Another seat's card: we cannot see its hand, the authority checked it.
+        if (phase_ != Phase::Play || seat != current_ || seat < 0 || seat >= kSeats) return false;
+        Hand& h = hands_[static_cast<std::size_t>(seat)];
+        if (h.size() == 0 || played_.contains(a.card)) return false;
+        for (int i = 0; i < trick_.count; ++i)
+            if (trick_.cards[static_cast<std::size_t>(i)].card == a.card) return false;
+        if (!h.contains(a.card)) {
+            // Swap one placeholder for the revealed card.
+            h.remove(h.cards()[static_cast<std::size_t>(h.size() - 1)]);
+            h.add(a.card);
+        }
+    }
+    if (a.kind == Action::Kind::Play && contractHidden_ && trick_.count == kSeats - 1) {
+        // This card completes a trick we cannot judge: the authority says who won.
+        bool inTrick = trickWinner == seat;
+        for (int i = 0; i < trick_.count; ++i) inTrick |= trick_.cards[static_cast<std::size_t>(i)].seat == trickWinner;
+        if (!inTrick) return false;
+        hands_[static_cast<std::size_t>(seat)].remove(a.card);
+        trick_.cards[static_cast<std::size_t>(trick_.count++)] = {seat, a.card};
+        finishTrick(trickWinner);
+        return true;
+    }
+    return applyChecked(seat, a);
+}
+
+bool Game::applyChecked(int seat, const Action& a) {
     switch (a.kind) {
         case Action::Kind::AnnounceSchlag:
             schlag_ = a.rank;
@@ -331,12 +379,15 @@ bool Game::apply(int seat, const Action& a) {
     return true;
 }
 
-void Game::finishTrick() {
-    const Contract c = *contract();
+void Game::finishTrick(int winnerHint) {
     std::array<Card, kSeats> cards{};
     for (int i = 0; i < kSeats; ++i) cards[static_cast<std::size_t>(i)] = trick_.cards[static_cast<std::size_t>(i)].card;
-    const int w = trickWinner(cards, c, rules_);
-    trick_.winner = trick_.cards[static_cast<std::size_t>(w)].seat;
+    if (winnerHint >= 0) {
+        trick_.winner = winnerHint;
+    } else {
+        const int w = trickWinner(cards, *contract(), rules_);
+        trick_.winner = trick_.cards[static_cast<std::size_t>(w)].seat;
+    }
     for (Card card : cards) played_.insert(card);
 
     const int team = teamOf(trick_.winner);

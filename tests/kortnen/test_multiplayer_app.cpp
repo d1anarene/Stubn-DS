@@ -71,6 +71,11 @@ TEST(two_consoles_play_a_full_match_as_partners) {
         guest.step(0);
     }
     CHECK(guest.app.multiplayer().page() == MultiplayerScreen::Page::ClientLobby);
+    // Keys and committed random bytes need a few more frames.
+    for (int i = 0; i < 60; ++i) {
+        host.step(0);
+        guest.step(0);
+    }
 
     host.tap(MultiplayerScreen::itemRect(0).center());  // start
     host.settle();
@@ -97,6 +102,13 @@ TEST(two_consoles_play_a_full_match_as_partners) {
     CHECK(host.app.wattn().mode() == WattnScreen::Mode::MatchResult);
     CHECK(guest.app.wattn().mode() == WattnScreen::Mode::MatchResult);
     CHECK_EQ(host.app.wattn().game().scores()[0], guest.app.wattn().game().scores()[0]);
+    // The guest replays the match from the revealed random bytes and tells the host.
+    for (int i = 0; i < 60; ++i) {
+        host.step(0);
+        guest.step(0);
+    }
+    CHECK(guest.app.wattn().resultCheck() == ResultCheck::Confirmed);
+    CHECK(host.app.wattn().resultCheck() == ResultCheck::Confirmed);
 }
 
 TEST(guest_sees_connection_lost_when_host_leaves) {

@@ -1,7 +1,10 @@
 # Fair play: anti-cheat and ratings for multiplayer
 
-Status: **design, not implemented** (2026-12-03). Covers Kortnen DS (Wattn)
-and Raafn DS. Single-player needs none of this.
+Status (2026-12-03): **Kortnen protocol v2 implemented** (sections 2–3:
+commit–reveal seed, encrypted private hands, replay verification; identity
+keys and signatures not yet). Ratings (section 5) and Raafn (section 4) are
+still design. Covers Kortnen DS (Wattn) and Raafn DS. Single-player needs
+none of this.
 
 ## 1. The honest starting point
 
@@ -63,8 +66,8 @@ illegal cards or fake raises). Two weaknesses:
 
 ### Protocol v2
 
-1. **Lobby:** consoles exchange identity keys and set up a session key with
-   the host. Each console sends a commitment to its random bytes.
+1. **Lobby:** consoles set up a session key with the host (identity keys
+   come with ratings). Each console sends a commitment to its random bytes.
 2. **Shuffle:** the host reveals its bytes only after it has every
    commitment; guests reveal theirs to the host privately. The match seed is
    `BLAKE2b(all bytes)`. The host cannot steer it: it committed before

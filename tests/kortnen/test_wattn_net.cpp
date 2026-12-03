@@ -10,6 +10,26 @@ using namespace kortnen::wattn::net;
 
 namespace {
 
+SessionSeed seedOf(std::uint32_t n) {
+    SessionSeed s{};
+    for (std::size_t i = 0; i < s.size(); ++i)
+        s[i] = static_cast<std::uint8_t>(n * 131u + i * 7u + (n >> 8));
+    return s;
+}
+
+/// Runs the radio between one host and its guests for `frames` frames.
+void exchange(HostSession& host, std::vector<ClientSession*> guests, int frames) {
+    for (int f = 0; f < frames; ++f) {
+        HostBuffer hb = host.buildPacket();
+        for (std::size_t i = 0; i < guests.size(); ++i) {
+            guests[i]->tick();
+            guests[i]->receive(hb);
+            host.receive(static_cast<int>(i) + 1, guests[i]->buildPacket());
+        }
+        host.tick();
+    }
+}
+
 // Simulates the radio: every frame the host broadcasts, each client replies.
 // Packets are dropped at random to prove the protocol tolerates loss.
 struct Network {
@@ -18,10 +38,18 @@ struct Network {
     std::vector<CpuPlayer> brains;  // play for the human seats of clients and host
     Rng rng;
     int lossPercent;
+    /// Optional man in the middle: may change the host's broadcast.
+    void (*tamper)(HostBuffer&) = nullptr;
 
-    Network(TableMode mode, int clientCount, std::uint64_t seed, int loss)
-        : host(mode, Rules{}, 1000), rng(seed), lossPercent(loss) {
-        for (int i = 0; i < clientCount; ++i) clients.emplace_back(2000 + static_cast<std::uint32_t>(i));
+    Network(TableMode mode, int clientCount, std::uint64_t seed, int loss,
+            const Rules& rules = Rules{})
+        : host(mode, rules, 1000, seedOf(static_cast<std::uint32_t>(seed))),
+          rng(seed),
+          lossPercent(loss) {
+        for (int i = 0; i < clientCount; ++i) {
+            const auto token = 2000 + static_cast<std::uint32_t>(i);
+            clients.emplace_back(token, "", seedOf(token * 3 + static_cast<std::uint32_t>(seed)));
+        }
         for (int i = 0; i < kSeats; ++i) brains.emplace_back(seed + static_cast<std::uint64_t>(i));
     }
 
@@ -29,6 +57,7 @@ struct Network {
 
     void frame() {
         HostBuffer hb = host.buildPacket();
+        if (tamper) tamper(hb);
         for (std::size_t i = 0; i < clients.size(); ++i) {
             ClientSession& c = clients[i];
             c.tick();
@@ -67,15 +96,40 @@ struct Network {
     }
 };
 
-void runMatch(TableMode mode, int clientCount, std::uint64_t seed, int loss) {
-    Network net(mode, clientCount, seed, loss);
-    for (int i = 0; i < 300 && !net.host.ready(); ++i) net.frame();
-    CHECK(net.host.ready());
-    CHECK(net.host.start(seed * 7919));
+/// Guests may only ever hold their own cards: every other unplayed card in
+/// a replica is a placeholder.
+bool replicasHoldOnlyOwnCards(const Network& net) {
+    for (const ClientSession& c : net.clients) {
+        const Match* r = c.match();
+        if (!r) continue;
+        for (int s = 0; s < kSeats; ++s) {
+            if (s == c.seat()) continue;
+            for (Card card : r->game().hand(s).cards())
+                if (card != Card::weli()) return false;
+        }
+    }
+    return true;
+}
+
+void playToEnd(Network& net, bool checkLeaks = false) {
     for (int i = 0; i < 200000 && net.host.match()->game().phase() != Phase::MatchOver; ++i) {
         net.play();
         net.frame();
+        if (checkLeaks && !replicasHoldOnlyOwnCards(net)) {
+            CHECK(!"a guest saw cards that are not its own");
+            return;
+        }
     }
+}
+
+void runMatch(TableMode mode, int clientCount, std::uint64_t seed, int loss,
+              const Rules& rules = Rules{}) {
+    Network net(mode, clientCount, seed, loss, rules);
+    for (int i = 0; i < 600 && !net.host.ready(); ++i) net.frame();
+    CHECK(net.host.ready());
+    CHECK(net.host.start());
+    if (!net.host.match()) return;
+    playToEnd(net, true);
     CHECK(net.host.match()->game().phase() == Phase::MatchOver);
     // Let the last entries reach everybody.
     for (int i = 0; i < 300; ++i) net.frame();
@@ -85,8 +139,21 @@ void runMatch(TableMode mode, int clientCount, std::uint64_t seed, int loss) {
         CHECK_EQ(c.match()->log().size(), net.host.match()->log().size());
         CHECK_EQ(c.match()->game().scores()[0], net.host.match()->game().scores()[0]);
         CHECK_EQ(c.match()->game().scores()[1], net.host.match()->game().scores()[1]);
+        CHECK(c.verification() == Verification::Confirmed);
     }
     CHECK_EQ(static_cast<int>(net.host.replacedSeats()), 0);
+}
+
+/// Plays a whole match with a honest host and returns the guests' verdicts
+/// after `tamper` has been applied to every broadcast.
+Verification verdictWith(void (*tamper)(HostBuffer&)) {
+    Network net(TableMode::TwoPartners, 1, 77, 0);
+    for (int i = 0; i < 600 && !net.host.ready(); ++i) net.frame();
+    CHECK(net.host.start());
+    playToEnd(net);
+    net.tamper = tamper;
+    for (int i = 0; i < 300; ++i) net.frame();
+    return net.clients[0].verification();
 }
 
 }  // namespace
@@ -107,44 +174,51 @@ TEST(actions_round_trip_through_encoding) {
 }
 
 TEST(lobby_assigns_human_seats_in_join_order) {
-    HostSession host(TableMode::TwoOpponents, Rules{}, 1);
+    HostSession host(TableMode::TwoOpponents, Rules{}, 1, seedOf(1));
     CHECK_EQ(host.humansJoined(), 1);
     CHECK(!host.ready());
-    ClientSession a(10), b(11);
+    ClientSession a(10, "", seedOf(10)), b(11, "", seedOf(11));
     host.receive(1, a.buildPacket());
     host.receive(2, b.buildPacket());  // table already full: ignored
-    CHECK(host.ready());
+    CHECK_EQ(host.humansJoined(), 2);
+    CHECK(!host.ready());  // keys and random bytes still to come
     a.receive(host.buildPacket());
     b.receive(host.buildPacket());
+    exchange(host, {&a}, 30);
+    CHECK(host.ready());
     CHECK_EQ(a.seat(), 1);
     CHECK_EQ(b.seat(), -1);
     CHECK_EQ(a.humansJoined(), 2);
 }
 
 TEST(garbage_packets_are_ignored) {
-    HostSession host(TableMode::FourHumans, Rules{}, 1);
+    HostSession host(TableMode::FourHumans, Rules{}, 1, seedOf(1));
     std::array<std::uint8_t, 16> junk{};
     junk.fill(0xAB);
     host.receive(1, junk);
     CHECK_EQ(host.humansJoined(), 1);
-    ClientSession c(5);
+    ClientSession c(5, "", seedOf(5));
     std::array<std::uint8_t, 4> tiny{};
     c.receive(tiny);
     CHECK(!c.heardFromHost());
 }
 
 TEST(lobby_timeout_frees_seat) {
-    HostSession host(TableMode::TwoPartners, Rules{}, 1);
-    ClientSession a(10);
-    host.receive(1, a.buildPacket());
+    HostSession host(TableMode::TwoPartners, Rules{}, 1, seedOf(1));
+    ClientSession a(10, "", seedOf(10));
+    exchange(host, {&a}, 30);
     CHECK(host.ready());
     for (int i = 0; i <= kTimeoutFrames; ++i) host.tick();
     CHECK(!host.ready());
 }
 
-TEST(partners_match_over_perfect_link) { runMatch(TableMode::TwoPartners, 1, 1, 0); }
+TEST(partners_match_over_perfect_link) {
+    runMatch(TableMode::TwoPartners, 1, 1, 0);
+}
 
-TEST(opponents_match_over_lossy_link) { runMatch(TableMode::TwoOpponents, 1, 2, 30); }
+TEST(opponents_match_over_lossy_link) {
+    runMatch(TableMode::TwoOpponents, 1, 2, 30);
+}
 
 TEST(four_humans_over_very_lossy_link) {
     for (std::uint64_t seed = 3; seed < 6; ++seed) runMatch(TableMode::FourHumans, 3, seed, 50);
@@ -152,8 +226,8 @@ TEST(four_humans_over_very_lossy_link) {
 
 TEST(disconnected_player_is_replaced_by_cpu) {
     Network net(TableMode::FourHumans, 3, 9, 0);
-    for (int i = 0; i < 10; ++i) net.frame();
-    CHECK(net.host.start(42));
+    for (int i = 0; i < 600 && !net.host.ready(); ++i) net.frame();
+    CHECK(net.host.start());
     for (int i = 0; i < 50; ++i) {
         net.play();
         net.frame();
@@ -166,24 +240,26 @@ TEST(disconnected_player_is_replaced_by_cpu) {
     }
     CHECK(net.host.match()->game().phase() == Phase::MatchOver);
     CHECK_EQ(static_cast<int>(net.host.replacedSeats()), 1 << 2);
+    // The remaining guests still confirm: the replaced seat may play anything legal.
+    for (int i = 0; i < 300; ++i) net.frame();
+    for (ClientSession& c : net.clients) CHECK(c.verification() == Verification::Confirmed);
 }
 
 TEST(client_notices_lost_host) {
-    ClientSession c(3);
+    ClientSession c(3, "", seedOf(3));
     for (int i = 0; i <= kTimeoutFrames; ++i) c.tick();
     CHECK(c.hostLost());
 }
 
 TEST(names_are_exchanged_in_the_lobby_and_kept) {
-    HostSession host(TableMode::TwoOpponents, Rules{}, 1);
+    HostSession host(TableMode::TwoOpponents, Rules{}, 1, seedOf(1));
     host.setHostName("Vroni");
-    ClientSession guest(7, "Hansi");
-    host.receive(1, guest.buildPacket());
-    guest.receive(host.buildPacket());
+    ClientSession guest(7, "Hansi", seedOf(7));
+    exchange(host, {&guest}, 30);
     CHECK_EQ(std::string(host.seatName(1)), std::string("Hansi"));
     CHECK_EQ(std::string(guest.seatName(0)), std::string("Vroni"));
     CHECK_EQ(std::string(guest.seatName(1)), std::string("Hansi"));
-    CHECK(host.start(5));
+    CHECK(host.start());
     guest.receive(host.buildPacket());  // playing: no names in the packet
     CHECK_EQ(std::string(guest.seatName(0)), std::string("Vroni"));
 }
@@ -202,18 +278,120 @@ TEST(house_rules_reach_the_clients) {
     r.weliAlwaysTrump = true;
     r.limitRule = LimitRule::NoRaise;
     r.vierFoldPoints = 3;
-    HostSession host(TableMode::TwoPartners, r, 1);
-    ClientSession guest(7);
-    host.receive(1, guest.buildPacket());
-    CHECK(host.start(9));
-    guest.receive(host.buildPacket());
+    HostSession host(TableMode::TwoPartners, r, 1, seedOf(1));
+    ClientSession guest(7, "", seedOf(7));
+    exchange(host, {&guest}, 30);
+    CHECK(host.start());
+    exchange(host, {&guest}, 3);  // the private deal reaches the guest
     CHECK(guest.match() != nullptr);
+    if (!guest.match()) return;
     const Rules& got = guest.match()->setup().rules;
     CHECK(got.blind);
     CHECK_EQ(got.targetScore, 11);
     CHECK(got.weliAlwaysTrump);
     CHECK(got.limitRule == LimitRule::NoRaise);
     CHECK_EQ(got.vierFoldPoints, 3);
+}
+
+TEST(blindwatten_matches_are_confirmed) {
+    Rules r;
+    r.blind = true;
+    runMatch(TableMode::TwoPartners, 1, 11, 0, r);
+    runMatch(TableMode::FourHumans, 3, 12, 40, r);
+}
+
+TEST(lobby_settles_quickly_over_lossy_links) {
+    // Commitments must not keep replacing each other (a livelock would never
+    // let the host start).
+    for (std::uint64_t seed = 20; seed < 40; ++seed) {
+        Network net(TableMode::FourHumans, 3, seed, 50);
+        int frames = 0;
+        while (frames < 600 && !net.host.ready()) {
+            net.frame();
+            ++frames;
+        }
+        CHECK(frames < 600);
+    }
+}
+
+TEST(seed_needs_everyones_random_bytes) {
+    std::array<std::uint32_t, kSeats> tokens{1, 2, 3, 4};
+    std::array<Secret, kSeats> secrets{};
+    const std::uint64_t a = deriveSeed(tokens, secrets);
+    secrets[2][5] = 1;  // one console changes one bit
+    CHECK(deriveSeed(tokens, secrets) != a);
+    CHECK(commitTo(secrets[2], 3) != commitTo(secrets[2], 4));
+}
+
+TEST(host_cannot_start_before_every_guest_committed) {
+    HostSession host(TableMode::FourHumans, Rules{}, 1, seedOf(1));
+    ClientSession a(10, "", seedOf(10)), b(11, "", seedOf(11)), c(12, "", seedOf(12));
+    exchange(host, {&a, &b}, 60);
+    CHECK(!host.start());  // seat 3 still empty
+    exchange(host, {&a, &b, &c}, 60);
+    CHECK(host.start());
+}
+
+TEST(honest_host_is_confirmed) {
+    CHECK(verdictWith(nullptr) == Verification::Confirmed);
+}
+
+TEST(host_lying_about_random_bytes_is_caught) {
+    // A host that wants another shuffle must reveal bytes that do not match
+    // its commitment.
+    CHECK(verdictWith([](HostBuffer& b) {
+              if (b[2] == static_cast<std::uint8_t>(HostState::Playing) && b[20] == 1) b[32] ^= 1;
+          }) == Verification::Failed);
+}
+
+TEST(replay_rejects_a_different_seed_or_a_cheating_cpu) {
+    MatchSetup setup;
+    setup.seed = 1234;
+    setup.firstDealer = 3;
+    setup.seats = {SeatKind::Human, SeatKind::Cpu, SeatKind::Human, SeatKind::Cpu};
+    Match m(setup);
+    CpuPlayer human(5);
+    m.runCpus();
+    for (int i = 0; i < 100000 && m.game().phase() != Phase::MatchOver; ++i) {
+        const Game& g = m.game();
+        if (g.phase() == Phase::HandOver) {
+            m.nextHand();
+        } else {
+            m.submit(g.currentSeat(), human.decide(g.view(g.currentSeat())));
+        }
+        m.runCpus();
+    }
+    CHECK(m.game().phase() == Phase::MatchOver);
+    std::vector<Deal> deals;
+    std::vector<HandPeeks> peeks;
+    for (int h = 0; h < m.handsDealt(); ++h) {
+        deals.push_back(m.dealt(h));
+        peeks.push_back(m.dealtPeeks(h));
+    }
+    const auto& log = m.log();
+    const auto scores = m.game().scores();
+    CHECK(verifyMatch(setup, log, 0, deals, peeks, 0, scores) == Verification::Confirmed);
+
+    MatchSetup other = setup;
+    other.seed = 1235;
+    CHECK(verifyMatch(other, log, 0, deals, peeks, 0, scores) == Verification::Failed);
+
+    std::array<int, 2> fake = scores;
+    fake[0] += 1;
+    CHECK(verifyMatch(setup, log, 0, deals, peeks, 0, fake) == Verification::Failed);
+
+    // A CPU that does something else than the fair CPU would have done.
+    std::vector<LogEntry> bent(log.begin(), log.end());
+    bool changed = false;
+    for (std::size_t i = 0; i < bent.size() && !changed; ++i) {
+        LogEntry& e = bent[i];
+        if (e.seat == 1 && e.action.kind == Action::Kind::AnnounceSchlag) {
+            e.action = Action::schlag(e.action.rank == Rank::Six ? Rank::Seven : Rank::Six);
+            changed = true;
+        }
+    }
+    CHECK(changed);
+    CHECK(verifyMatch(setup, bent, 0, deals, peeks, 0, scores) == Verification::Failed);
 }
 
 TEST_MAIN()

@@ -127,9 +127,11 @@ Concept and roster: `docs/games/raafn.md`.
 
 Design: `docs/design/fair-play.md` (verify results, not builds).
 
-- ⏳ `packages/crypto` (Monocypher, decision D18), speed measured on the DS
-- ⏳ Wattn protocol v2: commit–reveal seed, encrypted private hands,
-  replay verification at match end (closes v1's hand leak: guests receive the seed)
+- ✅ `packages/crypto` (Monocypher 4.0.2, decision D18); ⏳ speed measured on the DS (HW-15)
+- ✅ Wattn protocol v2: commit–reveal seed, encrypted private hands,
+  Blindwatten announcements hidden until the hand is over, replay
+  verification at match end with *Ergebnis bestätigt / nicht bestätigt*
+  (closes v1's hand leak: guests received the seed)
 - ⏳ Identities, signed match records, gossip, Elo ladder of your circle
 - ⏳ Raafn: lockstep inputs with state checksums (with its wireless mode)
 - ⏳ Signed checkpoints against leaving to dodge a loss

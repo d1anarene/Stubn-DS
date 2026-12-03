@@ -6,6 +6,15 @@
 
 namespace kortnen {
 
+inline ResultCheck toCheck(wattn::net::Verification v) {
+    switch (v) {
+        case wattn::net::Verification::Confirmed: return ResultCheck::Confirmed;
+        case wattn::net::Verification::Failed: return ResultCheck::Failed;
+        case wattn::net::Verification::Pending:
+        default: return ResultCheck::Checking;
+    }
+}
+
 /// This console hosts a networked match (seat 0) and is its authority.
 class HostPort final : public MatchPort {
 public:
@@ -23,6 +32,8 @@ public:
     void update() override { pump(session_, radio_); }
     bool humanAt(int seat) const override { return session_.seatTokens()[static_cast<std::size_t>(seat)] != 0; }
     std::string_view humanName(int seat) const override { return session_.seatName(seat); }
+    /// The host trusts its own match; what counts is whether every guest confirmed it.
+    ResultCheck resultCheck() const override { return toCheck(session_.guestsVerdict()); }
 
     /// One frame of host networking (also used by the lobby).
     static void pump(wattn::net::HostSession& session, Radio& radio) {
@@ -55,6 +66,7 @@ public:
     bool connected() const override { return !session_.hostLost(); }
     bool humanAt(int seat) const override { return session_.seatTokens()[static_cast<std::size_t>(seat)] != 0; }
     std::string_view humanName(int seat) const override { return session_.seatName(seat); }
+    ResultCheck resultCheck() const override { return toCheck(session_.verification()); }
 
     static void pump(wattn::net::ClientSession& session, Radio& radio) {
         wattn::net::HostBuffer in{};

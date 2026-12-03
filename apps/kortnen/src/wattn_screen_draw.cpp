@@ -371,6 +371,15 @@ void WattnScreen::drawMatchResult(Canvas& canvas, const Context& ctx) const {
                            std::string(tr(lang, Text::Matches)) + ": " + num(st.matchesPlayed) + ", " + num(st.matchesWon) +
                                " " + std::string(tr(lang, Text::Won)),
                            {card.x, card.y + 104, card.w, 14}, col::inkSoft);
+    // Networked matches: did every console reproduce this result?
+    const ResultCheck check = port_->resultCheck();
+    if (check != ResultCheck::None) {
+        const Text t = check == ResultCheck::Confirmed ? Text::ResultConfirmed
+                       : check == ResultCheck::Failed  ? Text::ResultNotConfirmed
+                                                       : Text::ResultChecking;
+        stubn::gfx::drawTextIn(canvas, font(), tr(lang, t), {card.x, card.y + 119, card.w, 14},
+                               check == ResultCheck::Failed ? col::red : col::inkSoft);
+    }
 }
 
 void WattnScreen::drawTrickHistory(Canvas& canvas, Language lang) const {

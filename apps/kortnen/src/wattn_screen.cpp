@@ -109,7 +109,8 @@ void WattnScreen::start(MatchPort* port, TableGuide* guide) {
     tutorial_ = guide;
     const MatchSetup& setup = port_->match().setup();
     view_.emplace(setup.rules, setup.seed, setup.firstDealer);
-    if (!setup.deals.empty()) view_->setNextDeal(setup.deals[0]);
+    view_->setPerspective(setup.perspective);
+    if (!setup.deals.empty()) view_->setNextDeal(setup.deals[0], setup.peeks.empty() ? nullptr : &setup.peeks[0]);
     view_->startHand();
     shown_ = 0;
     submittedAt_ = 0;
@@ -298,7 +299,7 @@ void WattnScreen::onHumanTurnStart(const Context& ctx) {
 void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ctx) {
     Game& g = *view_;
     const int trickBefore = g.trickNumber();
-    if (!applyEntry(g, e, port_->match().setup().deals)) return;  // cannot happen with a consistent log
+    if (!applyEntry(g, e, port_->match().setup())) return;  // cannot happen with a consistent log
     ++shown_;
     if (e.seat == LogEntry::kNextHand) {
         bubbles_ = {};
@@ -424,6 +425,10 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
     if (const std::uint32_t k = handAnimKey(); k != bottomAnimKey_) {
         bottomAnimKey_ = k;
         out.redraw.bottom = true;
+    }
+    if (const ResultCheck c = port_->resultCheck(); c != shownCheck_) {
+        shownCheck_ = c;
+        out.redraw = {true, true};
     }
     const bool finished = caughtUp() && view_->phase() == Phase::MatchOver;
     if (!port_->connected() && !finished) {

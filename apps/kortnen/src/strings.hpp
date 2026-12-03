@@ -150,6 +150,9 @@ enum class Text {
     HelpGuater,
     Matches,
     Won,
+    ResultChecking,
+    ResultConfirmed,
+    ResultNotConfirmed,
     Count
 };
 

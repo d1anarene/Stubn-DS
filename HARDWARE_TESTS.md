@@ -123,6 +123,21 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 7. The language button cycles all four languages; every text fits.
 - Result: _not yet tested_
 
+### HW-15 — Fair-play multiplayer (Wattn protocol 2, two or more consoles)
+1. Host and join a table as in the multiplayer tests. "Starten" turns active
+   within about a second of everyone joining (keys and random bytes
+   exchanged); note any visible hitch when a guest joins (X25519 takes
+   longest on the ARM9).
+2. Play a match to the end with two and with four consoles. Every guest's
+   result screen shows "Ergebnis wird geprüft ..." briefly, then "Ergebnis
+   bestätigt"; the host shows the same line once all guests confirmed. Note
+   how long the check takes on a guest.
+3. Repeat with Blindwatten: guests who are not announcers never see Schlag
+   or Trumpf before the hand ends; the announcers do.
+4. Two matches in a row on the same consoles give different deals.
+5. Switch a guest off mid-match: the others still finish and confirm.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

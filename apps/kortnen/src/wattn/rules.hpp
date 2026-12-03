@@ -173,8 +173,14 @@ struct PlayerView {
     const Rules* rules;
 };
 
-/// Cards for each seat, for scripted deals (tutorials, tests).
+/// Cards for each seat, for scripted deals (tutorials, tests, network replicas).
 using Deal = std::array<std::array<Card, kHandSize>, kSeats>;
+
+/// Cards each seat may look at after the deal (cut card, dealer's peek).
+struct HandPeeks {
+    std::array<std::array<Card, 2>, kSeats> cards{};
+    std::array<std::uint8_t, kSeats> count{};
+};
 
 /// One match of Watten between two teams.
 class Game {
@@ -183,8 +189,26 @@ public:
 
     /// Shuffles and deals a new hand. Valid at the start and in HandOver.
     void startHand();
-    /// Makes the next startHand() deal exactly these cards (scripted games).
-    void setNextDeal(const Deal& deal) { nextDeal_ = deal; }
+    /// Makes the next startHand() deal exactly these cards (scripted games),
+    /// optionally with the peeks each seat gets (else derived from the deck).
+    void setNextDeal(const Deal& deal, const HandPeeks* peeks = nullptr) {
+        nextDeal_ = deal;
+        nextPeeks_.reset();
+        if (peeks) nextPeeks_ = *peeks;
+    }
+
+    /// Network replica seen from `seat`: only that seat's cards are real; the
+    /// other hands hold placeholders and the authority has validated their
+    /// moves. Use applyAsReplica() for actions from the authority's log.
+    void setPerspective(int seat) { perspective_ = seat; }
+    int perspective() const { return perspective_; }
+    /// Applies an action the authority already validated. `hidden`: an
+    /// announcement whose value this seat may not know (Blindwatten); the
+    /// tricks are then decided by `trickWinner` (the seat the authority says
+    /// took the trick this play completes).
+    bool applyAsReplica(int seat, const Action& action, bool hidden, int trickWinner);
+    /// Whether this replica holds placeholder announcements this hand.
+    bool contractHidden() const { return contractHidden_; }
 
     /// Applies `action` for `seat`. Returns false (and changes nothing) if the
     /// action is not legal right now.
@@ -236,7 +260,8 @@ public:
     PlayerView view(int seat) const;
 
 private:
-    void finishTrick();
+    void finishTrick(int winnerHint = -1);
+    bool applyChecked(int seat, const Action& action);
     void finishHand(int winningTeam, bool byFold);
 
     Rules rules_;
@@ -261,6 +286,9 @@ private:
     std::array<std::array<Card, 2>, kSeats> peeks_{};
     std::array<int, kSeats> peekCount_{};
     std::optional<Deal> nextDeal_;
+    std::optional<HandPeeks> nextPeeks_;
+    int perspective_ = -1;
+    bool contractHidden_ = false;
     int handWinner_ = -1;
     bool handEndedByFold_ = false;
     int handsPlayed_ = 0;

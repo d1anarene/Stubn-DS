@@ -10,6 +10,15 @@
 
 namespace kortnen {
 
+namespace {
+wattn::net::SessionSeed freshSeed(stubn::crypto::Entropy& entropy, std::uint32_t token) {
+    entropy.mix(token);
+    wattn::net::SessionSeed s{};
+    entropy.draw(s);
+    return s;
+}
+}  // namespace
+
 using stubn::gfx::Canvas;
 using stubn::gfx::Rect;
 using stubn::ui::FocusList;
@@ -87,7 +96,7 @@ void MultiplayerScreen::stop() {
     foundCount_ = 0;
 }
 
-MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, std::uint64_t seed,
+MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, stubn::crypto::Entropy& entropy,
                                                      const wattn::Rules& rules, const std::string& playerName) {
     Outcome out;
     ++frames_;
@@ -96,8 +105,10 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
     switch (page_) {
         case Page::HostLobby: {
             const int before = host_->humansJoined();
+            const bool wasReady = host_->ready();
             HostPort::pump(*host_, radio_);
-            if (host_->humansJoined() != before) out.redraw = {true, true};
+            // "Start" lights up once every guest's key and random bytes are in.
+            if (host_->humansJoined() != before || host_->ready() != wasReady) out.redraw = {true, true};
             break;
         }
         case Page::Scan:
@@ -113,7 +124,8 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
         case Page::Joining:
             switch (radio_.joinState()) {
                 case Radio::JoinState::Connected:
-                    client_.emplace(radio_.token(), playerName.empty() ? radio_.playerName() : playerName);
+                    client_.emplace(radio_.token(), playerName.empty() ? radio_.playerName() : playerName,
+                                    freshSeed(entropy, radio_.token()));
                     go(Page::ClientLobby);
                     out.redraw = {true, true};
                     break;
@@ -181,7 +193,7 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
             }
             {
                 const auto mode = static_cast<TableMode>(chosen);
-                host_.emplace(mode, rules, radio_.token());
+                host_.emplace(mode, rules, radio_.token(), freshSeed(entropy, radio_.token()));
                 host_->setHostName(playerName.empty() ? radio_.playerName() : playerName);
                 const int clients = host_->humansNeeded() - 1;
                 if (!radio_.startHost(clients)) {
@@ -193,7 +205,7 @@ MultiplayerScreen::Outcome MultiplayerScreen::update(const InputFrame& input, st
             }
             break;
         case Page::HostLobby:
-            if (chosen == 0 && host_->start(seed)) {
+            if (chosen == 0 && host_->start()) {
                 radio_.closeLobby();
                 hostPort_.emplace(*host_, radio_);
                 out.startMatch = &*hostPort_;

@@ -79,13 +79,40 @@ WattnScreen ─ HostPort ─ net::HostSession ─┐            ┌─ net::Clie
 
 - **Host = authority.** It owns the `Match`, runs the CPU seats and validates
   every action. Each frame it broadcasts one 96-byte packet (multiplayer CMD
-  frame): seat owners, match setup (seed, rules) and up to 20 log entries
-  starting at the slowest client's position. In the lobby, where there is no
-  log yet, the same space carries the players' names.
-- **Clients** answer every CMD frame with a 32-byte REPLY: their token, name, how
-  much of the log they have, and at most one pending action tagged with the
-  log size it was made against. The host ignores stale actions, so nothing is
-  applied twice.
+  frame): seat owners, rules, up to 12 log entries starting at the slowest
+  client's position and one encrypted *private block* for one guest in turn.
+  In the lobby the same space rotates through three pages: names; the host's
+  public key and commitments of seats 0–1; commitments of seats 2–3.
+- **Clients** answer every CMD frame with a 32-byte REPLY: their token, how
+  much of the log they have, at most one pending action tagged with the log
+  size it was made against, and a rotating 16-byte chunk (name, public key
+  halves, commitment, sealed random bytes). The host ignores stale actions,
+  so nothing is applied twice.
+- **Fair play (protocol 2, `docs/design/fair-play.md`).** Nobody picks the
+  shuffle: every console commits to 16 random bytes (`BLAKE2b(token ‖ bytes)`)
+  and the guests reveal theirs to the host, encrypted, only after every
+  commitment is on the table; the seed is a hash over all of them. Guests
+  never get the seed during the match. Their replica `Match` holds only
+  their own cards (sent in the private block, XChaCha20-Poly1305 with an
+  X25519 session key) and placeholders for everyone else; other players'
+  cards arrive when they are played. In Blindwatten the announcements stay
+  hidden in the log (`0xFF`) until the hand is over, the trick winner rides
+  along with each card, and only the two announcers get the values,
+  privately. When the match is over and everyone has the whole log, the host
+  reveals all random bytes. Each guest checks them against the commitments,
+  replays the whole match with full knowledge (deals, legality of every
+  move, every CPU decision via `Match::cpuSeed`, the final score) and shows
+  *Ergebnis bestätigt* or *Ergebnis nicht bestätigt*; it reports its verdict
+  back so the host shows the same line.
+- **Lobby convergence.** A guest commits only once it knows its seat and the
+  host's commitment; the host shows a commitment only for the roster epoch
+  (a counter of seat changes) it was made for, and starts only when every
+  guest's 7-bit digest of the commitments it has seen matches. If a
+  commitment changes after a guest has revealed, that guest draws new bytes
+  (the host could otherwise steer the seed through an accomplice).
+- **Randomness:** the DS has no hardware RNG. `stubn::crypto::Entropy`
+  (BLAKE2b pool) is fed with input edges and their frame numbers, raw
+  touch-screen readings, the clock and the console token.
 - **Loss tolerance** comes for free: every frame repeats the current state, so
   a dropped packet is simply superseded. Tests run full matches with 50 %
   packet loss and check every console ends with an identical log and score.
