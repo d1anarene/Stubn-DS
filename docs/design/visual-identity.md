@@ -26,15 +26,14 @@ The default deck **Tirol** is drawn from scratch as pixel art in the spirit of
 the traditional Salzburg / Tyrolean pattern, with **readability at the native
 256×192 resolution as the first goal**:
 
-- white card stock with a strong ink edge, no decorative frame;
+- warm ivory card stock with a strong ink edge, no decorative frame;
 - a bold index on every card: 11 px rank glyphs with 2 px strokes and Arabic
   numerals (7–10, U, O, K, A, W) top-left, the full 11 px suit symbol
   top-right — on face cards too, independent of the illustration;
 - suits that differ in silhouette *and* colour: red heart pointing down, green
-  leaf pointing up, round yellow bell with a red band, brown acorn under a
-  wide dark cap;
-- number cards show one large (2×, 22 px) suit symbol — the index gives the
-  number — instead of many tiny pips;
+  leaf pointing up, round gold bell with a red band and green base, upright red-and-gold
+  acorn in a green cup;
+- number cards carry seven to ten 7 px pips arranged around a centre line;
 - Unter, Ober and König keep their personality: costumed figures in a framed
   picture tinted in their suit's colour (Unter holds his suit low, Ober
   raises it, König holds it before his chest). They are the base of the

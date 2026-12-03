@@ -3,78 +3,95 @@
 #include "fight.hpp"
 
 namespace raafn {
-
-using stubn::gfx::Canvas;
-using stubn::gfx::Color;
-using stubn::gfx::hex;
-
 namespace {
 
-struct Peak {
-    int x, top, halfWidth;
-};
+using gfx::Canvas;
+using gfx::Color;
+using gfx::hex;
+using gfx::Point;
 
-// Jagged Dolomite towers, left to right: (x, summit y, half width at the foot).
-constexpr Peak kPeaks[] = {{-10, 70, 46}, {30, 52, 30},  {58, 40, 22},  {78, 58, 26},
-                           {104, 34, 20}, {122, 46, 18}, {142, 30, 24}, {168, 50, 26},
-                           {196, 38, 22}, {222, 60, 30}, {262, 48, 40}};
-constexpr int kMountainFoot = 132;
-
-/// Height of the massif at column x: the highest peak triangle there.
-int ridgeY(int x) {
-    int best = kMountainFoot;
-    for (const Peak& p : kPeaks) {
-        const int d = x > p.x ? x - p.x : p.x - x;
-        if (d >= p.halfWidth) continue;
-        // Dolomite towers: a gently sloping crown, then sheer walls.
-        const int crown = p.halfWidth / 2;
-        const int y =
-            d < crown ? p.top + d / 3
-                      : p.top + crown / 3 + (kMountainFoot - p.top) * 2 * (d - crown) / p.halfWidth;
-        if (y < best) best = y;
+// The skyline is a single broken limestone ridge. Separate sunlit facets
+// below it give the towers volume without adding noise behind the fighters.
+template <unsigned N>
+void ridge(Canvas& c, const Point (&line)[N], int floor, Color color) {
+    for (unsigned i = 1; i < N; ++i) {
+        const Point a = line[i - 1], b = line[i];
+        for (int x = a.x; x < b.x; ++x) {
+            const int y = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+            c.vline(x, y, floor - y, color);
+        }
     }
-    return best;
+}
+
+void pine(Canvas& c, int x, int foot, int height, Color color) {
+    c.vline(x, foot - height, height, color);
+    for (int i = 0; i < height - 2; ++i) {
+        const int half = i / 4 - ((i % 5 == 0 && i > 5) ? 1 : 0);
+        c.hline(x - half, foot - height + i, 2 * half + 1, color);
+    }
 }
 
 }  // namespace
 
-void drawRosengarten(Canvas& canvas) {
-    // Sky: evening bands from violet to apricot.
-    constexpr Color sky[] = {hex(0x3B2F5E), hex(0x56407A), hex(0x7C5290), hex(0xA9648F),
-                             hex(0xD27E86), hex(0xEE9F7E), hex(0xF7C08A), hex(0xFAD9A0)};
-    for (int i = 0; i < 8; ++i) canvas.fillRect({0, i * 16, canvas.width(), 16}, sky[i]);
+void drawRosengarten(Canvas& c) {
+    for (int y = 0; y < 144; ++y)
+        c.hline(0, y, c.width(), gfx::mix(hex(0x65577B), hex(0xFFD59D), y * 256 / 144));
 
-    // Peaks glowing pink on the west (left-lit) faces, shaded on the east.
-    const Color lit = hex(0xF08C8C), glow = hex(0xF7B3A0), shade = hex(0xA85A6E),
-                rock = hex(0x7A3F5A);
-    for (int x = 0; x < canvas.width(); ++x) {
-        const int top = ridgeY(x);
-        const int prev = ridgeY(x - 1);
-        const bool sunny = top <= prev;  // ridge rising toward the right faces the sun
-        canvas.vline(x, top, kMountainFoot - top, sunny ? lit : shade);
-        canvas.setPixel(x, top, sunny ? glow : rock);
-        // Vertical cracks of the towers.
-        if ((x & 7) == 3 && top + 8 < kMountainFoot)
-            canvas.vline(x, top + 6, (kMountainFoot - top) / 2, rock);
+    constexpr int sunR = 12;
+    for (int y = -sunR; y <= sunR; ++y) {
+        int dx = sunR;
+        while (dx * dx + y * y > sunR * sunR) --dx;
+        c.hline(202 - dx, 55 + y, dx * 2 + 1, hex(0xFFE0A6));
     }
+    const Color cloud = hex(0xEBB4A4);
+    c.hline(174, 58, 48, cloud);
+    c.hline(182, 60, 33, cloud);
+    c.hline(26, 47, 29, hex(0xBE97A4));
 
-    // Larch meadow and a row of dark pines.
-    canvas.fillRect({0, kMountainFoot, canvas.width(), 30}, hex(0x5E8A3E));
-    const Color pine = hex(0x2F4F2A);
-    for (int x = 4; x < canvas.width(); x += 11) {
-        const int h = 10 + ((x * 7) & 7);
-        for (int y = 0; y < h; ++y)
-            canvas.hline(x - y / 3, kMountainFoot + 14 - h + y, 1 + 2 * (y / 3), pine);
+    constexpr Point horizon[] = {{0, 86},   {20, 65},  {35, 72},  {61, 54},  {76, 66},
+                                 {94, 56},  {120, 80}, {157, 52}, {171, 60}, {184, 55},
+                                 {210, 81}, {235, 61}, {256, 72}};
+    ridge(c, horizon, 145, hex(0xB28A99));
+    constexpr Point massif[] = {{0, 105},  {12, 97},  {27, 73},  {34, 71},  {37, 52},  {42, 48},
+                                {45, 52},  {49, 51},  {52, 65},  {59, 67},  {66, 47},  {72, 45},
+                                {75, 53},  {78, 52},  {82, 74},  {90, 77},  {97, 57},  {102, 56},
+                                {107, 67}, {113, 66}, {119, 83}, {133, 90}, {147, 84}, {161, 93},
+                                {174, 81}, {180, 67}, {185, 65}, {190, 77}, {196, 79}, {201, 71},
+                                {206, 74}, {213, 91}, {225, 96}, {238, 82}, {245, 85}, {256, 74}};
+    ridge(c, massif, 146, hex(0xAC7883));
+    auto facet = [&](int x, int y, int width, int depth) {
+        for (int i = 0; i < depth; ++i) {
+            const int drift = i / 5;
+            const int w = width * (depth - i) / depth + 1;
+            c.hline(x - drift, y + i, w, hex(0xD99890));
+            if (i < depth / 2) c.hline(x - drift, y + i, w / 2 + 1, hex(0xECB29C));
+        }
+    };
+    facet(37, 53, 7, 36);
+    facet(67, 48, 5, 45);
+    facet(97, 59, 5, 30);
+    facet(181, 69, 4, 26);
+    constexpr Point scree[] = {{0, 126},   {34, 108},  {53, 110},  {68, 103},
+                               {91, 112},  {117, 98},  {139, 105}, {159, 101},
+                               {179, 110}, {215, 104}, {241, 116}, {256, 105}};
+    ridge(c, scree, 151, hex(0x9E7C88));
+    constexpr Point hill[] = {{0, 112},   {25, 119},  {48, 117},  {90, 132},
+                              {112, 129}, {139, 121}, {161, 120}, {190, 113},
+                              {213, 109}, {240, 112}, {256, 106}};
+    ridge(c, hill, 154, hex(0x646C73));
+    constexpr Point meadow[] = {{0, 141},   {35, 137},  {77, 143},  {111, 141},
+                                {158, 147}, {207, 134}, {234, 137}, {256, 130}};
+    ridge(c, meadow, 161, hex(0x5C756A));
+    for (int x = -2; x < 264; x += 7 + ((x + 4) & 3))
+        pine(c, x, 150 - ((x + 2) & 3), 9 + ((x + 5) & 7), hex(0x415B58));
+
+    c.fillRect({0, 153, 256, 39}, hex(0xB99474));
+    c.hline(0, 153, 256, hex(0x8B8A6E));
+    for (int x = 1; x < 256; x += 13 + (x & 7)) {
+        c.hline(x, 158 + (x & 7), 3 + (x & 3), hex(0xC8A383));
+        c.hline(x + 4, 176 + (x & 3), 4, hex(0xA8836B));
     }
-
-    // Fighting ground: trampled earth with grass edge and pebbles.
-    canvas.fillRect({0, kMountainFoot + 22, canvas.width(), canvas.height()}, hex(0x9A7650));
-    canvas.hline(0, kMountainFoot + 22, canvas.width(), hex(0x4F7A32));
-    canvas.fillRect({0, kGroundY, canvas.width(), canvas.height() - kGroundY}, hex(0x7E5C3C));
-    for (int x = 7; x < canvas.width(); x += 23)
-        canvas.fillRect({x, kGroundY + 3 + (x & 3), 2, 1}, hex(0x5E4430));
-    for (int x = 15; x < canvas.width(); x += 37)
-        canvas.fillRect({x, kMountainFoot + 28 + (x & 7), 3, 1}, hex(0x7E5C3C));
+    c.fillRect({0, kGroundY + 4, 256, 7}, hex(0x987866));
 }
 
 }  // namespace raafn

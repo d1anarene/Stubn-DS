@@ -9,10 +9,25 @@
 
 namespace raafn {
 
-enum class Move : std::uint8_t { Idle, Walk, Punch, Kick, Hit, Block, Ko, Jump, Crouch, LowPunch, LowKick, Count };
+enum class Move : std::uint8_t {
+    Idle,
+    Walk,
+    Punch,
+    Kick,
+    Hit,
+    Block,
+    Ko,
+    Jump,
+    Crouch,
+    LowPunch,
+    LowKick,
+    Count
+};
 inline constexpr int kMoveCount = static_cast<int>(Move::Count);
 
-constexpr bool isLowAttack(Move m) { return m == Move::LowPunch || m == Move::LowKick; }
+constexpr bool isLowAttack(Move m) {
+    return m == Move::LowPunch || m == Move::LowKick;
+}
 
 constexpr bool isAttack(Move m) {
     return m == Move::Punch || m == Move::Kick || isLowAttack(m);
@@ -34,6 +49,8 @@ struct FighterArt {
     const FighterMove& move(Move m) const { return moves[static_cast<int>(m)]; }
 };
 
+extern const FighterArt& oetziArt;
+extern const FighterArt& laurinArt;
 extern const FighterArt* const kRoster[];
 extern const int kRosterSize;
 

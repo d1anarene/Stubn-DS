@@ -5,8 +5,7 @@ game in which South Tyrol's legends fight it out on the region's landmarks.
 It is an original game in the genre, not a copy of an existing one: own
 characters, art, moves and rules.
 
-Working title. Status: training room with the first fighter (Ötzi). See
-ROADMAP.md (M9).
+Ötzi trains on the Rosengarten and faces König Laurin in a timed duel.
 
 ## Principles
 
@@ -29,8 +28,15 @@ ROADMAP.md (M9).
 | Walk / back off | ◀ ▶ | arrow pads (hold) |
 | Punch (*Watschn*) | A (or Y) | "Schlag" |
 | Kick | B (or X) | "Tritt" |
+| Jump / aerial attack | ↑, then A or B in the air | Jump, then Punch or Kick |
+| Crouch / guard low | ↓ (hold) | Crouch (hold) |
+| Low punch / low kick | ↓ + A / B | Low punch / Low kick |
 | Block | R or L (hold) | "Block" (hold) |
 | Leave | START / SELECT | "Zurück" |
+
+Crouching ducks a standing punch and guards against low attacks. A standing kick
+can catch a crouching opponent. A low attack slips past a standing guard.
+Jump early enough to clear a sweep.
 
 Planned: specials as short D-pad motions plus A/B, and as one tap on a
 special button on the touchscreen (every action reachable by touch).
@@ -41,7 +47,7 @@ special button on the touchscreen (every action reachable by touch).
 | --- | --- | --- |
 | **Ötzi** ✅ | balanced, for beginners | copper axe throw, arrow shot, "Thawing out" |
 | **Andreas Hofer** | strong, slow | sabre strike, Schützen volley, beard ram |
-| **König Laurin** | trickster | invisibility cap, rose tendrils, dwarf strike |
+| **König Laurin** ✅ | trickster | invisibility cap, rose tendrils, dwarf strike |
 | **Yeti** | heavyweight | snowball, avalanche, roar that stuns (a wink at a famous mountaineer's yeti search; the mountaineer himself does not appear) |
 | **Krampus** | fast, aggressive | chain whip, birch rod, bell din |
 | **Schlernhexe** | zoner | hail cloud, broom dive, thunderstorm |
@@ -81,13 +87,14 @@ Rosengarten at sunset ✅ (training room), Bozner Lauben, Sellajoch, a
 Törggele parlour, the glacier where Ötzi was found, Schlern (the witches'
 home).
 
-## Modes (plan)
+## Modes
 
 1. Training room ✅: practise against a passive sparring partner.
-2. Versus CPU: best of three rounds, round timer, fair CPU (reacts only to
-   what a player could see: positions and visible moves).
-3. Story ladder through the stages ending with the Tatzelwurm.
-4. Two consoles over local wireless (each needs the ROM). Fighting games
+2. Duel ✅: first to two round wins. A K.O. ends the round early. At 45 seconds,
+   the fighter with more health wins. A tie replays the round. Laurin chooses moves
+   from visible poses and distance at intervals. After the match, select Rematch.
+3. Planned: story ladder through the stages ending with the Tatzelwurm.
+4. Planned: two consoles over local wireless (each needs the ROM). Fighting games
    need tight timing, so this comes after the CPU mode works well.
 
 ## Technology

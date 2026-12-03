@@ -130,7 +130,7 @@ pose jump
   arm-block 16 15
 
 pose ko
-  ko 2 39
+  ko 2 36
 
 move idle loop
   frame 520 stand

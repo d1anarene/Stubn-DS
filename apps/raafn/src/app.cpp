@@ -23,7 +23,7 @@ namespace {
 constexpr int kW = gfx::kScreenWidth;
 constexpr int kH = gfx::kScreenHeight;
 constexpr int kKoPause = 150;  // frames before the partner gets up again
-constexpr int kTitleButtons = 2;
+constexpr int kTitleButtons = 3;
 
 bool inside(const Rect& r, gfx::Point p) {
     return p.x >= r.x && p.y >= r.y && p.x < r.right() && p.y < r.bottom();
@@ -39,49 +39,60 @@ void drawArrow(Canvas& c, const Rect& r, bool right, gfx::Color color) {
 
 }  // namespace
 
-App::App() : stage_(static_cast<std::size_t>(kW * kH)), fight_(*kRoster[0], 0, *kRoster[0], 1) {
+App::App() : stage_(static_cast<std::size_t>(kW * kH)), fight_(oetziArt, 0, laurinArt, 0) {
     Canvas c(stage_.data(), kW, kH);
     drawRosengarten(c);
 }
 
 Rect App::padRect(Pad p) {
     switch (p) {
-        case Pad::Left:
-            return {8, 100, 60, 40};
-        case Pad::Right:
-            return {72, 100, 60, 40};
+        case Pad::Jump:
+            return {6, 48, 76, 31};
         case Pad::Punch:
-            return {144, 52, 104, 38};
+            return {90, 48, 76, 31};
         case Pad::Kick:
-            return {144, 96, 104, 38};
+            return {174, 48, 76, 31};
+        case Pad::Crouch:
+            return {6, 98, 76, 31};
+        case Pad::LowPunch:
+            return {90, 98, 76, 31};
+        case Pad::LowKick:
+            return {174, 98, 76, 31};
+        case Pad::Left:
+            return {6, 148, 76, 34};
+        case Pad::Right:
+            return {90, 148, 76, 34};
         case Pad::Block:
-            return {144, 140, 104, 38};
+            return {174, 148, 76, 34};
         case Pad::Back:
-            return {8, 8, 84, 28};
+            return {6, 4, 76, 25};
         default:
             return {};
     }
 }
 
 Rect App::titleButton(int i) {
-    return {48, 96 + i * 40, 160, 32};
+    return {43, 61 + i * 36, 170, 30};
 }
 
-void App::startTraining() {
-    fight_ = Fight(*kRoster[0], 0, *kRoster[0], 1);
-    koTimer_ = 0;
+void App::startRound(Screen mode) {
+    fight_ = Fight(oetziArt, 0, mode == Screen::Duel ? laurinArt : oetziArt,
+                   mode == Screen::Training ? 1 : 0);
+    koTimer_ = impactTicks_ = 0;
     padHeld_ = 0;
-    screen_ = Screen::Training;
+    screen_ = mode;
+    duel_.nextRound();
 }
 
 Redraw App::update(const InputFrame& in) {
-    return screen_ == Screen::Title ? updateTitle(in) : updateTraining(in);
+    return screen_ == Screen::Title ? updateTitle(in) : updateArena(in);
 }
 
 Redraw App::updateTitle(const InputFrame& in) {
     int activate = -1;
     if (in.isRepeated(stubn::ui::kButtonUp | stubn::ui::kButtonDown)) {
-        focus_ = 1 - focus_;
+        focus_ = (focus_ + (in.isRepeated(stubn::ui::kButtonUp) ? kTitleButtons - 1 : 1)) %
+                 kTitleButtons;
         return {false, true};
     }
     if (in.isPressed(stubn::ui::kButtonA)) activate = focus_;
@@ -89,11 +100,12 @@ Redraw App::updateTitle(const InputFrame& in) {
         for (int i = 0; i < kTitleButtons; ++i)
             if (inside(titleButton(i), in.touch)) activate = focus_ = i;
     }
-    if (activate == 0) {
-        startTraining();
+    if (activate == 0 || activate == 1) {
+        duel_ = {};
+        startRound(activate == 0 ? Screen::Duel : Screen::Training);
         return {true, true};
     }
-    if (activate == 1) {
+    if (activate == 2) {
         lang_ = static_cast<Language>((static_cast<int>(lang_) + 1) %
                                       static_cast<int>(Language::Count));
         return {true, true};
@@ -101,7 +113,7 @@ Redraw App::updateTitle(const InputFrame& in) {
     return {};
 }
 
-Redraw App::updateTraining(const InputFrame& in) {
+Redraw App::updateArena(const InputFrame& in) {
     // Touch: a pad is held while the stylus is on it.
     std::uint32_t touchPads = 0;
     if (in.touching || in.touchPressed) {
@@ -115,6 +127,16 @@ Redraw App::updateTraining(const InputFrame& in) {
         return {true, true};
     }
 
+    if (screen_ == Screen::Duel && duel_.roundOver) {
+        for (int i = 0; i < 2; ++i) fight_.fighter(i).advanceFrame();
+        if (in.isPressed(stubn::ui::kButtonA) ||
+            (in.touchPressed && inside(titleButton(1), in.touch))) {
+            if (duel_.complete()) duel_ = {};
+            startRound(Screen::Duel);
+            return {true, true};
+        }
+        return {true, false};
+    }
     const Fighter& me = fight_.fighter(0);
     const bool left = in.isHeld(stubn::ui::kButtonLeft) || pad(Pad::Left);
     const bool right = in.isHeld(stubn::ui::kButtonRight) || pad(Pad::Right);
@@ -127,9 +149,28 @@ Redraw App::updateTraining(const InputFrame& in) {
               (in.touchPressed && pad(Pad::Kick));
     p0.block = in.isHeld(stubn::ui::kButtonR | stubn::ui::kButtonL) || pad(Pad::Block);
 
-    // The sparring partner just stands there, and gets up after a K.O.
-    fight_.update(p0, Intent{});
-    if (fight_.fighter(1).knockedOut() && ++koTimer_ >= kKoPause) {
+    p0.jump = in.isPressed(stubn::ui::kButtonUp) || (in.touchPressed && pad(Pad::Jump));
+    p0.crouch = in.isHeld(stubn::ui::kButtonDown) || pad(Pad::Crouch) || pad(Pad::LowPunch) ||
+                pad(Pad::LowKick);
+    p0.punch |= in.touchPressed && pad(Pad::LowPunch);
+    p0.kick |= in.touchPressed && pad(Pad::LowKick);
+
+    const Intent opponent = screen_ == Screen::Duel ? duel_.opponent(fight_) : Intent{};
+    const Fight::Events events = fight_.update(p0, opponent);
+    if (impactTicks_ > 0) --impactTicks_;
+    for (int i = 0; i < 2; ++i) {
+        if (events.toFighter[i] == HitResult::None) continue;
+        const Fighter& attacker = fight_.fighter(1 - i);
+        const Fighter& target = fight_.fighter(i);
+        impact_ = {target.x + (target.facingRight ? 11 : -11),
+                   kGroundY - attacker.height() - (isLowAttack(attacker.move) ? 29 : 68)};
+        blocked_ = events.toFighter[i] == HitResult::Blocked;
+        impactTicks_ = 6;
+    }
+    if (screen_ == Screen::Duel) {
+        duel_.judge(fight_.fighter(0).health, fight_.fighter(1).health);
+        if (duel_.roundOver) return {true, true};
+    } else if (fight_.fighter(1).knockedOut() && ++koTimer_ >= kKoPause) {
         Fighter& partner = fight_.fighter(1);
         partner.health = kMaxHealth;
         partner.start(Move::Idle);
@@ -140,9 +181,11 @@ Redraw App::updateTraining(const InputFrame& in) {
     if (left) shown |= 1u << static_cast<int>(Pad::Left);
     if (right) shown |= 1u << static_cast<int>(Pad::Right);
     if (in.isHeld(stubn::ui::kButtonA | stubn::ui::kButtonY))
-        shown |= 1u << static_cast<int>(Pad::Punch);
+        shown |= 1u << static_cast<int>(p0.crouch ? Pad::LowPunch : Pad::Punch);
     if (in.isHeld(stubn::ui::kButtonB | stubn::ui::kButtonX))
-        shown |= 1u << static_cast<int>(Pad::Kick);
+        shown |= 1u << static_cast<int>(p0.crouch ? Pad::LowKick : Pad::Kick);
+    if (p0.jump) shown |= 1u << static_cast<int>(Pad::Jump);
+    if (in.isHeld(stubn::ui::kButtonDown)) shown |= 1u << static_cast<int>(Pad::Crouch);
     if (p0.block) shown |= 1u << static_cast<int>(Pad::Block);
     const bool bottomChanged = shown != padHeld_;
     padHeld_ = shown;
@@ -154,92 +197,149 @@ void App::draw(Canvas& top, Canvas& bottom, Redraw what) {
         if (what.any()) drawTitle(top, bottom);
         return;
     }
-    if (what.top) drawTrainingTop(top);
-    if (what.bottom) drawTrainingBottom(bottom);
+    if (what.top) drawArenaTop(top);
+    if (what.bottom) drawArenaBottom(bottom);
 }
 
 void App::drawTitle(Canvas& top, Canvas& bottom) {
     std::memcpy(top.pixels(), stage_.data(), stage_.size() * sizeof(gfx::Color));
     const auto& font = stubnSans();
-    top.fillRoundRect({40, 24, 176, 52}, tok::radius::md, col::ink);
-    gfx::drawTextIn(top, font, "Raafn DS", {40, 28, 176, 26}, col::brass, gfx::Align::Center, 2);
-    gfx::drawTextIn(top, font, tr(lang_, Text::Tagline), {40, 54, 176, 18}, col::paper);
+    top.fillRoundRect({40, 4, 176, 50}, tok::radius::md, col::ink);
+    gfx::drawTextIn(top, font, "Raafn DS", {40, 8, 176, 26}, col::brass, gfx::Align::Center, 2);
+    gfx::drawTextIn(top, font, tr(lang_, Text::Tagline), {40, 34, 176, 18}, col::paper);
     Fighter hero;
-    hero.art = kRoster[0];
-    hero.x = 128;
+    hero.art = &oetziArt;
+    hero.x = 76;
+    drawFighter(top, hero);
+    hero.art = &laurinArt;
+    hero.facingRight = false;
+    hero.x = 184;
     drawFighter(top, hero);
 
-    bottom.fillPattern(bottom.bounds(), col::woodDark, col::woodDeep, 6);
-    gfx::drawTextIn(bottom, font, "Raafn DS", {0, 40, kW, 24}, col::paper, gfx::Align::Center, 2);
+    bottom.clear(gfx::hex(0x382F40));
+    bottom.fillRect({0, 0, kW, 33}, gfx::hex(0x2A2431));
+    bottom.hline(0, 32, kW, gfx::hex(0x8B6B66));
+    gfx::drawTextIn(bottom, font, "Raafn DS", {0, 19, kW, 24}, col::paper, gfx::Align::Center, 2);
     const std::string language = std::string(tr(lang_, Text::LanguageLabel)) + ": " +
                                  std::string(tr(lang_, Text::LanguageName));
-    stubn::ui::drawButton(bottom, titleButton(0), tr(lang_, Text::Training), ButtonVariant::Primary,
+    stubn::ui::drawButton(bottom, titleButton(0), tr(lang_, Text::DuelMode), ButtonVariant::Primary,
                           {focus_ == 0, false});
-    stubn::ui::drawButton(bottom, titleButton(1), language, ButtonVariant::Secondary,
-                          {focus_ == 1, false});
+    stubn::ui::drawButton(bottom, titleButton(1), tr(lang_, Text::Training),
+                          ButtonVariant::Secondary, {focus_ == 1, false});
+    stubn::ui::drawButton(bottom, titleButton(2), language, ButtonVariant::Secondary,
+                          {focus_ == 2, false});
     stubn::ui::drawButtonHint(bottom, 8, kH - 18, "A", tr(lang_, Text::Select), col::paper,
                               col::paper, col::woodDeep);
 }
 
-void App::drawTrainingTop(Canvas& top) {
+void App::drawArenaTop(Canvas& top) {
     std::memcpy(top.pixels(), stage_.data(), stage_.size() * sizeof(gfx::Color));
     const auto& font = stubnSans();
-    // Health bars with names; the partner's bar runs from the right.
+    top.fillRect({0, 0, kW, 31}, gfx::hex(0x30293C));
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = fight_.fighter(i);
-        const Rect bar{i == 0 ? 8 : 136, 8, 112, 10};
+        const Rect bar{i == 0 ? 7 : 143, 17, 106, 7};
         top.fillRect(bar, col::ink);
         const int fill = (bar.w - 2) * f.health / kMaxHealth;
-        const gfx::Color c = f.health > kMaxHealth / 4 ? col::brass : col::red;
-        top.fillRect({i == 0 ? bar.x + 1 : bar.right() - 1 - fill, bar.y + 1, fill, bar.h - 2}, c);
-        const std::string name = i == 0 ? std::string(fighterName(lang_, f.art->id))
-                                        : std::string(tr(lang_, Text::Sparring));
-        gfx::drawTextIn(top, font, name, {bar.x, bar.bottom() + 2, bar.w, 12}, col::white,
+        const int x = i == 0 ? bar.x + 1 : bar.right() - 1 - fill;
+        top.fillRect({x, bar.y + 1, fill, 5}, f.health > 25 ? col::brass : col::red);
+        top.hline(x, bar.y + 1, fill, col::paperShade);
+        const auto name = i == 1 && screen_ == Screen::Training ? tr(lang_, Text::Sparring)
+                                                                : fighterName(lang_, f.art->id);
+        gfx::drawTextIn(top, font, name, {bar.x, 1, bar.w, 14}, col::white,
                         i == 0 ? gfx::Align::Left : gfx::Align::Right);
+        if (screen_ == Screen::Duel) {
+            for (int n = 0; n < 2; ++n)
+                top.fillRect({i == 0 ? bar.x + n * 9 : bar.right() - 7 - n * 9, 26, 7, 2},
+                             duel_.wins[i] > n ? col::brass : col::inkSoft);
+        }
+        const int w = 34 - f.height() / 4;
+        top.fillRoundRect({f.x - w / 2, kGroundY - 2, w, 5}, 2, gfx::hex(0x775650));
+    }
+    if (screen_ == Screen::Duel) {
+        const int seconds = (duel_.remaining + 59) / 60;
+        const char time[] = {static_cast<char>('0' + seconds / 10),
+                             static_cast<char>('0' + seconds % 10), 0};
+        gfx::drawTextIn(top, font, time, {112, 3, 32, 24}, col::paper, gfx::Align::Center, 2);
     }
     // The fighter in front (the one attacking) is drawn last.
-    const int first =
-        fight_.fighter(0).move == Move::Punch || fight_.fighter(0).move == Move::Kick ? 1 : 0;
+    const int first = isAttack(fight_.fighter(0).move) ? 1 : 0;
     drawFighter(top, fight_.fighter(first));
     drawFighter(top, fight_.fighter(1 - first));
-    if (fight_.fighter(1).knockedOut()) {
+    if (impactTicks_ && !duel_.roundOver) {
+        const int radius = 8 - impactTicks_;
+        const auto color = blocked_ ? gfx::hex(0xA8E8E1) : gfx::hex(0xFFF0AA);
+        top.hline(impact_.x - radius - 3, impact_.y, 3, color);
+        top.hline(impact_.x + radius, impact_.y, 3, color);
+        top.vline(impact_.x, impact_.y - radius - 3, 3, color);
+        top.vline(impact_.x, impact_.y + radius, 3, color);
+    }
+    if (screen_ == Screen::Training && fight_.fighter(1).knockedOut()) {
         top.fillRoundRect({88, 56, 80, 32}, tok::radius::md, col::ink);
         gfx::drawTextIn(top, font, tr(lang_, Text::KnockOut), {88, 56, 80, 32}, col::brass,
                         gfx::Align::Center, 2);
     }
 }
 
-void App::drawTrainingBottom(Canvas& bottom) {
+void App::drawArenaBottom(Canvas& bottom) {
     const auto& font = stubnSans();
-    bottom.fillPattern(bottom.bounds(), col::woodDark, col::woodDeep, 6);
+    bottom.clear(gfx::hex(0x382F40));
+    bottom.fillRect({0, 0, kW, 33}, gfx::hex(0x2A2431));
+    bottom.hline(0, 32, kW, gfx::hex(0x8B6B66));
     auto held = [&](Pad p) { return ((padHeld_ >> static_cast<int>(p)) & 1u) != 0; };
     stubn::ui::drawButton(bottom, padRect(Pad::Back), tr(lang_, Text::Back),
                           ButtonVariant::Secondary, {});
-    gfx::drawTextIn(bottom, font, tr(lang_, Text::Training), {100, 8, 148, 28}, col::paper,
-                    gfx::Align::Right);
+    gfx::drawTextIn(bottom, font,
+                    tr(lang_, screen_ == Screen::Training ? Text::Training : Text::FirstToTwo),
+                    {88, 4, 160, 25}, col::paper, gfx::Align::Right);
+    if (duel_.roundOver) {
+        Text result = Text::DrawRound;
+        if (duel_.winner == 0) result = duel_.complete() ? Text::Victory : Text::WonRound;
+        if (duel_.winner == 1) result = duel_.complete() ? Text::Defeat : Text::LostRound;
+        gfx::drawTextIn(bottom, font, tr(lang_, result), {0, 49, kW, 32}, col::brass,
+                        gfx::Align::Center, 2);
+        stubn::ui::drawButton(bottom, titleButton(1),
+                              tr(lang_, duel_.complete() ? Text::Rematch : Text::Continue),
+                              ButtonVariant::Primary, {true, false});
+        stubn::ui::drawButtonHint(bottom, 8, 171, "A", tr(lang_, Text::Select), col::paper,
+                                  col::paper, col::woodDeep);
+        return;
+    }
+    struct Control {
+        Pad pad;
+        Text label;
+        const char* key;
+    };
+    static constexpr Control controls[] = {{Pad::Jump, Text::Jump, ""},
+                                           {Pad::Punch, Text::Punch, "A"},
+                                           {Pad::Kick, Text::Kick, "B"},
+                                           {Pad::Crouch, Text::Crouch, ""},
+                                           {Pad::LowPunch, Text::LowPunch, "+ A"},
+                                           {Pad::LowKick, Text::LowKick, "+ B"},
+                                           {Pad::Block, Text::Block, "R / L"}};
+    for (auto c : controls) {
+        const Rect r = padRect(c.pad);
+        const bool low = c.pad == Pad::LowPunch || c.pad == Pad::LowKick;
+        if (low || c.pad == Pad::Jump || c.pad == Pad::Crouch) {
+            const int cx = r.x + r.w / 2 - (low ? 12 : 0);
+            for (int i = 0; i < 4; ++i)
+                bottom.hline(cx - i, r.y - (c.pad == Pad::Jump ? 11 - i : 6 + i), i * 2 + 1,
+                             col::paper);
+        }
+        gfx::drawTextIn(bottom, font, c.key, {r.x + (low ? 6 : 0), r.y - 14, r.w, 12}, col::paper);
+        stubn::ui::drawButton(bottom, r, tr(lang_, c.label),
+                              (c.pad == Pad::Punch || c.pad == Pad::Kick)
+                                  ? ButtonVariant::Primary
+                                  : ButtonVariant::Secondary,
+                              {false, held(c.pad)});
+    }
+    gfx::drawTextIn(bottom, font, tr(lang_, Text::Move), {6, 134, 160, 12}, col::paper);
     for (Pad p : {Pad::Left, Pad::Right}) {
-        stubn::ui::drawButton(bottom, padRect(p), "", ButtonVariant::Secondary, {false, held(p)});
         Rect r = padRect(p);
+        stubn::ui::drawButton(bottom, r, "", ButtonVariant::Secondary, {false, held(p)});
         if (held(p)) r.y += tok::size::buttonDepth;
         drawArrow(bottom, r, p == Pad::Right, col::ink);
     }
-    stubn::ui::drawButton(bottom, padRect(Pad::Punch), tr(lang_, Text::Punch),
-                          ButtonVariant::Primary, {false, held(Pad::Punch)});
-    stubn::ui::drawButton(bottom, padRect(Pad::Kick), tr(lang_, Text::Kick), ButtonVariant::Primary,
-                          {false, held(Pad::Kick)});
-    stubn::ui::drawButton(bottom, padRect(Pad::Block), tr(lang_, Text::Block),
-                          ButtonVariant::Secondary, {false, held(Pad::Block)});
-    // Button hints for the console's keys.
-    int y = 148;
-    stubn::ui::drawDpadHint(bottom, 10, y, tr(lang_, Text::Move), col::paper);
-    y += 14;
-    int x = stubn::ui::drawButtonHint(bottom, 10, y, "A", tr(lang_, Text::Punch), col::paper,
-                                      col::paper, col::woodDeep);
-    stubn::ui::drawButtonHint(bottom, x + 6, y, "B", tr(lang_, Text::Kick), col::paper, col::paper,
-                              col::woodDeep);
-    y += 14;
-    stubn::ui::drawButtonHint(bottom, 10, y, "R", tr(lang_, Text::Block), col::paper, col::paper,
-                              col::woodDeep);
 }
 
 }  // namespace raafn

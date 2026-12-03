@@ -15,7 +15,7 @@ namespace ui = stubn::ui;
 namespace {
 
 const FighterArt& oetzi() {
-    return *kRoster[0];
+    return oetziArt;
 }
 
 /// Runs `n` frames with player 0 doing `in` (pressed flags only on the first).
@@ -172,7 +172,7 @@ TEST(training_is_playable_by_touch_only) {
         app.update(t.next(0, true, p));
         app.update(t.next(0, false, p));
     };
-    tap(App::titleButton(0));
+    tap(App::titleButton(1));
     CHECK(app.screen() == App::Screen::Training);
     const stubn::gfx::Rect right = App::padRect(Pad::Right);
     for (int i = 0; i < 200; ++i) app.update(t.next(0, true, {right.x + 10, right.y + 10}));
@@ -188,6 +188,7 @@ TEST(training_is_playable_by_touch_only) {
 TEST(training_is_playable_by_buttons_only) {
     App app;
     ui::InputTracker t;
+    app.update(t.next(ui::kButtonDown, false));
     app.update(t.next(ui::kButtonA, false));
     app.update(t.next(0, false));
     CHECK(app.screen() == App::Screen::Training);
@@ -202,13 +203,132 @@ TEST(training_is_playable_by_buttons_only) {
 TEST(language_button_cycles_all_languages) {
     App app;
     ui::InputTracker t;
-    app.update(t.next(ui::kButtonDown, false));
+    app.update(t.next(ui::kButtonUp, false));
     for (int i = 0; i < static_cast<int>(Language::Count); ++i) {
         app.update(t.next(0, false));
         app.update(t.next(ui::kButtonA, false));
     }
     CHECK(app.language() == Language::German);
     CHECK(app.screen() == App::Screen::Title);
+}
+
+TEST(high_low_defence_and_jump_have_distinct_answers) {
+    auto tryMove = [](Intent attack, Intent guard) {
+        Fight fight = closeFight();
+        // Jump has a short takeoff. Other defences can be held.
+        for (int f = 0; f < 8; ++f) {
+            fight.update({}, guard);
+            guard.jump = false;
+        }
+        for (int f = 0; f < 22; ++f) {
+            auto ev = fight.update(f == 0 ? attack : Intent{}, guard);
+            if (ev.toFighter[1] != HitResult::None) return ev.toFighter[1];
+        }
+        return HitResult::None;
+    };
+    Intent low, jab, kick, standing, duck, jump;
+    low.kick = low.crouch = jab.punch = kick.kick = standing.block = duck.crouch = jump.jump = true;
+    CHECK(tryMove(low, standing) == HitResult::Hit);
+    CHECK(tryMove(low, duck) == HitResult::Blocked);
+    CHECK(tryMove(low, jump) == HitResult::None);
+    CHECK(tryMove(jab, duck) == HitResult::None);
+    CHECK(tryMove(kick, duck) == HitResult::Hit);
+}
+
+TEST(simultaneous_hits_trade_and_can_double_ko) {
+    Fight fight = closeFight();
+    fight.fighter(0).health = fight.fighter(1).health = kPunchDamage;
+    Intent punch;
+    punch.punch = true;
+    fight.update(punch, punch);
+    for (int i = 0; i < 20; ++i) fight.update({}, {});
+    CHECK(fight.fighter(0).knockedOut() && fight.fighter(1).knockedOut());
+}
+
+TEST(jump_moves_sideways_and_lands_after_an_aerial_attack) {
+    Fight fight(oetziArt, 0, laurinArt, 0);
+    Intent jump, forward;
+    jump.jump = forward.forward = true;
+    fight.update(jump, {});
+    for (int i = 0; i < 12; ++i) fight.update(forward, {});
+    CHECK(fight.fighter(0).height() > 25);
+    CHECK(fight.fighter(0).x > 76);
+    Intent attack;
+    attack.kick = true;
+    fight.update(attack, {});
+    CHECK(fight.fighter(0).move == Move::Kick);
+    run(fight, {}, 60);
+    CHECK_EQ(fight.fighter(0).height(), 0);
+    CHECK(fight.fighter(0).move == Move::Idle);
+}
+
+TEST(duel_scores_at_the_bell_and_replays_ties) {
+    Duel duel;
+    duel.remaining = 1;
+    duel.judge(52, 52);
+    CHECK(duel.roundOver && duel.winner == -1);
+    duel.nextRound();
+    duel.remaining = 1;
+    duel.judge(53, 52);
+    CHECK(duel.winner == 0 && duel.wins[0] == 1);
+    duel.judge(53, 0);
+    CHECK(!duel.complete());
+    duel.nextRound();
+    duel.judge(0, 10);
+    CHECK(duel.wins[1] == 1);
+    duel.nextRound();
+    duel.judge(10, 0);
+    CHECK(duel.complete() && duel.winner == 0);
+}
+
+TEST(duel_can_end_and_restart_by_touch_or_button) {
+    App app;
+    ui::InputTracker input;
+    app.update(input.next(ui::kButtonA, false));
+    CHECK(app.screen() == App::Screen::Duel);
+    CHECK(std::string(app.fight().fighter(0).art->id) == "oetzi");
+    CHECK(std::string(app.fight().fighter(1).art->id) == "laurin");
+    for (int round = 0; round < 2; ++round) {
+        for (int i = 0; i <= Duel::kRoundTicks && !app.duel().roundOver; ++i)
+            app.update(input.next(0, false));
+        CHECK(app.duel().roundOver);
+        CHECK(app.fight().fighter(0).knockedOut());
+        CHECK_EQ(app.duel().wins[1], round + 1);
+        CHECK(app.duel().complete() == (round == 1));
+        if (round == 1)
+            app.update(input.next(ui::kButtonA, false));
+        else {
+            const auto r = App::titleButton(1);
+            app.update(input.next(0, true, {r.x + 5, r.y + 5}));
+        }
+    }
+    CHECK(!app.duel().roundOver && app.duel().wins[1] == 0);
+    CHECK_EQ(app.fight().fighter(0).health, kMaxHealth);
+}
+
+TEST(low_attacks_and_jump_are_reachable_with_buttons_and_one_stylus) {
+    App app;
+    ui::InputTracker tracker;
+    auto tap = [&](stubn::gfx::Rect r) {
+        app.update(tracker.next(0, true, {r.x + 8, r.y + 9}));
+        app.update(tracker.next(0, false));
+    };
+    tap(App::titleButton(1));
+    struct Action {
+        Pad pad;
+        Move move;
+        std::uint32_t buttons;
+    };
+    for (Action a : {Action{Pad::LowKick, Move::LowKick, ui::kButtonDown | ui::kButtonB},
+                     Action{Pad::LowPunch, Move::LowPunch, ui::kButtonDown | ui::kButtonA},
+                     Action{Pad::Jump, Move::Jump, ui::kButtonUp}}) {
+        tap(App::padRect(a.pad));
+        CHECK(app.fight().fighter(0).move == a.move);
+        for (int i = 0; i < 60; ++i) app.update(tracker.next(0, false));
+        app.update(tracker.next(a.buttons, false));
+        CHECK(app.fight().fighter(0).move == a.move);
+        for (int i = 0; i < 60; ++i) app.update(tracker.next(0, false));
+    }
 }
 
 TEST_MAIN()

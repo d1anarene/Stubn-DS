@@ -108,7 +108,7 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    *Lebende Figuren* off all cards are still. Index and suit symbol never move.
 - Result: _not yet tested_
 
-### HW-14 — Raafn DS training room (melonDS is enough to start)
+### HW-14 — Raafn DS arena (melonDS is enough to start)
 1. `raafn.nds` boots to the title; the banner shows the Ötzi icon and
    "Raafn DS".
 2. Training room: walking, punch (A), kick (B) and block (R) react at once;
@@ -118,7 +118,9 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    tapped, Block held); START or "Zurück" returns to the title.
 4. Hits lower the partner's bar; a K.O. shows "K.O.!" and the partner gets
    up after about 2.5 s.
-5. The language button cycles all four languages; every text fits.
+5. Jump, crouch, low punch and low kick work on buttons and with one stylus.
+6. Duel against Laurin through two round wins and start a rematch.
+7. The language button cycles all four languages; every text fits.
 - Result: _not yet tested_
 
 ### HW-6 — Original DS / DS Lite (when available)

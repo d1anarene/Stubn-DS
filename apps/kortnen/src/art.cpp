@@ -1,5 +1,6 @@
 #include "art.hpp"
 
+#include "stubn/carddeck/tyrol.hpp"
 #include "stubn/theme/theme.hpp"
 #include "themes.hpp"
 
@@ -13,7 +14,6 @@ namespace kortnen::art {
 
 using stubn::gfx::Canvas;
 using stubn::gfx::Color;
-using stubn::gfx::Mask16;
 using stubn::gfx::Point;
 using stubn::gfx::Rect;
 namespace c = stubn::ui::tokens::color;
@@ -23,75 +23,8 @@ int gDeck = 0, gBack = 0, gTable = 0;
 bool gFigures = true;
 }  // namespace
 
-namespace {
-
-constexpr std::uint16_t row(const char (&bits)[12]) {
-    std::uint16_t v = 0;
-    for (int i = 0; i < 11; ++i) {
-        if (bits[i] == '#') v = static_cast<std::uint16_t>(v | (0x8000u >> i));
-    }
-    return v;
-}
-
-constexpr std::uint16_t kHerz[] = {
-    row(".###...###."), row("#####.#####"), row("###########"), row("###########"),
-    row("###########"), row(".#########."), row("..#######.."), row("...#####..."),
-    row("....###...."), row(".....#....."), row("..........."),
-};
-constexpr std::uint16_t kSchelln[] = {
-    row("....###...."), row("....#.#...."), row("..#######.."), row(".#########."),
-    row("###########"), row("###########"), row("#....#....#"), row("###########"),
-    row(".#########."), row("..#######.."), row("..........."),
-};
-constexpr std::uint16_t kLaab[] = {
-    row(".....#....."), row("....###...."), row("...#####..."), row("..#######.."),
-    row(".#########."), row("###########"), row("###########"), row(".####.####."),
-    row("..##.#.##.."), row(".....#....."), row(".....#....."),
-};
-constexpr std::uint16_t kLaabVein[] = {
-    row("..........."), row("..........."), row(".....#....."), row(".....#....."),
-    row("...#.#.#..."), row("....###...."), row(".....#....."), row(".....#....."),
-    row("..........."), row("..........."), row("..........."),
-};
-constexpr std::uint16_t kOachl[] = {
-    row(".....##...."), row("..#######.."), row(".#########."), row(".#.#.#.#.#."),
-    row("..#######.."), row("..#######.."), row("..#######.."), row("..#######.."),
-    row("...#####..."), row("....###...."), row(".....#....."),
-};
-// Inner detail drawn on top of the fill (highlights / cap of the acorn).
-constexpr std::uint16_t kSchellnSlot[] = {
-    row("..........."), row("..........."), row("..........."), row("..........."),
-    row("..........."), row("..........."), row(".####.####."), row("..........."),
-    row("..........."), row("..........."), row("..........."),
-};
-constexpr std::uint16_t kOachlCap[] = {
-    row("..........."), row("..#######.."), row(".#########."), row(".#.#.#.#.#."),
-    row("..........."), row("..........."), row("..........."), row("..........."),
-    row("..........."), row("..........."), row("..........."),
-};
-
-}  // namespace
-
 void classicSuit(Canvas& canvas, Suit suit, int x, int y, int scale) {
-    switch (suit) {
-        case Suit::Herz:
-            canvas.drawMaskOutlined({11, 11, kHerz}, x, y, c::red, c::ink, scale);
-            canvas.fillRect({x + 2 * scale, y + 1 * scale, scale, 2 * scale}, c::white);
-            break;
-        case Suit::Schelln:
-            canvas.drawMaskOutlined({11, 11, kSchelln}, x, y, c::brass, c::ink, scale);
-            canvas.drawMask({11, 11, kSchellnSlot}, x, y, c::ink, scale);
-            canvas.fillRect({x + 3 * scale, y + 3 * scale, scale, scale}, c::white);
-            break;
-        case Suit::Laab:
-            canvas.drawMaskOutlined({11, 11, kLaab}, x, y, c::feltLight, c::ink, scale);
-            canvas.drawMask({11, 11, kLaabVein}, x, y, c::feltDark, scale);
-            break;
-        case Suit::Oachl:
-            canvas.drawMaskOutlined({11, 11, kOachl}, x, y, c::woodLight, c::ink, scale);
-            canvas.drawMask({11, 11, kOachlCap}, x, y, c::woodDark, scale);
-            break;
-    }
+    stubn::carddeck::tyrolDeck().drawSuit(canvas, static_cast<int>(suit), x, y, scale);
 }
 
 void drawStubeWall(Canvas& canvas, int panelTop) {

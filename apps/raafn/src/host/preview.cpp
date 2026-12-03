@@ -70,6 +70,11 @@ int main(int argc, char** argv) {
 
     Console c;
     ok &= c.save(dir + "/raafn-title.png", scale);
+    Console duel;
+    duel.frame(ui::kButtonA);
+    duel.frames(20);
+    ok &= duel.save(dir + "/raafn-duel.png", scale);
+    c.frame(ui::kButtonDown);
     c.frame(ui::kButtonA);
     c.frames(30);
     c.frames(40, ui::kButtonRight);  // walk toward the partner
@@ -79,11 +84,20 @@ int main(int argc, char** argv) {
     ok &= c.save(dir + "/raafn-punch.png", scale);
     c.frames(40);
     c.frame(ui::kButtonB);  // kick
-    c.frames(8);
+    c.frames(14);
     ok &= c.save(dir + "/raafn-kick.png", scale);
+    c.frames(45);
+    c.frame(ui::kButtonUp);
+    c.frames(15);
+    ok &= c.save(dir + "/raafn-jump.png", scale);
+    c.frames(40);
+    c.frame(ui::kButtonDown | ui::kButtonB);
+    c.frames(12);
+    ok &= c.save(dir + "/raafn-low-kick.png", scale);
+    c.frames(45);
     for (int i = 0; i < 20 && !c.app.fight().fighter(1).knockedOut(); ++i) {
         c.frame(ui::kButtonB);
-        c.frames(30);
+        c.frames(44);
     }
     c.frames(40);
     ok &= c.save(dir + "/raafn-ko.png", scale);

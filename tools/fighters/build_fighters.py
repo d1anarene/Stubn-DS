@@ -14,7 +14,8 @@ tools/pixelart/pixelart.py; one character per pixel, `.` transparent):
                     PART X Y [flip]       top-left of the part in the frame
                   move MOVE loop|once [active N reach R]
                     frame MS POSE [DX DY] DX/DY move the fighter in that frame
-                Moves: idle walk punch kick hit block ko. An attack's frame
+                Moves: idle, walk, punch, kick, hit, block, ko, jump, crouch,
+                low-punch and low-kick. An attack's frame
                 `active` (0-based) hits if the opponent is within `reach` px.
 
 Poses are composed at build time into full frames (identical poses are
@@ -192,6 +193,9 @@ def write_cpp(fighters, out):
         L.append(f"// {f['id']}: {len(used)} poses, about {len(used) * w * h} bytes.")
     L.append("}  // namespace")
     L.append("")
+    for fighter in fighters:
+        fid = fighter["id"].replace("-", "_")
+        L.append(f"const FighterArt& {fid}Art = k_{fid};")
     L.append("const FighterArt* const kRoster[] = {" + ", ".join(f"&k_{f['id'].replace('-', '_')}" for f in fighters)
              + "};")
     L.append(f"const int kRosterSize = {len(fighters)};")
