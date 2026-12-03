@@ -121,6 +121,17 @@ Concept and roster: `docs/games/raafn.md`.
 - ⏳ Guest fighters once their details and written consent are in
 - 💤 Two consoles over local wireless
 
+## M10 — Fair play and ratings ⏳
+
+Design: `docs/design/fair-play.md` (verify results, not builds).
+
+- ⏳ `packages/crypto` (Monocypher, decision D18), speed measured on the DS
+- ⏳ Wattn protocol v2: commit–reveal seed, encrypted private hands,
+  replay verification at match end (closes v1's hand leak: guests receive the seed)
+- ⏳ Identities, signed match records, gossip, Elo ladder of your circle
+- ⏳ Raafn: lockstep inputs with state checksums (with its wireless mode)
+- ⏳ Signed checkpoints against leaving to dodge a loss
+
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)
