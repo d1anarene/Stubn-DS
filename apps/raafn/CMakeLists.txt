@@ -2,6 +2,7 @@
 
 add_library(raafn_core STATIC
     src/app.cpp
+    src/duel.cpp
     src/fight.cpp
     src/fighters_art.cpp
     src/stage.cpp

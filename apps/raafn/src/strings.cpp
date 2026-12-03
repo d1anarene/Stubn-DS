@@ -25,6 +25,20 @@ constexpr std::array<Row, static_cast<int>(Text::Count)> kStrings{{
     {"K.O.!", "K.O.!", "K.O.!", "K.O.!"},
     {"Übungspartner", "Sparring", "Sparring partner", "Iebungspartner"},
     {"Ötzi", "Ötzi", "Ötzi", "Ötzi"},
+    {"König Laurin", "Re Laurino", "King Laurin", "Kinig Laurin"},
+    {"Duell", "Duello", "Duel", "Duell"},
+    {"Sprung", "Salto", "Jump", "Hupfn"},
+    {"Hocke", "Accovacciati", "Crouch", "Duckn"},
+    {"Tiefschlag", "Pugno basso", "Low punch", "Tiaf schlagn"},
+    {"Lowkick", "Calcio basso", "Low kick", "Tiaf tretn"},
+    {"Rundensieg", "Round vinto", "Round won", "Runde gwunnen"},
+    {"Runde verloren", "Round perso", "Round lost", "Runde verlorn"},
+    {"Unentschieden", "Pareggio", "Draw", "Gleichstand"},
+    {"Duell gewonnen", "Duello vinto", "Duel won", "Duell gwunnen"},
+    {"Duell verloren", "Duello perso", "Duel lost", "Duell verlorn"},
+    {"Nächste Runde", "Prossimo round", "Next round", "Negschte Runde"},
+    {"Revanche", "Rivincita", "Rematch", "Revanche"},
+    {"Zwei Rundensiege", "Vinci due round", "First to two", "Zwoa Rundnsiege"},
 }};
 
 }  // namespace
@@ -35,6 +49,7 @@ std::string_view tr(Language lang, Text text) {
 
 std::string_view fighterName(Language lang, std::string_view id) {
     if (id == "oetzi") return tr(lang, Text::FighterOetzi);
+    if (id == "laurin") return tr(lang, Text::FighterLaurin);
     return id;
 }
 

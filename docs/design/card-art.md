@@ -15,7 +15,8 @@ the artwork is reviewable in diffs, reproducible, and needs no image tools.
 - `palette.txt` — `<char> RRGGBB` fixed colours, plus per-suit colour slots
   (`@herz a=… A=…`) so one figure gets a different costume in every suit.
   `.` is transparent.
-- `suit-<suit>.txt` (11×11) — suit symbols (corner index; 2× on number cards).
+- `suit-<suit>.txt` (11×11) — suit symbols (corner index and held emblems).
+- `pip-<suit>.txt` (7×7) — counted pips on the number cards.
 - `rank-<rank>.txt` — bold 9 px index glyphs.
 - `unter.txt`, `ober.txt`, `koenig.txt` — base figures with a `hold X Y`
   header giving where the suit symbol is placed in the figure's hand.
@@ -31,7 +32,7 @@ image shared by all four suits; `palette.txt`'s per-suit slots recolour it at
 draw time (palette swapping), so a new suit or theme costs a palette, not a
 new image. `anim-<figure>.txt` adds:
 
-- **layers** — a `base` layer re-draws a region of the figure at an offset
+- **layers** — a `base` layer lifts a region out of the backdrop and draws it at an offset
   (torso breathing, an arm waving); other layers have their own small frames
   (eyes closing). A layer can follow a `parent` layer.
 - **clips** — frames with a duration in milliseconds and an offset, `loop`ed
@@ -45,20 +46,18 @@ new image. `anim-<figure>.txt` adds:
 Example (Unter):
 
 ```text
-layer torso 6 0 18 21 base
-layer eyes 12 9 6 1 parent torso
-clip eyes blink loop
-frame 3200
-frame 130
-S....S
-sequence idle torso=breathe eyes=blink
+layer head 0 0 25 20 base
+layer eye 17 13 3 1 parent head
+clip eye blink loop
+frame 2560
+frame 115
+SSS
+sequence idle eye=blink
 ```
 
 At runtime `stubn::gfx::drawFigure` draws base, layers and attachments with
 no allocation; `figureKey` changes exactly when the picture changes, so the
-game redraws a screen only then (a few times per second at most). All art
-of the deck — 9 static sprite sets, three animated figures, four palettes —
-is about 8 KB of constant data.
+game redraws a screen only then (a few times per second at most). The generated deck uses about 11 KB of constant data.
 
 Readability is guaranteed by tests (`tests/carddeck/test_tyrol.cpp`): in no
 frame of any sequence may a pixel of the index rows or the card edge change,

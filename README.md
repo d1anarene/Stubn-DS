@@ -10,7 +10,7 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 | App | Status |
 | --- | --- |
 | **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Wattn with CPU players, an interactive lesson (*Watten lernen*), beginner help, and up to four consoles over local wireless |
-| **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Early: training room with Ötzi on the Rosengarten stage |
+| **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Play Ötzi against König Laurin in a timed duel, or practise in the Rosengarten training room |
 
 <p>
 <img src="docs/images/kortnen-title.png" width="256" alt="Kortnen DS title screen">
@@ -19,7 +19,7 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 <img src="docs/images/multiplayer-lobby.png" width="256" alt="Wireless lobby">
 <img src="docs/images/tutorial-ranking.png" width="256" alt="Watten lernen: the lesson explains each step">
 <img src="docs/images/wattn-help.png" width="256" alt="Beginner help: tips with reasons">
-<img src="docs/images/raafn-kick.png" width="256" alt="Raafn DS: Ötzi kicks his sparring partner">
+<img src="docs/images/raafn-duel.png" width="256" alt="Raafn DS: Ötzi faces König Laurin on the Rosengarten">
 <img src="docs/images/settings.png" width="256" alt="House rules">
 </p>
 

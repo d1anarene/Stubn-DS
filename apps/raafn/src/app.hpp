@@ -1,12 +1,12 @@
 #pragma once
 
-// Raafn DS application: title screen and the training room. Platform
+// Raafn DS application: title, training room and round duels. Platform
 // independent; the DS entry point and the desktop preview drive it.
 
 #include <cstdint>
 #include <vector>
 
-#include "fight.hpp"
+#include "duel.hpp"
 #include "strings.hpp"
 #include "stubn/gfx/canvas.hpp"
 #include "stubn/ui/input.hpp"
@@ -19,8 +19,8 @@ struct Redraw {
     bool any() const { return top || bottom; }
 };
 
-/// Bottom-screen controls of the training room (touch and buttons).
-enum class Pad { Left, Right, Punch, Kick, Block, Back, Count };
+/// Bottom-screen controls in the arena (touch and buttons).
+enum class Pad { Left, Right, Punch, Kick, Block, Back, Jump, Crouch, LowPunch, LowKick, Count };
 
 class App {
 public:
@@ -29,27 +29,33 @@ public:
     Redraw update(const stubn::ui::InputFrame& in);
     void draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what);
 
-    enum class Screen { Title, Training };
+    enum class Screen { Title, Training, Duel };
     Screen screen() const { return screen_; }
     Language language() const { return lang_; }
     const Fight& fight() const { return fight_; }
+
+    const raafn::Duel& duel() const { return duel_; }
 
     static gfx::Rect padRect(Pad p);
     static gfx::Rect titleButton(int i);
 
 private:
     Redraw updateTitle(const stubn::ui::InputFrame& in);
-    Redraw updateTraining(const stubn::ui::InputFrame& in);
-    void startTraining();
+    Redraw updateArena(const stubn::ui::InputFrame& in);
+    void startRound(Screen mode);
     void drawTitle(gfx::Canvas& top, gfx::Canvas& bottom);
-    void drawTrainingTop(gfx::Canvas& top);
-    void drawTrainingBottom(gfx::Canvas& bottom);
+    void drawArenaTop(gfx::Canvas& top);
+    void drawArenaBottom(gfx::Canvas& bottom);
 
     Screen screen_ = Screen::Title;
     Language lang_ = Language::German;
     int focus_ = 0;
     std::vector<gfx::Color> stage_;  ///< Pre-rendered backdrop.
     Fight fight_;
+    raafn::Duel duel_;
+    int impactTicks_ = 0;
+    gfx::Point impact_{};
+    bool blocked_ = false;
     std::uint32_t padHeld_ = 0;  ///< Bit per Pad shown pressed.
     int koTimer_ = 0;            ///< Frames until the knocked-out partner gets up.
 };

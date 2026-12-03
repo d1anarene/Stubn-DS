@@ -16,11 +16,16 @@ constexpr int kLandingTicks = 5;
 
 int damage(Move m) {
     switch (m) {
-        case Move::Punch: return kPunchDamage;
-        case Move::Kick: return kKickDamage;
-        case Move::LowPunch: return 5;
-        case Move::LowKick: return 9;
-        default: return 0;
+        case Move::Punch:
+            return kPunchDamage;
+        case Move::Kick:
+            return kKickDamage;
+        case Move::LowPunch:
+            return 5;
+        case Move::LowKick:
+            return 9;
+        default:
+            return 0;
     }
 }
 
@@ -34,6 +39,11 @@ int Fighter::height() const {
 const gfx::AnimFrame& Fighter::frame() const {
     const gfx::AnimClip& clip = art->move(move).clip;
     return clip.frames[gfx::clipFrame(clip, moveTick)];
+}
+
+void Fighter::advanceFrame() {
+    ++moveTick;
+    if (jumpTick > 0 && ++jumpTick >= kJumpStart + kAirTicks + kLandingTicks) jumpTick = 0;
 }
 
 void Fighter::start(Move m) {
@@ -77,15 +87,12 @@ int clamp(int v, int lo, int hi) {
 }  // namespace
 
 void Fight::control(Fighter& f, const Intent& in) {
-    if (f.jumpTick > 0) {
-        if (++f.jumpTick >= kJumpStart + kAirTicks + kLandingTicks) f.jumpTick = 0;
-        if (f.move == Move::Jump && f.jumpTick > 0) {
-            if (f.height() > 0) {
-                if (in.forward != in.back) f.x += in.forward == f.facingRight ? 1 : -1;
-                if (in.punch || in.kick) f.start(in.punch ? Move::Punch : Move::Kick);
-            }
-            return;
+    if (f.move == Move::Jump && f.jumpTick > 0) {
+        if (f.height() > 0) {
+            if (in.forward != in.back) f.x += in.forward == f.facingRight ? 1 : -1;
+            if (in.punch || in.kick) f.start(in.punch ? Move::Punch : Move::Kick);
         }
+        return;
     }
     if (busy(f) || f.jumpTick > 0) return;
     Move next = Move::Idle;
@@ -125,7 +132,7 @@ HitResult Fight::checkAttack(Fighter& a, const Fighter& t) {
 }
 
 Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
-    for (Fighter& f : f_) ++f.moveTick;
+    for (Fighter& f : f_) f.advanceFrame();
     control(f_[0], p0);
     control(f_[1], p1);
     // Keep both on the stage and apart; then face each other.
@@ -160,8 +167,9 @@ void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
     const gfx::AnimFrame& fr = f.frame();
     const int left = f.facingRight ? art.anchor - fr.dx : art.width - 1 - art.anchor + fr.dx;
     canvas.drawIndexed(fr.pixels, art.width, art.height, art.width, art.palettes[f.costume & 1],
-                       f.x - left * kArtScale, groundY - f.height() - (art.height - fr.dy) * kArtScale,
-                       kArtScale, !f.facingRight);
+                       f.x - left * kArtScale,
+                       groundY - f.height() - (art.height - fr.dy) * kArtScale, kArtScale,
+                       !f.facingRight);
 }
 
 }  // namespace raafn

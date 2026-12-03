@@ -98,7 +98,7 @@ Milestones are internal checkpoints; work continues across them.
 - ✅ Animations: cards dealt into the hand, cards flying to the table, tricks
   sliding to the winner, screen fades, pressed-button feedback
 - ✅ Readability pass: bold Arabic index, 11 px suit symbols with distinct
-  silhouettes/colours, one large symbol on number cards, golden Weli, larger
+  silhouettes/colours, counted pips on number cards, golden Weli, larger
   cards (40×56 table, 46×64 hand)
 - ✅ Living figures: layered, palette-swapped animation (idle, selected,
   played, winning) with GIF/sprite-sheet previews; setting to switch off
@@ -116,8 +116,10 @@ Concept and roster: `docs/games/raafn.md`.
 - ✅ Fight rules: reach-based hits, block, health, K.O., stage bounds, facing
 - ✅ Training room on the Rosengarten stage; buttons and touch; four languages
 - ⏳ melonDS/hardware check: frame rate and controls (HW-14)
-- ⏳ Versus CPU (rounds, timer, fair CPU), specials, sound
-- ⏳ More legends (Hofer, Laurin, Yeti, Krampus, …) and stages
+- ✅ Duel against König Laurin: two round wins, 45-second clock and rematch
+- ✅ Jump, aerial attacks, crouch and low strikes with button and touch controls
+- ⏳ Specials, sound
+- ⏳ More legends (Hofer, Yeti, Krampus, …) and stages
 - ⏳ Guest fighters once their details and written consent are in
 - 💤 Two consoles over local wireless
 

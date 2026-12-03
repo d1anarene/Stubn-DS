@@ -18,7 +18,7 @@ struct Intent {
     bool kick = false;     ///< Pressed this frame.
     bool jump = false;
     bool crouch = false;
-    bool block = false;    ///< Held.
+    bool block = false;  ///< Held.
 };
 
 inline constexpr int kMaxHealth = 100;
@@ -41,6 +41,7 @@ struct Fighter {
     std::uint32_t moveTick = 0;
     int jumpTick = 0;  ///< Independent arc continues on an aerial strike or hit.
     int height() const;
+    void advanceFrame();
     int health = kMaxHealth;
     bool attackDone = false;  ///< The current attack already hit or missed.
 
