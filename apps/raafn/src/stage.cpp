@@ -2,7 +2,7 @@
 
 #include "fight.hpp"
 
-namespace raffn {
+namespace raafn {
 
 using stubn::gfx::Canvas;
 using stubn::gfx::Color;
@@ -77,4 +77,4 @@ void drawRosengarten(Canvas& canvas) {
         canvas.fillRect({x, kMountainFoot + 28 + (x & 7), 3, 1}, hex(0x7E5C3C));
 }
 
-}  // namespace raffn
+}  // namespace raafn

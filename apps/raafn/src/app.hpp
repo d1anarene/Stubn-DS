@@ -1,6 +1,6 @@
 #pragma once
 
-// Raffn DS application: title screen and the training room. Platform
+// Raafn DS application: title screen and the training room. Platform
 // independent; the DS entry point and the desktop preview drive it.
 
 #include <cstdint>
@@ -11,7 +11,7 @@
 #include "stubn/gfx/canvas.hpp"
 #include "stubn/ui/input.hpp"
 
-namespace raffn {
+namespace raafn {
 
 struct Redraw {
     bool top = false;
@@ -54,4 +54,4 @@ private:
     int koTimer_ = 0;            ///< Frames until the knocked-out partner gets up.
 };
 
-}  // namespace raffn
+}  // namespace raafn

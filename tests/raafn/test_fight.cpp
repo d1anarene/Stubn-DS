@@ -7,7 +7,7 @@
 #include "stubn/gfx/utf8.hpp"
 #include "test.hpp"
 
-using namespace raffn;
+using namespace raafn;
 using stubn::gfx::Canvas;
 using stubn::gfx::Color;
 namespace ui = stubn::ui;

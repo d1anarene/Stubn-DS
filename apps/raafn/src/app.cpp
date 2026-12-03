@@ -8,7 +8,7 @@
 #include "stubn/ui/theme.hpp"
 #include "stubn/ui/widgets.hpp"
 
-namespace raffn {
+namespace raafn {
 
 namespace col = stubn::ui::tokens::color;
 namespace tok = stubn::ui::tokens;
@@ -162,7 +162,7 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
     std::memcpy(top.pixels(), stage_.data(), stage_.size() * sizeof(gfx::Color));
     const auto& font = stubnSans();
     top.fillRoundRect({40, 24, 176, 52}, tok::radius::md, col::ink);
-    gfx::drawTextIn(top, font, "Raffn DS", {40, 28, 176, 26}, col::brass, gfx::Align::Center, 2);
+    gfx::drawTextIn(top, font, "Raafn DS", {40, 28, 176, 26}, col::brass, gfx::Align::Center, 2);
     gfx::drawTextIn(top, font, tr(lang_, Text::Tagline), {40, 54, 176, 18}, col::paper);
     Fighter hero;
     hero.art = kRoster[0];
@@ -170,7 +170,7 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
     drawFighter(top, hero);
 
     bottom.fillPattern(bottom.bounds(), col::woodDark, col::woodDeep, 6);
-    gfx::drawTextIn(bottom, font, "Raffn DS", {0, 40, kW, 24}, col::paper, gfx::Align::Center, 2);
+    gfx::drawTextIn(bottom, font, "Raafn DS", {0, 40, kW, 24}, col::paper, gfx::Align::Center, 2);
     const std::string language = std::string(tr(lang_, Text::LanguageLabel)) + ": " +
                                  std::string(tr(lang_, Text::LanguageName));
     stubn::ui::drawButton(bottom, titleButton(0), tr(lang_, Text::Training), ButtonVariant::Primary,
@@ -242,4 +242,4 @@ void App::drawTrainingBottom(Canvas& bottom) {
                               col::woodDeep);
 }
 
-}  // namespace raffn
+}  // namespace raafn

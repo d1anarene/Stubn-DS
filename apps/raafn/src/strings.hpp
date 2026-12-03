@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-namespace raffn {
+namespace raafn {
 
 /// UI languages, as in Kortnen DS. Südtirolerisch is the dialect.
 enum class Language { German, Italian, English, SouthTyrolean, Count };
@@ -29,4 +29,4 @@ std::string_view tr(Language lang, Text text);
 /// Display name of a fighter by asset id ("oetzi"); the id if unknown.
 std::string_view fighterName(Language lang, std::string_view id);
 
-}  // namespace raffn
+}  // namespace raafn

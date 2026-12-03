@@ -1,6 +1,6 @@
 #include "fight.hpp"
 
-namespace raffn {
+namespace raafn {
 
 std::uint32_t clipLength(const gfx::AnimClip& clip) {
     std::uint32_t total = 0;
@@ -122,4 +122,4 @@ void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
                        kArtScale, !f.facingRight);
 }
 
-}  // namespace raffn
+}  // namespace raafn

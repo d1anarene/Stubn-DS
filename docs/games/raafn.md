@@ -1,6 +1,6 @@
-# Raffn DS — concept
+# Raafn DS — concept
 
-*Raffn* is South Tyrolean for brawling. Raffn DS is a 2D one-on-one fighting
+*Raafn* is South Tyrolean for brawling. Raafn DS is a 2D one-on-one fighting
 game in which South Tyrol's legends fight it out on the region's landmarks.
 It is an original game in the genre, not a copy of an existing one: own
 characters, art, moves and rules.
@@ -92,7 +92,7 @@ home).
 
 ## Technology
 
-- `apps/raffn/`: platform-independent `App`, `Fight` rules (integer pixels,
+- `apps/raafn/`: platform-independent `App`, `Fight` rules (integer pixels,
   one update per frame), stage drawing; DS entry point and desktop preview.
 - Fighters are text pixel art in `assets/fighters/<id>/`: body parts are
   combined into poses at build time by `tools/fighters/build_fighters.py`

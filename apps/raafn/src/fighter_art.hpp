@@ -7,7 +7,7 @@
 
 #include "stubn/gfx/animation.hpp"
 
-namespace raffn {
+namespace raafn {
 
 enum class Move : std::uint8_t { Idle, Walk, Punch, Kick, Hit, Block, Ko, Count };
 inline constexpr int kMoveCount = static_cast<int>(Move::Count);
@@ -33,4 +33,4 @@ extern const int kRosterSize;
 
 namespace gfx = stubn::gfx;
 
-}  // namespace raffn
+}  // namespace raafn

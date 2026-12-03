@@ -27,7 +27,7 @@ jobs:
           python3 tools/cards/build_deck.py assets/cards/tyrol "$RUNNER_TEMP/tyrol_art.cpp"
           diff -u packages/carddeck/src/tyrol_art.cpp "$RUNNER_TEMP/tyrol_art.cpp"
           python3 tools/fighters/build_fighters.py assets/fighters "$RUNNER_TEMP/fighters_art.cpp"
-          diff -u apps/raffn/src/fighters_art.cpp "$RUNNER_TEMP/fighters_art.cpp"
+          diff -u apps/raafn/src/fighters_art.cpp "$RUNNER_TEMP/fighters_art.cpp"
       - name: Configure
         run: cmake --preset host
       - name: Build
@@ -40,7 +40,7 @@ jobs:
           mkdir -p build/preview
           ./build/host/apps/kortnen/kortnen-preview build/preview 2
           python3 tools/cards/build_deck.py assets/cards/tyrol --animations build/preview/anim
-          ./build/host/apps/raffn/raffn-preview build/preview 2
+          ./build/host/apps/raafn/raafn-preview build/preview 2
           python3 tools/fighters/build_fighters.py assets/fighters --preview build/preview/fighters
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-24.04'
@@ -70,12 +70,12 @@ jobs:
         run: |
           ls -l build/ds/apps/kortnen/kortnen.nds
           "$BLOCKSDS/tools/ndstool/ndstool" -i build/ds/apps/kortnen/kortnen.nds | head -20
-          ls -l build/ds/apps/raffn/raffn.nds
+          ls -l build/ds/apps/raafn/raafn.nds
       - uses: actions/upload-artifact@v4
         with:
           name: kortnen-ds-rom
           path: build/ds/apps/kortnen/kortnen.nds
       - uses: actions/upload-artifact@v4
         with:
-          name: raffn-ds-rom
-          path: build/ds/apps/raffn/raffn.nds
+          name: raafn-ds-rom
+          path: build/ds/apps/raafn/raafn.nds

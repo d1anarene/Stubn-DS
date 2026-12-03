@@ -1,7 +1,7 @@
-// raffn-preview: renders Raffn DS screens to PNG by feeding scripted input
+// raafn-preview: renders Raafn DS screens to PNG by feeding scripted input
 // into the same App code that runs on the console.
 //
-// Usage: raffn-preview <output-dir> [scale]
+// Usage: raafn-preview <output-dir> [scale]
 
 #include <cstdio>
 #include <cstdlib>
@@ -27,13 +27,13 @@ struct Console {
     std::vector<Color> bottom = std::vector<Color>(kScreenWidth * kScreenHeight);
     Canvas topCanvas{top.data(), kScreenWidth, kScreenHeight};
     Canvas bottomCanvas{bottom.data(), kScreenWidth, kScreenHeight};
-    raffn::App app;
+    raafn::App app;
     ui::InputTracker tracker;
 
     Console() { app.draw(topCanvas, bottomCanvas, {true, true}); }
 
     void frame(std::uint32_t held, bool touching = false, stubn::gfx::Point at = {}) {
-        raffn::Redraw r = app.update(tracker.next(held, touching, at));
+        raafn::Redraw r = app.update(tracker.next(held, touching, at));
         app.draw(topCanvas, bottomCanvas, r);
     }
     void frames(int n, std::uint32_t held = 0) {
@@ -69,23 +69,23 @@ int main(int argc, char** argv) {
     bool ok = true;
 
     Console c;
-    ok &= c.save(dir + "/raffn-title.png", scale);
+    ok &= c.save(dir + "/raafn-title.png", scale);
     c.frame(ui::kButtonA);
     c.frames(30);
     c.frames(40, ui::kButtonRight);  // walk toward the partner
-    ok &= c.save(dir + "/raffn-training.png", scale);
+    ok &= c.save(dir + "/raafn-training.png", scale);
     c.frame(ui::kButtonA);  // punch
     c.frames(5);
-    ok &= c.save(dir + "/raffn-punch.png", scale);
+    ok &= c.save(dir + "/raafn-punch.png", scale);
     c.frames(40);
     c.frame(ui::kButtonB);  // kick
     c.frames(8);
-    ok &= c.save(dir + "/raffn-kick.png", scale);
+    ok &= c.save(dir + "/raafn-kick.png", scale);
     for (int i = 0; i < 20 && !c.app.fight().fighter(1).knockedOut(); ++i) {
         c.frame(ui::kButtonB);
         c.frames(30);
     }
     c.frames(40);
-    ok &= c.save(dir + "/raffn-ko.png", scale);
+    ok &= c.save(dir + "/raafn-ko.png", scale);
     return ok ? 0 : 1;
 }

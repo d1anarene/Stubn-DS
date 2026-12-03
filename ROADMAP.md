@@ -104,11 +104,11 @@ Milestones are internal checkpoints; work continues across them.
   played, winning) with GIF/sprite-sheet previews; setting to switch off
 - ⏳ melonDS/hardware check of menus, saving, the deck and figure animation (HW-13)
 
-## M9 — Raffn DS: fighting game with South Tyrolean legends 🔄
+## M9 — Raafn DS: fighting game with South Tyrolean legends 🔄
 
-Concept and roster: `docs/games/raffn.md`.
+Concept and roster: `docs/games/raafn.md`.
 
-- ✅ Second app `apps/raffn` (own ROM, desktop preview, tests)
+- ✅ Second app `apps/raafn` (own ROM, desktop preview, tests)
 - ✅ Fighter pipeline: text pixel-art body parts → poses → moves
   (`tools/fighters/build_fighters.py`), GIF and pose-sheet previews; shared
   `tools/pixelart` module with the card decks

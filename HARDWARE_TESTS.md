@@ -108,9 +108,9 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    *Lebende Figuren* off all cards are still. Index and suit symbol never move.
 - Result: _not yet tested_
 
-### HW-14 — Raffn DS training room (melonDS is enough to start)
-1. `raffn.nds` boots to the title; the banner shows the Ötzi icon and
-   "Raffn DS".
+### HW-14 — Raafn DS training room (melonDS is enough to start)
+1. `raafn.nds` boots to the title; the banner shows the Ötzi icon and
+   "Raafn DS".
 2. Training room: walking, punch (A), kick (B) and block (R) react at once;
    the game runs smoothly at 60 frames per second with both fighters on
    screen (no stutter while walking or kicking).

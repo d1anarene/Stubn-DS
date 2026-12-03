@@ -13,7 +13,7 @@ ROM := build/ds/apps/kortnen/kortnen.nds
 
 help:
 	@echo "make test        Build and run native unit tests (sanitizers on)"
-	@echo "make preview     Render Kortnen DS and Raffn DS screens to PNG in $(PREVIEW_DIR)"
+	@echo "make preview     Render Kortnen DS and Raafn DS screens to PNG in $(PREVIEW_DIR)"
 	@echo "make ds          Build the .nds ROM with a local BlocksDS install"
 	@echo "make ds-docker   Build the .nds ROM inside the pinned Docker image"
 	@echo "make dist        Copy built ROMs into dist/"
@@ -31,7 +31,7 @@ preview: host
 	@mkdir -p $(PREVIEW_DIR)
 	./build/host/apps/kortnen/kortnen-preview $(PREVIEW_DIR) 2
 	python3 tools/cards/build_deck.py assets/cards/tyrol --animations $(PREVIEW_DIR)/anim
-	./build/host/apps/raffn/raffn-preview $(PREVIEW_DIR) 2
+	./build/host/apps/raafn/raafn-preview $(PREVIEW_DIR) 2
 	python3 tools/fighters/build_fighters.py assets/fighters --preview $(PREVIEW_DIR)/fighters
 
 ds:
@@ -41,7 +41,7 @@ ds:
 	fi
 	cmake --preset ds
 	cmake --build --preset ds -j $(JOBS)
-	@echo "ROMs: $(ROM) build/ds/apps/raffn/raffn.nds"
+	@echo "ROMs: $(ROM) build/ds/apps/raafn/raafn.nds"
 
 docker-image:
 	docker build -t $(DOCKER_IMAGE) tools/docker

@@ -2,7 +2,7 @@
 
 #include <array>
 
-namespace raffn {
+namespace raafn {
 
 namespace {
 
@@ -12,7 +12,7 @@ using Row = std::array<std::string_view, kLanguages>;
 // German, Italian, English, South Tyrolean.
 constexpr std::array<Row, static_cast<int>(Text::Count)> kStrings{{
     {"Südtiroler Sagen raufen", "Leggende altoatesine in lotta", "South Tyrolean legends brawl",
-     "Südtiroler Sogn raffn"},
+     "Südtiroler Sogn raafn"},
     {"Trainingsraum", "Allenamento", "Training room", "Trainingsraum"},
     {"Sprache", "Lingua", "Language", "Sproch"},
     {"Deutsch", "Italiano", "English", "Südtirolerisch"},
@@ -38,4 +38,4 @@ std::string_view fighterName(Language lang, std::string_view id) {
     return id;
 }
 
-}  // namespace raffn
+}  // namespace raafn

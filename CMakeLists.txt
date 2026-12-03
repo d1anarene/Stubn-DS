@@ -32,7 +32,7 @@ endif()
 
 # Applications
 add_subdirectory(apps/kortnen)
-add_subdirectory(apps/raffn)
+add_subdirectory(apps/raafn)
 
 # Native unit tests
 if(NOT NINTENDO_DS)

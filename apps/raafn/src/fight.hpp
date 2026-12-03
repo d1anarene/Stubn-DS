@@ -8,7 +8,7 @@
 #include "fighter_art.hpp"
 #include "stubn/gfx/canvas.hpp"
 
-namespace raffn {
+namespace raafn {
 
 /// What a player (or CPU) wants this frame.
 struct Intent {
@@ -73,4 +73,4 @@ private:
 /// Draws `f` with its soles at `groundY`.
 void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY = kGroundY);
 
-}  // namespace raffn
+}  // namespace raafn
