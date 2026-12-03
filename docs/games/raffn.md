@@ -1,0 +1,101 @@
+# Raffn DS — concept
+
+*Raffn* is South Tyrolean for brawling. Raffn DS is a 2D one-on-one fighting
+game in which South Tyrol's legends fight it out on the region's landmarks.
+It is an original game in the genre, not a copy of an existing one: own
+characters, art, moves and rules.
+
+Working title. Status: training room with the first fighter (Ötzi). See
+ROADMAP.md (M9).
+
+## Principles
+
+- **Legends, not real public figures.** Characters come from sagas, history
+  long past and regional types. Real people are in the game only as guests
+  who agreed to it (see "Guest fighters").
+- **Humour without contempt.** Every group and language of South Tyrol
+  (German, Italian, Ladin) should be able to laugh along; no ethnic
+  caricatures.
+- **Readable on 256×192.** Fighters are drawn at 2× from small, crisp pixel
+  art; poses read as silhouettes.
+- **Buttons and touch.** D-pad + A/B/R, and the same moves on the touchscreen.
+- Same house rules as Kortnen DS: four languages, original art, fair CPUs,
+  deterministic logic tested natively.
+
+## Controls
+
+| Action | Buttons | Touch |
+| --- | --- | --- |
+| Walk / back off | ◀ ▶ | arrow pads (hold) |
+| Punch (*Watschn*) | A (or Y) | "Schlag" |
+| Kick | B (or X) | "Tritt" |
+| Block | R or L (hold) | "Block" (hold) |
+| Leave | START / SELECT | "Zurück" |
+
+Planned: specials as short D-pad motions plus A/B, and as one tap on a
+special button on the touchscreen (every action reachable by touch).
+
+## Roster (proposal)
+
+| Fighter | Style | Special ideas |
+| --- | --- | --- |
+| **Ötzi** ✅ | balanced, for beginners | copper axe throw, arrow shot, "Thawing out" |
+| **Andreas Hofer** | strong, slow | sabre strike, Schützen volley, beard ram |
+| **König Laurin** | trickster | invisibility cap, rose tendrils, dwarf strike |
+| **Yeti** | heavyweight | snowball, avalanche, roar that stuns (a wink at a famous mountaineer's yeti search; the mountaineer himself does not appear) |
+| **Krampus** | fast, aggressive | chain whip, birch rod, bell din |
+| **Schlernhexe** | zoner | hail cloud, broom dive, thunderstorm |
+| **Pfeifer Huisele** | sorcerer | devil's pact, whistle that makes the opponent dance |
+| **Dolasilla** | quick, precise | silver arrows, shield, charge (Ladin Fanes saga) |
+| **Salvan** (wild man) | grappler | throws, tree-trunk swing |
+| **Sommerfrischler** | comic relief | walking poles, sun-cream squirt, selfie flash |
+| **Tatzelwurm** | boss | fire breath, tail sweep, burrow |
+
+### Guest fighters
+
+Friends of the project with their own following, included with their
+consent:
+
+| Guest | Idea |
+| --- | --- |
+| **Opa Walter & Moidl** (by Buonomemes) | a duo: Opa Walter fights, Moidl steps in for assists |
+| **Sergej** (Opa Walter's companion, by Buonomemes) | his own fighter |
+| **Buonomemes** himself | can appear more than once: commentator lines between rounds, cameos on stages |
+| **Raffael "Virtuoso" Federico** | MMA fighter: the technical grappler (takedowns, combos, submission hold) |
+| **Wolfgang "Araneus" Dibiasi** | biologist: spider-themed moves (web, cross-spider jump, "field study" taunt) |
+
+Rules for guests:
+
+1. A written OK from each person (a message is enough) before their fighter
+   is published, and the promise that they see the fighter first and can
+   ask for changes or removal at any time.
+2. The repository is public: only names, looks and moves they approve; no
+   private data.
+3. Still needed from each: fighter name, look (hair, beard, typical
+   clothes, trademark; a photo to draw from is welcome), 2–3 signature moves
+   or running gags, optionally a victory line (dialect welcome).
+
+## Stages
+
+Rosengarten at sunset ✅ (training room), Bozner Lauben, Sellajoch, a
+Törggele parlour, the glacier where Ötzi was found, Schlern (the witches'
+home).
+
+## Modes (plan)
+
+1. Training room ✅: practise against a passive sparring partner.
+2. Versus CPU: best of three rounds, round timer, fair CPU (reacts only to
+   what a player could see: positions and visible moves).
+3. Story ladder through the stages ending with the Tatzelwurm.
+4. Two consoles over local wireless (each needs the ROM). Fighting games
+   need tight timing, so this comes after the CPU mode works well.
+
+## Technology
+
+- `apps/raffn/`: platform-independent `App`, `Fight` rules (integer pixels,
+  one update per frame), stage drawing; DS entry point and desktop preview.
+- Fighters are text pixel art in `assets/fighters/<id>/`: body parts are
+  combined into poses at build time by `tools/fighters/build_fighters.py`
+  (paper-doll), poses into moves. The runtime copies full frames and mirrors
+  them for a fighter facing left. Second costume by palette swap.
+- Shared tooling with the card decks: `tools/pixelart/pixelart.py`.

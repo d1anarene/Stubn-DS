@@ -1,0 +1,36 @@
+#pragma once
+
+// Fighter artwork: full-frame, palette-indexed poses grouped into moves.
+// The data is generated from assets/fighters/ by tools/fighters/build_fighters.py.
+
+#include <cstdint>
+
+#include "stubn/gfx/animation.hpp"
+
+namespace raffn {
+
+enum class Move : std::uint8_t { Idle, Walk, Punch, Kick, Hit, Block, Ko, Count };
+inline constexpr int kMoveCount = static_cast<int>(Move::Count);
+
+struct FighterMove {
+    stubn::gfx::AnimClip clip;  ///< Frames are full poses (width x height).
+    std::int8_t activeFrame;    ///< Attacks: the frame that can hit (-1: none).
+    std::uint8_t reach;         ///< Attacks: max distance between the fighters' feet.
+};
+
+struct FighterArt {
+    const char* id;
+    std::uint8_t width, height;
+    std::uint8_t anchor;                   ///< x of the feet's centre when facing right.
+    const stubn::gfx::Color* palettes[2];  ///< Two costumes (mirror matches).
+    FighterMove moves[kMoveCount];
+
+    const FighterMove& move(Move m) const { return moves[static_cast<int>(m)]; }
+};
+
+extern const FighterArt* const kRoster[];
+extern const int kRosterSize;
+
+namespace gfx = stubn::gfx;
+
+}  // namespace raffn

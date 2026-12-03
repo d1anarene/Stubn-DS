@@ -132,3 +132,17 @@ figure's `figureKey` changes. Readability comes first and is enforced by
 tests: no frame may alter the index rows or the card edge. A setting switches
 figures off; animation never blocks game flow. Previews: GIFs and a sprite
 sheet from the same tool. PNG import is left as a future loader in one place.
+
+## D17 — Raffn DS: legends, paper-doll fighter art, full frames (2026-12-03)
+
+The fighting game is a second app (`apps/raffn`) on the same packages. Its
+cast are legends and regional types; real people appear only as consenting
+guests, and there are no ethnic caricatures (the game ships in German and
+Italian alike). Fighter art is text pixel art like the decks: body parts are
+combined into poses at build time (`tools/fighters/build_fighters.py`), so
+one head or torso serves every pose, while the runtime only copies full,
+deduplicated frames (≈3 KB each, ≈31 KB for Ötzi) and mirrors them when a
+fighter faces left. Fighters are drawn at 2× for readability. Frames reuse
+`gfx::AnimFrame`/`AnimClip`; the drawing tools shared by decks and fighters
+moved to `tools/pixelart/pixelart.py`. Logic is integer, deterministic and
+per frame, which keeps a later wireless mode possible.

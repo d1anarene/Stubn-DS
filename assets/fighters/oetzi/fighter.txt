@@ -1,0 +1,110 @@
+# Ötzi: the balanced all-rounder. Frames are 56x56, facing right; the feet's
+# centre is at x 22 and the soles on the bottom row.
+size 56 56
+anchor 22
+
+pose stand
+  axe 6 27
+  arm-back 10 30
+  legs-stand 14 44
+  torso 13 29
+  head 17 14
+  arm-guard 26 31
+
+pose breathe
+  axe 6 28
+  arm-back 10 31
+  legs-stand 14 44
+  torso 13 30
+  head 17 15
+  arm-guard 26 32
+
+pose step
+  axe 6 26
+  arm-back 10 29
+  legs-step 14 44
+  torso 13 28
+  head 17 13
+  arm-guard 26 30
+
+pose punch-wind
+  axe 5 27
+  arm-back 9 30
+  legs-stand 14 44
+  torso 12 29
+  head 16 14
+  arm-guard 24 32
+
+pose punch
+  axe 7 27
+  arm-back 11 30
+  legs-stand 14 44
+  torso 14 29
+  head 19 14
+  arm-punch 27 31
+
+pose kick
+  axe 5 27
+  arm-back 9 30
+  legs-kick 14 44
+  torso 12 29
+  head 15 14
+  arm-guard 24 31
+
+pose hit
+  axe 4 28
+  arm-back 8 31
+  legs-stand 14 44
+  torso 12 30
+  head 14 16
+  arm-down 25 31
+
+pose block
+  axe 6 28
+  arm-back 10 31
+  legs-stand 14 44
+  torso 12 30
+  head 16 15
+  arm-block 25 21
+
+pose fall
+  axe 2 34
+  arm-back 7 36
+  legs-stand 14 44
+  torso 10 35
+  head 10 22
+  arm-down 23 37
+
+pose ko
+  ko 4 49
+
+move idle loop
+  frame 450 stand
+  frame 450 breathe
+
+move walk loop
+  frame 130 step 0 0
+  frame 130 stand 0 0
+
+move punch once active 1 reach 32
+  frame 70 punch-wind
+  frame 130 punch
+  frame 100 stand
+
+move kick once active 1 reach 34
+  frame 100 stand
+  frame 170 kick
+  frame 120 stand
+
+move hit once
+  frame 80 hit -1 0
+  frame 200 hit -2 0
+  frame 60 stand
+
+move block loop
+  frame 1000 block
+
+move ko once
+  frame 120 hit -2 0
+  frame 160 fall -4 0
+  frame 1000 ko -6 0

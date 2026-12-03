@@ -135,4 +135,15 @@ TEST(sprite_draws_palette_indices_and_skips_transparent) {
     CHECK_EQ(b.canvas.pixel(4, 3), Color{1});
 }
 
+TEST(indexed_draw_mirrors_with_flip_x) {
+    Buffer b(4, 1);
+    b.canvas.clear(1);
+    const std::uint8_t px[] = {1, 2, 0};
+    const Color pal[] = {0, 10, 20};
+    b.canvas.drawIndexed(px, 3, 1, 3, pal, 0, 0, 1, true);
+    CHECK_EQ(b.canvas.pixel(0, 0), Color{1});  // mirrored transparent pixel
+    CHECK_EQ(b.canvas.pixel(1, 0), Color{20});
+    CHECK_EQ(b.canvas.pixel(2, 0), Color{10});
+}
+
 TEST_MAIN()

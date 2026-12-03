@@ -1,0 +1,32 @@
+#pragma once
+
+#include <string_view>
+
+namespace raffn {
+
+/// UI languages, as in Kortnen DS. Südtirolerisch is the dialect.
+enum class Language { German, Italian, English, SouthTyrolean, Count };
+
+enum class Text {
+    Tagline,
+    Training,
+    LanguageLabel,
+    LanguageName,
+    Select,
+    Back,
+    Move,
+    Punch,
+    Kick,
+    Block,
+    KnockOut,
+    Sparring,
+    FighterOetzi,
+    Count,
+};
+
+std::string_view tr(Language lang, Text text);
+
+/// Display name of a fighter by asset id ("oetzi"); the id if unknown.
+std::string_view fighterName(Language lang, std::string_view id);
+
+}  // namespace raffn

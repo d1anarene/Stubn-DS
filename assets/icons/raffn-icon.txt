@@ -1,0 +1,46 @@
+. 000000
+k 1E1410
+r C8352E
+R 8E211D
+f 8A6440
+F 5A3E26
+s DDA07C
+S A86E4E
+h 4A3020
+H 6E4A30
+W F4EEE0
+y E8B64C
+a E08040
+
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+.krrrrrrrrrrrrrrrrrrrrrrrrrrrrk.
+krrrrrrrrrrrrrrrrrrrrrrrrrrrrrrk
+krrrrrrrrrkkkkkkkkkkkrrrrrrrrrrk
+krrrrrrrkkfFffFfffFffkkrrrrrrrrk
+krrrrrrkfffFffffFffffFfkrrrrrrrk
+krrrrrkfFffffFffffFfffffkrrrrrrk
+krrrrrkffFfffffFfffffFffkrrrrrrk
+krrrrkFffffFffffffFffffffkrrrrrk
+krrrrkkkkkkkkkkkkkkkkkkkkkrrrrrk
+krrrrkhhhhsssssssssssssskrrrrrrk
+krrrrkhhhsssssssssssssssskrrrrrk
+krrrrkhhhsssskkssssskkssskrrrrrk
+krrrrkhhhsssWWkssssWWksssskrrrrk
+krrrrkhhhssssssssssssssssskrrrrk
+krrrrkhhhsssssssSSssssssssskrrrk
+krrrrkhhhssssssSssSsssssskkrrrrk
+krrrrkhhhhhhhhhhhhhhhhhhhkrrrrrk
+krrrrkhhhhhhkkkkkkkkhhhhhkrrrrrk
+krrrrkhhHhhhhhhhhhhhhhHhhkrrrrrk
+krrrrrkhhhhHhhhhhhhhHhhhkrrrrrrk
+krrrrrkhhhhhhhHhhhhhhhhhkrrrrrrk
+krrrrrrkhhhhhhhhhhhhhhhkrrrrrrrk
+krrrrrrrkhhhhhhHhhhhhhkrrrrrrrrk
+krrrrrrrrkkhhhhhhhhhkkrrrrrrrrrk
+krrrrrrrrrrkkkkkkkkkrrrrrrrrrrrk
+kRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRk
+kRkkkkRkkkkRkkkkRkkRRkRkkRRRRRRk
+kRkyykRkyykRkyykRkykRkRkykRRRRRk
+kRkyykRkyykRkyykRkyyRkRkykRRRRRk
+.kRRRRRRRRRRRRRRRRRRRRRRRRRRRRk.
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..

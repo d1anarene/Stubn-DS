@@ -104,6 +104,23 @@ Milestones are internal checkpoints; work continues across them.
   played, winning) with GIF/sprite-sheet previews; setting to switch off
 - ⏳ melonDS/hardware check of menus, saving, the deck and figure animation (HW-13)
 
+## M9 — Raffn DS: fighting game with South Tyrolean legends 🔄
+
+Concept and roster: `docs/games/raffn.md`.
+
+- ✅ Second app `apps/raffn` (own ROM, desktop preview, tests)
+- ✅ Fighter pipeline: text pixel-art body parts → poses → moves
+  (`tools/fighters/build_fighters.py`), GIF and pose-sheet previews; shared
+  `tools/pixelart` module with the card decks
+- ✅ Ötzi: idle, walk, punch, kick, hit, block, K.O.; second costume by palette swap
+- ✅ Fight rules: reach-based hits, block, health, K.O., stage bounds, facing
+- ✅ Training room on the Rosengarten stage; buttons and touch; four languages
+- ⏳ melonDS/hardware check: frame rate and controls (HW-14)
+- ⏳ Versus CPU (rounds, timer, fair CPU), specials, sound
+- ⏳ More legends (Hofer, Laurin, Yeti, Krampus, …) and stages
+- ⏳ Guest fighters once their details and written consent are in
+- 💤 Two consoles over local wireless
+
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)

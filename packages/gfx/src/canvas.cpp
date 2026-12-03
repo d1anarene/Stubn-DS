@@ -94,12 +94,13 @@ void Canvas::drawSprite(const Sprite& sprite, int x, int y, int scale) {
 }
 
 void Canvas::drawIndexed(const std::uint8_t* pixels, int width, int height, int stride, const Color* palette, int x,
-                         int y, int scale) {
+                         int y, int scale, bool flipX) {
     for (int sy = 0; sy < height; ++sy) {
         const std::uint8_t* px = pixels + sy * stride;
         for (int sx = 0; sx < width; ++sx) {
-            if (px[sx] == 0) continue;
-            const Color c = palette[px[sx]];
+            const std::uint8_t v = px[flipX ? width - 1 - sx : sx];
+            if (v == 0) continue;
+            const Color c = palette[v];
             if (scale == 1)
                 setPixel(x + sx, y + sy, c);
             else
