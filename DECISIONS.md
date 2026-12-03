@@ -146,3 +146,23 @@ fighter faces left. Fighters are drawn at 2× for readability. Frames reuse
 `gfx::AnimFrame`/`AnimClip`; the drawing tools shared by decks and fighters
 moved to `tools/pixelart/pixelart.py`. Logic is integer, deterministic and
 per frame, which keeps a later wireless mode possible.
+
+## D18 — Monocypher for fair play; nothing secret in the ROM (2026-12-03)
+
+Multiplayer must not trust the other consoles' builds (see
+`docs/design/fair-play.md`). That needs a hash, key exchange and
+authenticated encryption, and later signatures. We vendor **Monocypher
+4.0.2** (`packages/crypto/third_party/monocypher`, CC0 / BSD-2-Clause): one
+C file, no allocation, no dependencies, well reviewed and fast on small
+CPUs. It is the project's first third-party code; it is wrapped by
+`stubn::crypto` so apps never call it directly. The copy comes from the
+`pymonocypher` 4.0.2.8 source distribution on PyPI (sha256
+`0f5bd735…3389`), because monocypher.org was not reachable from the build
+environment; the files are the upstream 4.0.2 sources.
+
+The design deliberately keeps no secrets in the ROM: anything built into a
+homebrew ROM can be read out. Instead every console checks the others'
+results. The DS has no hardware random number generator, so randomness comes
+from a BLAKE2b entropy pool fed with input timing, raw touch readings, the
+clock and the console's token. Timers are not used, as other libraries may
+own them.
