@@ -245,6 +245,41 @@ TEST(simultaneous_hits_trade_and_can_double_ko) {
     CHECK(fight.fighter(0).knockedOut() && fight.fighter(1).knockedOut());
 }
 
+TEST(late_inputs_are_buffered_but_early_inputs_expire) {
+    Fight fight = closeFight();
+    Intent kick, lowPunch;
+    kick.kick = true;
+    lowPunch.punch = lowPunch.crouch = true;
+    fight.update(kick, {});
+    fight.update(lowPunch, {});
+    const auto length = clipLength(oetzi().move(Move::Kick).clip);
+    for (std::uint32_t t = 1; t < length; ++t) fight.update({}, {});
+    CHECK(fight.fighter(0).move == Move::Idle);
+
+    fight.update(kick, {});
+    for (std::uint32_t t = 1; t < length - 2; ++t) fight.update({}, {});
+    fight.update(lowPunch, {});
+    CHECK(fight.fighter(0).move == Move::Kick);
+    fight.update({}, {});
+    fight.update({}, {});
+    CHECK(fight.fighter(0).move == Move::LowPunch);
+    CHECK_EQ(fight.fighter(0).moveTick, 0u);
+}
+
+TEST(jump_takeoff_buffers_an_aerial_attack) {
+    Fight fight = closeFight();
+    Intent jump, punch;
+    jump.jump = punch.punch = true;
+    fight.update(jump, {});
+    fight.update(punch, {});
+    CHECK(fight.fighter(0).move == Move::Jump);
+    CHECK_EQ(fight.fighter(0).height(), 0);
+    fight.update({}, {});
+    fight.update({}, {});
+    CHECK(fight.fighter(0).move == Move::Punch);
+    CHECK(fight.fighter(0).height() > 0);
+}
+
 TEST(jump_moves_sideways_and_lands_after_an_aerial_attack) {
     Fight fight(oetziArt, 0, laurinArt, 0);
     Intent jump, forward;

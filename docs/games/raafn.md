@@ -37,6 +37,8 @@ characters, art, moves and rules.
 Crouching ducks a standing punch and guards against low attacks. A standing kick
 can catch a crouching opponent. A low attack slips past a standing guard.
 Jump early enough to clear a sweep.
+Tap the next move just before the current one ends to queue it. The game keeps
+the latest jump or attack press for up to six frames.
 
 Planned: specials as short D-pad motions plus A/B, and as one tap on a
 special button on the touchscreen (every action reachable by touch).

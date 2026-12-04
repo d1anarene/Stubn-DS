@@ -1065,16 +1065,16 @@ constexpr std::uint8_t k_laurin_pose16[] = {
     0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 };
 constexpr gfx::AnimFrame k_laurin_idle[] = {{k_laurin_pose0, 31, 0, 0}, {k_laurin_pose1, 25, 0, 0}};
-constexpr gfx::AnimFrame k_laurin_walk[] = {{k_laurin_pose2, 6, 0, 0}, {k_laurin_pose0, 5, 0, 0}, {k_laurin_pose3, 6, 0, 0}, {k_laurin_pose1, 5, 0, 0}};
-constexpr gfx::AnimFrame k_laurin_punch[] = {{k_laurin_pose4, 7, 0, 0}, {k_laurin_pose5, 5, 0, 0}, {k_laurin_pose6, 6, 0, 0}, {k_laurin_pose0, 5, 0, 0}};
-constexpr gfx::AnimFrame k_laurin_kick[] = {{k_laurin_pose4, 5, 0, 0}, {k_laurin_pose7, 8, 0, 0}, {k_laurin_pose8, 7, 0, 0}, {k_laurin_pose7, 8, 0, 0}, {k_laurin_pose0, 9, 0, 0}};
-constexpr gfx::AnimFrame k_laurin_hit[] = {{k_laurin_pose9, 6, 0, 0}, {k_laurin_pose4, 6, 0, 0}};
+constexpr gfx::AnimFrame k_laurin_walk[] = {{k_laurin_pose2, 5, 0, 0}, {k_laurin_pose0, 4, 0, 0}, {k_laurin_pose3, 5, 0, 0}, {k_laurin_pose1, 4, 0, 0}};
+constexpr gfx::AnimFrame k_laurin_punch[] = {{k_laurin_pose4, 4, 0, 0}, {k_laurin_pose5, 4, 0, 0}, {k_laurin_pose6, 4, 0, 0}, {k_laurin_pose0, 3, 0, 0}};
+constexpr gfx::AnimFrame k_laurin_kick[] = {{k_laurin_pose4, 4, 0, 0}, {k_laurin_pose7, 5, 0, 0}, {k_laurin_pose8, 5, 0, 0}, {k_laurin_pose7, 5, 0, 0}, {k_laurin_pose0, 5, 0, 0}};
+constexpr gfx::AnimFrame k_laurin_hit[] = {{k_laurin_pose9, 4, 0, 0}, {k_laurin_pose4, 4, 0, 0}};
 constexpr gfx::AnimFrame k_laurin_block[] = {{k_laurin_pose10, 60, 0, 0}};
 constexpr gfx::AnimFrame k_laurin_ko[] = {{k_laurin_pose9, 6, 0, 0}, {k_laurin_pose11, 8, 0, 0}, {k_laurin_pose12, 54, 0, 0}};
-constexpr gfx::AnimFrame k_laurin_jump[] = {{k_laurin_pose13, 4, 0, 0}, {k_laurin_pose14, 8, 0, 0}, {k_laurin_pose7, 11, 0, 0}, {k_laurin_pose14, 8, 0, 0}, {k_laurin_pose13, 5, 0, 0}};
+constexpr gfx::AnimFrame k_laurin_jump[] = {{k_laurin_pose13, 3, 0, 0}, {k_laurin_pose14, 6, 0, 0}, {k_laurin_pose7, 11, 0, 0}, {k_laurin_pose14, 9, 0, 0}, {k_laurin_pose13, 3, 0, 0}};
 constexpr gfx::AnimFrame k_laurin_crouch[] = {{k_laurin_pose13, 30, 0, 0}};
-constexpr gfx::AnimFrame k_laurin_low_punch[] = {{k_laurin_pose13, 4, 0, 0}, {k_laurin_pose15, 5, 0, 0}, {k_laurin_pose13, 7, 0, 0}};
-constexpr gfx::AnimFrame k_laurin_low_kick[] = {{k_laurin_pose13, 5, 0, 0}, {k_laurin_pose4, 5, 0, 0}, {k_laurin_pose16, 8, 0, 0}, {k_laurin_pose13, 11, 0, 0}};
+constexpr gfx::AnimFrame k_laurin_low_punch[] = {{k_laurin_pose13, 3, 0, 0}, {k_laurin_pose15, 4, 0, 0}, {k_laurin_pose13, 6, 0, 0}};
+constexpr gfx::AnimFrame k_laurin_low_kick[] = {{k_laurin_pose13, 4, 0, 0}, {k_laurin_pose4, 4, 0, 0}, {k_laurin_pose16, 5, 0, 0}, {k_laurin_pose13, 8, 0, 0}};
 constexpr FighterArt k_laurin{"laurin", 65, 60, 23, {k_laurin_pal0, k_laurin_pal1},
     {{{k_laurin_idle, 2, true}, -1, 0},
         {{k_laurin_walk, 4, true}, -1, 0},
@@ -2147,16 +2147,16 @@ constexpr std::uint8_t k_oetzi_pose16[] = {
     0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 };
 constexpr gfx::AnimFrame k_oetzi_idle[] = {{k_oetzi_pose0, 31, 0, 0}, {k_oetzi_pose1, 25, 0, 0}};
-constexpr gfx::AnimFrame k_oetzi_walk[] = {{k_oetzi_pose2, 6, 0, 0}, {k_oetzi_pose0, 5, 0, 0}, {k_oetzi_pose3, 6, 0, 0}, {k_oetzi_pose1, 5, 0, 0}};
-constexpr gfx::AnimFrame k_oetzi_punch[] = {{k_oetzi_pose4, 4, 0, 0}, {k_oetzi_pose5, 5, 0, 0}, {k_oetzi_pose6, 6, 0, 0}, {k_oetzi_pose0, 5, 0, 0}};
-constexpr gfx::AnimFrame k_oetzi_kick[] = {{k_oetzi_pose4, 5, 0, 0}, {k_oetzi_pose7, 8, 0, 0}, {k_oetzi_pose8, 7, 0, 0}, {k_oetzi_pose7, 8, 0, 0}, {k_oetzi_pose0, 9, 0, 0}};
-constexpr gfx::AnimFrame k_oetzi_hit[] = {{k_oetzi_pose9, 6, 0, 0}, {k_oetzi_pose4, 6, 0, 0}};
+constexpr gfx::AnimFrame k_oetzi_walk[] = {{k_oetzi_pose2, 5, 0, 0}, {k_oetzi_pose0, 4, 0, 0}, {k_oetzi_pose3, 5, 0, 0}, {k_oetzi_pose1, 4, 0, 0}};
+constexpr gfx::AnimFrame k_oetzi_punch[] = {{k_oetzi_pose4, 3, 0, 0}, {k_oetzi_pose5, 4, 0, 0}, {k_oetzi_pose6, 4, 0, 0}, {k_oetzi_pose0, 3, 0, 0}};
+constexpr gfx::AnimFrame k_oetzi_kick[] = {{k_oetzi_pose4, 4, 0, 0}, {k_oetzi_pose7, 5, 0, 0}, {k_oetzi_pose8, 5, 0, 0}, {k_oetzi_pose7, 5, 0, 0}, {k_oetzi_pose0, 5, 0, 0}};
+constexpr gfx::AnimFrame k_oetzi_hit[] = {{k_oetzi_pose9, 4, 0, 0}, {k_oetzi_pose4, 4, 0, 0}};
 constexpr gfx::AnimFrame k_oetzi_block[] = {{k_oetzi_pose10, 60, 0, 0}};
 constexpr gfx::AnimFrame k_oetzi_ko[] = {{k_oetzi_pose9, 6, 0, 0}, {k_oetzi_pose11, 8, 0, 0}, {k_oetzi_pose12, 54, 0, 0}};
-constexpr gfx::AnimFrame k_oetzi_jump[] = {{k_oetzi_pose13, 4, 0, 0}, {k_oetzi_pose14, 8, 0, 0}, {k_oetzi_pose7, 11, 0, 0}, {k_oetzi_pose14, 8, 0, 0}, {k_oetzi_pose13, 5, 0, 0}};
+constexpr gfx::AnimFrame k_oetzi_jump[] = {{k_oetzi_pose13, 3, 0, 0}, {k_oetzi_pose14, 6, 0, 0}, {k_oetzi_pose7, 11, 0, 0}, {k_oetzi_pose14, 9, 0, 0}, {k_oetzi_pose13, 3, 0, 0}};
 constexpr gfx::AnimFrame k_oetzi_crouch[] = {{k_oetzi_pose13, 30, 0, 0}};
-constexpr gfx::AnimFrame k_oetzi_low_punch[] = {{k_oetzi_pose13, 4, 0, 0}, {k_oetzi_pose15, 5, 0, 0}, {k_oetzi_pose13, 7, 0, 0}};
-constexpr gfx::AnimFrame k_oetzi_low_kick[] = {{k_oetzi_pose13, 5, 0, 0}, {k_oetzi_pose4, 5, 0, 0}, {k_oetzi_pose16, 8, 0, 0}, {k_oetzi_pose13, 11, 0, 0}};
+constexpr gfx::AnimFrame k_oetzi_low_punch[] = {{k_oetzi_pose13, 3, 0, 0}, {k_oetzi_pose15, 4, 0, 0}, {k_oetzi_pose13, 6, 0, 0}};
+constexpr gfx::AnimFrame k_oetzi_low_kick[] = {{k_oetzi_pose13, 4, 0, 0}, {k_oetzi_pose4, 4, 0, 0}, {k_oetzi_pose16, 5, 0, 0}, {k_oetzi_pose13, 8, 0, 0}};
 constexpr FighterArt k_oetzi{"oetzi", 65, 60, 23, {k_oetzi_pal0, k_oetzi_pal1},
     {{{k_oetzi_idle, 2, true}, -1, 0},
         {{k_oetzi_walk, 4, true}, -1, 0},

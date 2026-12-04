@@ -136,43 +136,43 @@ move idle loop
   frame 520 stand
   frame 420 breathe
 move walk loop
-  frame 100 stride
-  frame 85 stand
-  frame 100 pass
-  frame 85 breathe
+  frame 85 stride
+  frame 65 stand
+  frame 85 pass
+  frame 65 breathe
 move punch once active 1 reach 33
-  frame 75 coil
-  frame 84 strike
-  frame 100 recover
-  frame 80 stand
+  frame 50 coil
+  frame 65 strike
+  frame 65 recover
+  frame 50 stand
 move kick once active 2 reach 38
-  frame 85 coil
-  frame 130 chamber
-  frame 110 kick
-  frame 130 chamber
-  frame 150 stand
+  frame 65 coil
+  frame 85 chamber
+  frame 85 kick
+  frame 85 chamber
+  frame 85 stand
 move jump once
-  frame 65 crouch
-  frame 140 jump
-  frame 190 chamber
-  frame 140 jump
-  frame 85 crouch
+  frame 50 crouch
+  frame 100 jump
+  frame 180 chamber
+  frame 150 jump
+  frame 50 crouch
 move crouch loop
   frame 500 crouch
 move low-punch once active 1 reach 29
-  frame 65 crouch
-  frame 90 jab-low
-  frame 120 crouch
+  frame 50 crouch
+  frame 65 jab-low
+  frame 100 crouch
 move low-kick once active 2 reach 38
-  frame 90 crouch
-  frame 80 coil
-  frame 130 sweep
-  frame 180 crouch
+  frame 65 crouch
+  frame 65 coil
+  frame 85 sweep
+  frame 135 crouch
 move block loop
   frame 1000 block
 move hit once
-  frame 95 hit
-  frame 105 coil
+  frame 70 hit
+  frame 65 coil
 move ko once
   frame 100 hit
   frame 140 fall

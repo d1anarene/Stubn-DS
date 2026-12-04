@@ -7,7 +7,7 @@ void Duel::nextRound() {
     roundOver = false;
     winner = -1;
     held_ = {};
-    thinkIn_ = 15;
+    thinkIn_ = 10;
 }
 
 void Duel::judge(int health0, int health1) {
@@ -30,7 +30,7 @@ Intent Duel::opponent(const Fight& fight) {
     // defence persist to the next decision; attacks are single press edges.
     held_ = {};
     Intent press;
-    thinkIn_ = 13;
+    thinkIn_ = 10;
     if (gap > cpu.art->move(Move::Kick).reach * kArtScale - 4) {
         held_.forward = true;
     } else if (isAttack(player.move) && player.moveTick >= 3 && beat != 0) {
@@ -44,7 +44,7 @@ Intent Duel::opponent(const Fight& fight) {
         }
     } else if (beat == 4) {
         held_.back = true;
-        thinkIn_ = 8;
+        thinkIn_ = 7;
     } else {
         const bool low = player.move == Move::Block || beat == 2;
         const Move jab = low ? Move::LowPunch : Move::Punch;
@@ -52,7 +52,8 @@ Intent Duel::opponent(const Fight& fight) {
         press.kick =
             player.move == Move::Crouch || gap > cpu.art->move(jab).reach * kArtScale || beat == 5;
         press.punch = !press.kick;
-        thinkIn_ = press.kick ? 46 : 32;
+        const Move move = press.kick ? (low ? Move::LowKick : Move::Kick) : jab;
+        thinkIn_ = static_cast<int>(clipLength(cpu.art->move(move).clip)) + 8;
     }
     return press.punch || press.kick || press.jump ? press : held_;
 }

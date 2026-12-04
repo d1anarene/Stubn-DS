@@ -18,7 +18,7 @@ struct Duel {
     Intent opponent(const Fight& fight);
 
 private:
-    int thinkIn_ = 15;
+    int thinkIn_ = 10;
     unsigned choice_ = 0;
     Intent held_{};
 };

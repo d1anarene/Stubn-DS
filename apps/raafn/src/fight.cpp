@@ -10,9 +10,10 @@ std::uint32_t clipLength(const gfx::AnimClip& clip) {
 
 namespace {
 
-constexpr int kJumpStart = 4;
-constexpr int kAirTicks = 28;
-constexpr int kLandingTicks = 5;
+constexpr int kJumpStart = 3;
+constexpr int kAirTicks = 26;
+constexpr int kLandingTicks = 3;
+constexpr int kInputBuffer = 6;
 
 int damage(Move m) {
     switch (m) {
@@ -87,22 +88,39 @@ int clamp(int v, int lo, int hi) {
 }  // namespace
 
 void Fight::control(Fighter& f, const Intent& in) {
+    if (f.knockedOut()) return;
+
+    // Keep the latest action edge briefly, including whether it was a low
+    // attack. Movement and defence still follow the buttons held this frame.
+    if (in.jump && f.jumpTick == 0) {
+        f.bufferedMove = Move::Jump;
+        f.bufferTicks = kInputBuffer;
+    } else if (in.punch || in.kick) {
+        const bool low = in.crouch && f.jumpTick == 0;
+        f.bufferedMove =
+            in.punch ? (low ? Move::LowPunch : Move::Punch) : (low ? Move::LowKick : Move::Kick);
+        f.bufferTicks = kInputBuffer;
+    }
+    const Move queued = f.bufferTicks > 0 ? f.bufferedMove : Move::Idle;
+    if (f.bufferTicks > 0) --f.bufferTicks;
+
     if (f.move == Move::Jump && f.jumpTick > 0) {
         if (f.height() > 0) {
-            if (in.forward != in.back) f.x += in.forward == f.facingRight ? 1 : -1;
-            if (in.punch || in.kick) f.start(in.punch ? Move::Punch : Move::Kick);
+            if (in.forward != in.back) f.x += in.forward == f.facingRight ? 2 : -2;
+            if (isAttack(queued)) {
+                f.start(queued == Move::Punch || queued == Move::LowPunch ? Move::Punch
+                                                                          : Move::Kick);
+                f.bufferTicks = 0;
+            }
         }
         return;
     }
     if (busy(f) || f.jumpTick > 0) return;
     Move next = Move::Idle;
-    if (in.jump) {
-        next = Move::Jump;
-        f.jumpTick = 1;
-    } else if (in.punch) {
-        next = in.crouch ? Move::LowPunch : Move::Punch;
-    } else if (in.kick) {
-        next = in.crouch ? Move::LowKick : Move::Kick;
+    if (queued != Move::Idle) {
+        next = queued;
+        f.bufferTicks = 0;
+        if (next == Move::Jump) f.jumpTick = 1;
     } else if (in.crouch) {
         next = Move::Crouch;
     } else if (in.block) {
@@ -110,7 +128,8 @@ void Fight::control(Fighter& f, const Intent& in) {
     } else if (in.forward != in.back) {
         next = Move::Walk;
         const int dir = (in.forward == f.facingRight) ? 1 : -1;
-        f.x += dir * ((f.moveTick & 1) ? 2 : 1);  // 1.5 px per frame
+        const int speed = 2 + (in.forward && (f.moveTick & 1) ? 1 : 0);
+        f.x += dir * speed;
     }
     if (next != f.move || isAttack(next) || next == Move::Jump) f.start(next);
 }

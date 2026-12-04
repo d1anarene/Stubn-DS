@@ -44,6 +44,8 @@ struct Fighter {
     void advanceFrame();
     int health = kMaxHealth;
     bool attackDone = false;  ///< The current attack already hit or missed.
+    Move bufferedMove = Move::Idle;
+    int bufferTicks = 0;
 
     bool knockedOut() const { return move == Move::Ko; }
     /// Frame of the current move's clip.

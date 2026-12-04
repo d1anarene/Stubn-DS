@@ -84,7 +84,7 @@ int main(int argc, char** argv) {
     ok &= c.save(dir + "/raafn-punch.png", scale);
     c.frames(40);
     c.frame(ui::kButtonB);  // kick
-    c.frames(14);
+    c.frames(10);
     ok &= c.save(dir + "/raafn-kick.png", scale);
     c.frames(45);
     c.frame(ui::kButtonUp);
@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
     ok &= c.save(dir + "/raafn-jump.png", scale);
     c.frames(40);
     c.frame(ui::kButtonDown | ui::kButtonB);
-    c.frames(12);
+    c.frames(9);
     ok &= c.save(dir + "/raafn-low-kick.png", scale);
     c.frames(45);
     for (int i = 0; i < 20 && !c.app.fight().fighter(1).knockedOut(); ++i) {
