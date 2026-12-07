@@ -10,8 +10,9 @@ apps/kortnen/src (kortnen_core)    App, screens, strings, art — platform indep
           │
 packages/ui   (stubn::ui)          tokens, InputFrame, FocusList, buttons
 packages/gfx  (stubn::gfx)         Color, Canvas, Stubn Sans font, PNG (host)
+packages/audio (stubn::audio)      music/effect requests, on/off switches, UI cues
           │
-packages/nds  (stubn::nds)         Display (VRAM, DMA), InputReader (libnds) — DS only
+packages/nds  (stubn::nds)         Display (VRAM, DMA), InputReader, MaxmodAudio — DS only
 ```
 
 Everything above `packages/nds` compiles on the desktop and runs in unit
@@ -54,6 +55,26 @@ activates on release over the same item.
 Each frame: `update(InputFrame) → Redraw`, then `draw(top, bottom, Redraw)`.
 Screens are plain classes; navigation is an enum switch in `App` — enough for
 now, to be revisited when the screen count grows.
+
+## Audio
+
+Apps ask `stubn::audio` for effects (`playEffect(id)`) and music
+(`playMusic(track, loop)`); the numbers are each app's own `Sfx` and `Music`
+enums. The package keeps the music and effects switches and the current
+track, and forwards to a `Backend`: `stubn::nds::MaxmodAudio` on the DS
+(the app hands it its sound bank and the bank ids per enum value), nothing on
+the desktop, and a recorder in tests. Asking again for the track that is
+already playing does nothing, so screens can request their music every time
+they are entered. One-shot tracks (Raafn's fight tunes) report
+`musicFinished()` so the app can start the next.
+
+`FocusList`, `OptionList` and the name keyboard play the shared `Cue::Move`
+when the D-pad moves the focus; apps map the cues to their own effects.
+
+Music is authored as code: `tools/audio/songs.py` describes every tune
+(chords, melody, patterns) and `make_music.py` writes FastTracker XM modules
+to `assets/music/<app>/`, which mmutil packs into the app's sound bank with
+the WAV effects from `make_sfx.py`.
 
 ## Wattn: engine, match log and the table
 

@@ -166,3 +166,22 @@ results. The DS has no hardware random number generator, so randomness comes
 from a BLAKE2b entropy pool fed with input timing, raw touch readings, the
 clock and the console's token. Timers are not used, as other libraries may
 own them.
+
+## D19 — Chiptune soundtrack as code, XM modules through Maxmod (2026-12-07)
+
+Both games get music: looping menu and table tunes for Kortnen, a looping
+menu tune and fight tunes that end after about two minutes for Raafn. The
+DS plays tracker modules cheaply with Maxmod (mixed on the ARM7), so the
+tunes are **FastTracker XM** files. They are generated rather than drawn in a
+tracker: `tools/audio/xm.py` writes XM (no dependencies), the instruments are
+synthesized single-cycle waves (pulse, triangle, saw, bell, noise drums), and
+`tools/audio/songs.py` holds every tune as chords, melody and one-character
+rhythm patterns. That keeps the music original, reviewable in diffs and
+easy to change; each module is 23–35 KB. ffmpeg (libopenmpt) renders MP3
+previews with `make_music.py --mp3`.
+
+`stubn::audio` is the platform-independent front: separate switches for music
+and effects (a setting in both games), shared navigation cues, and a backend
+interface so tests can check which sounds a game asks for. Kortnen saves the
+switches with its settings; Raafn has no save file yet, so its switches last
+until the console is turned off. Raafn now uses the `arm7_maxmod` core.

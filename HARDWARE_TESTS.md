@@ -77,6 +77,24 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    Nothing harsh or clipped; nothing louder than the DS menu sounds.
 - Result: _not yet tested_
 
+### HW-16 — Music and navigation sounds (both games)
+1. Kortnen: the menu tune plays from boot and loops without a gap or click;
+   every new match starts a different table tune; leaving the match returns
+   to the menu tune.
+2. Moving through menus with the D-pad clicks; B to go back plays a lower
+   blip. Sounds and music together never crackle or drop notes (Maxmod
+   channels: music uses 8, effects get the rest).
+3. Settings → "Musik: aus" stops the music at once and it stays off after a
+   restart; "Geräusche: aus" silences effects only. Turn both on again.
+4. Raafn: the menu tune loops on the title; a duel starts a fight tune, which
+   ends after about two minutes and the next one follows; each duel starts
+   with a different tune. Hits, kicks, blocks, K.O., round start and the
+   duel result have their sounds. The title's Musik/Geräusche buttons work by
+   buttons and touch.
+5. Raafn: the fight runs at full speed (a 45-second round takes 45 seconds
+   on a stopwatch), also while music plays.
+- Result: _not yet tested_
+
 ### HW-12 — "Watten lernen" and beginner help (v0.1.0+)
 1. Title → Watten lernen. Read every message (A or tap), do each requested move
    both ways at least once: tap a card once (it lifts, status says "tap

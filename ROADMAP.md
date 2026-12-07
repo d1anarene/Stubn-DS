@@ -46,6 +46,8 @@ Milestones are internal checkpoints; work continues across them.
 - ✅ Card ranking help for the current contract (shown while paused)
 - ✅ Language remembered on the card (`/data/kortnen/settings.dat`, FAT via DLDI)
 - ✅ Sound effects (Maxmod): synthesized originals, card/collect/knock/turn/win/lose/click
+- ✅ Chiptune music: menu tune and three table tunes (a new one each match);
+  separate Musik / Geräusche switches; sounds for D-pad navigation and going back
 - ✅ Settings page with house rules (target 11/15/18, Trumpfzwang scope, Guater), saved; hosts share theirs
 - ✅ Statistics (matches played/won), saved with the settings (v3, older files upgrade)
 - ⏳ CPU difficulty levels
@@ -118,7 +120,11 @@ Concept and roster: `docs/games/raafn.md`.
 - ⏳ melonDS/hardware check: frame rate and controls (HW-14)
 - ✅ Duel against König Laurin: two round wins, 45-second clock and rematch
 - ✅ Jump, aerial attacks, crouch and low strikes with button and touch controls
-- ⏳ Specials, sound
+- ✅ Sound: menu tune, three fight tunes that end and hand over, hit/block/
+  whoosh/K.O./round/result effects, navigation sounds, Musik/Geräusche switches
+- ✅ Game speed independent of drawing time (60 fight steps per second)
+- ⏳ Specials
+- ⏳ Remember the sound switches (needs a save file)
 - ⏳ More legends (Hofer, Yeti, Krampus, …) and stages
 - ⏳ Guest fighters once their details and written consent are in
 - 💤 Two consoles over local wireless
