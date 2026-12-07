@@ -5,11 +5,13 @@ add_library(raafn_core STATIC
     src/duel.cpp
     src/fight.cpp
     src/fighters_art.cpp
+    src/settings.cpp
     src/stage.cpp
     src/strings.cpp
 )
 target_include_directories(raafn_core PUBLIC src)
-target_link_libraries(raafn_core PUBLIC stubn::audio stubn::ui stubn::gfx stubn::options)
+target_compile_definitions(raafn_core PRIVATE RAAFN_VERSION="${PROJECT_VERSION}")
+target_link_libraries(raafn_core PUBLIC stubn::audio stubn::storage stubn::ui stubn::gfx stubn::options)
 
 if(NINTENDO_DS)
     # Sound bank: mmutil packs the WAVs (SFX_<NAME>) and music modules

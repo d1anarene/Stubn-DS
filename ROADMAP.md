@@ -52,7 +52,7 @@ Milestones are internal checkpoints; work continues across them.
   navigation and going back
 - ✅ Settings page with house rules (target 11/15/18, Trumpfzwang scope, Guater), saved; hosts share theirs
 - ✅ Statistics (matches played/won), saved with the settings (v3, older files upgrade)
-- ⏳ CPU difficulty levels
+- ✅ CPU difficulty levels (three, chosen per game)
 
 ## M5 — Local wireless multiplayer ✅ (pending hardware verification)
 
@@ -125,8 +125,9 @@ Concept and roster: `docs/games/raafn.md`.
 - ✅ Sound: menu tune, three fight tunes that end and hand over, hit/block/
   whoosh/K.O./round/result effects, navigation sounds, Musik/Geräusche switches
 - ✅ Game speed independent of drawing time (60 fight steps per second)
-- ⏳ Specials
-- ⏳ Remember the sound switches (needs a save file)
+- ✅ Character select; specials (two per legend), ultimate meter, combos;
+  CPU uses them
+- ✅ Remembers language, volumes and the last legend (`/data/raafn/settings.dat`)
 - ⏳ More legends (Hofer, Yeti, Krampus, …) and stages
 - ⏳ Guest fighters once their details and written consent are in
 - 💤 Two consoles over local wireless

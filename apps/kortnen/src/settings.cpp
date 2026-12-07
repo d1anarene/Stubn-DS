@@ -1,7 +1,6 @@
 #include "settings.hpp"
 
-#include <cstdio>
-#include <sys/stat.h>
+#include "stubn/storage/file.hpp"
 
 namespace kortnen {
 
@@ -36,9 +35,7 @@ enum Tag : std::uint8_t {
 };
 
 std::uint16_t sum16(std::span<const std::uint8_t> d) {
-    std::uint16_t s = 0x5A5A;
-    for (std::uint8_t b : d) s = static_cast<std::uint16_t>((s << 1 | s >> 15) ^ b);
-    return s;
+    return stubn::storage::checksum16(d);
 }
 
 // --- Versions 1–4: fixed layout, kept so older cards still load. ---
@@ -81,12 +78,6 @@ std::optional<Settings> decodeLegacy(std::span<const std::uint8_t> b) {
 
 void put(std::vector<std::uint8_t>& out, Tag tag, int value) {
     out.insert(out.end(), {tag, 2, static_cast<std::uint8_t>(value), static_cast<std::uint8_t>(value >> 8)});
-}
-
-void makeParents(const std::string& path) {
-    for (std::size_t i = 1; i < path.size(); ++i) {
-        if (path[i] == '/') mkdir(path.substr(0, i).c_str(), 0777);
-    }
 }
 
 template <typename E>
@@ -177,25 +168,6 @@ std::optional<Settings> decodeSettings(std::span<const std::uint8_t> d) {
     }
     if (s.matchesWon > s.matchesPlayed) s.matchesWon = s.matchesPlayed;
     return s;
-}
-
-std::vector<std::uint8_t> readFile(const std::string& path) {
-    std::vector<std::uint8_t> data;
-    std::FILE* f = std::fopen(path.c_str(), "rb");
-    if (!f) return data;
-    std::uint8_t buf[256];
-    std::size_t n;
-    while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0 && data.size() < 64 * 1024) data.insert(data.end(), buf, buf + n);
-    std::fclose(f);
-    return data;
-}
-
-bool writeFile(const std::string& path, std::span<const std::uint8_t> data) {
-    makeParents(path);
-    std::FILE* f = std::fopen(path.c_str(), "wb");
-    if (!f) return false;
-    const bool ok = std::fwrite(data.data(), 1, data.size(), f) == data.size();
-    return std::fclose(f) == 0 && ok;
 }
 
 std::optional<Settings> SettingsFile::load() const {

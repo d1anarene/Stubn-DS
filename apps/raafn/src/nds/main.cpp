@@ -1,6 +1,7 @@
 // Raafn DS — Nintendo DS entry point. All game logic lives in the
 // platform-independent `raafn::App`; this file only wires it to hardware.
 
+#include <fat.h>
 #include <nds.h>
 
 #include <cstdint>
@@ -33,8 +34,11 @@ int main() {
 
     stubn::nds::Display display;
     stubn::nds::InputReader input;
+    // Settings live on the card the ROM runs from (DLDI); without a card
+    // filesystem the game runs and just doesn't remember anything.
+    const bool haveFs = fatInitDefault();
     raafn::initNdsSound();
-    raafn::App app;
+    raafn::App app(haveFs ? "/data/raafn/settings.dat" : "");
 
     app.draw(display.top(), display.bottom(), {true, true});
     display.invalidateAll();

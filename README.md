@@ -10,7 +10,11 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 | App | Status |
 | --- | --- |
 | **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Wattn with CPU players, an interactive lesson (*Watten lernen*), beginner help, and up to four consoles over local wireless |
-| **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Play Ötzi against König Laurin in a timed duel, or practise in the Rosengarten training room |
+| **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Pick Ötzi or König Laurin: two specials each, an ultimate that charges while you fight, combos, a timed duel against the CPU and a training room |
+
+Both games have an original chiptune soundtrack (menu and game tunes, made
+with the tools in `tools/audio`), interface sounds, and separate volumes for
+music and effects.
 
 <p>
 <img src="docs/images/kortnen-title.png" width="256" alt="Kortnen DS title screen">
@@ -20,6 +24,8 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 <img src="docs/images/tutorial-ranking.png" width="256" alt="Watten lernen: the lesson explains each step">
 <img src="docs/images/wattn-help.png" width="256" alt="Beginner help: tips with reasons">
 <img src="docs/images/raafn-duel.png" width="256" alt="Raafn DS: Ötzi faces König Laurin on the Rosengarten">
+<img src="docs/images/raafn-select.png" width="256" alt="Raafn DS: character select with each legend's specials">
+<img src="docs/images/raafn-blizzard.png" width="256" alt="Raafn DS: Ötzi's ultimate freezes the opponent">
 <img src="docs/images/settings.png" width="256" alt="House rules">
 </p>
 
@@ -34,7 +40,7 @@ make preview       # render screens to build/preview/*.png
 make ds-docker     # build the ROM in the pinned BlocksDS Docker image
 ```
 
-The ROM lands in `build/ds-docker/apps/kortnen/kortnen.nds` (or `build/ds/…` with a native toolchain via `make ds`). Open it in
+The ROMs land in `build/ds-docker/apps/{kortnen,raafn}/*.nds` (or `build/ds/…` with a native toolchain via `make ds`); `make dist` copies them to `dist/`. Open it in
 [melonDS](https://melonds.kuribo64.net) or copy it to your flashcart.
 
 Full setup (macOS on Apple Silicon, native or Docker): [docs/build.md](docs/build.md).

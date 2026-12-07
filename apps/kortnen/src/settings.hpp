@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "strings.hpp"
+#include "stubn/storage/file.hpp"
 #include "wattn/cpu.hpp"
 #include "wattn/rules.hpp"
 
@@ -96,8 +97,7 @@ private:
     std::string path_;
 };
 
-/// Reads a whole small file (empty on error) / writes it, creating folders.
-std::vector<std::uint8_t> readFile(const std::string& path);
-bool writeFile(const std::string& path, std::span<const std::uint8_t> data);
+using stubn::storage::readFile;
+using stubn::storage::writeFile;
 
 }  // namespace kortnen

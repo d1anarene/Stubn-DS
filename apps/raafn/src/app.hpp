@@ -4,9 +4,11 @@
 // independent; the DS entry point and the desktop preview drive it.
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "duel.hpp"
+#include "settings.hpp"
 #include "sound.hpp"
 #include "strings.hpp"
 #include "stubn/gfx/canvas.hpp"
@@ -39,7 +41,9 @@ enum class Pad {
 
 class App {
 public:
-    App();
+    /// `settingsPath`: where to remember language, volumes and the last pick
+    /// (empty: nothing is saved, e.g. in tests and previews).
+    explicit App(std::string settingsPath = {});
 
     Redraw update(const stubn::ui::InputFrame& in);
     void draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what);
@@ -71,6 +75,7 @@ private:
     /// Starts a new duel or training session with the next fight track.
     void enterArena(Screen mode);
     void updateMusic();
+    void saveSettings() const;
     void sounds(const Fight::Events& events);
     void drawTitle(gfx::Canvas& top, gfx::Canvas& bottom);
     void drawArenaTop(gfx::Canvas& top);
@@ -95,6 +100,7 @@ private:
     int comboTicks_ = 0;
     int comboSide_ = 0;
     int meterShown_ = -1;
+    std::string settingsPath_;
 };
 
 }  // namespace raafn

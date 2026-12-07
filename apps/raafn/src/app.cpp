@@ -5,9 +5,14 @@
 
 #include "stage.hpp"
 #include "stubn/audio/audio.hpp"
+#include "stubn/storage/file.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/ui/theme.hpp"
 #include "stubn/ui/widgets.hpp"
+
+#ifndef RAAFN_VERSION
+#define RAAFN_VERSION "dev"
+#endif
 
 namespace raafn {
 
@@ -42,12 +47,33 @@ void drawArrow(Canvas& c, const Rect& r, bool right, gfx::Color color) {
 
 }  // namespace
 
-App::App() : stage_(static_cast<std::size_t>(kW * kH)), fight_(oetziArt, 0, laurinArt, 0) {
+App::App(std::string settingsPath)
+    : stage_(static_cast<std::size_t>(kW * kH)),
+      fight_(oetziArt, 0, laurinArt, 0),
+      settingsPath_(std::move(settingsPath)) {
+    if (!settingsPath_.empty()) {
+        if (auto s = decodeSettings(stubn::storage::readFile(settingsPath_))) {
+            lang_ = s->language;
+            pick_ = s->fighter;
+            stubn::audio::setMusicVolume(s->music);
+            stubn::audio::setEffectsVolume(s->effects);
+        }
+    }
     Canvas c(stage_.data(), kW, kH);
     drawRosengarten(c);
     stubn::audio::setCueEffects(static_cast<int>(Sfx::Move), static_cast<int>(Sfx::Confirm),
                                 static_cast<int>(Sfx::Back));
     updateMusic();
+}
+
+void App::saveSettings() const {
+    if (settingsPath_.empty()) return;
+    Settings s;
+    s.language = lang_;
+    s.music = stubn::audio::musicVolume();
+    s.effects = stubn::audio::effectsVolume();
+    s.fighter = pick_;
+    stubn::storage::writeFile(settingsPath_, encodeSettings(s));
 }
 
 void App::updateMusic() {
@@ -186,6 +212,7 @@ Redraw App::updateSelect(const InputFrame& in) {
     }
     if (!go) return {};
     stubn::audio::cue(stubn::audio::Cue::Confirm);
+    saveSettings();
     enterArena(mode_);
     return {true, true};
 }
@@ -227,16 +254,19 @@ Redraw App::updateTitle(const InputFrame& in) {
     }
     if (activate == 2) {
         stubn::audio::setMusicVolume(adjust(stubn::audio::musicVolume()));
+        saveSettings();
         return {false, true};
     }
     if (activate == 3) {
         stubn::audio::setEffectsVolume(adjust(stubn::audio::effectsVolume()));
         stubn::audio::cue(stubn::audio::Cue::Confirm);  // a sample at the new volume
+        saveSettings();
         return {false, true};
     }
     if (activate == 4) {
         lang_ = static_cast<Language>((static_cast<int>(lang_) + 1) %
                                       static_cast<int>(Language::Count));
+        saveSettings();
         return {true, true};
     }
     return {};
@@ -418,6 +448,8 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
                           {focus_ == 4, false});
     stubn::ui::drawButtonHint(bottom, 8, kH - 18, "A", tr(lang_, Text::Select), col::paper,
                               col::paper, col::woodDeep);
+    gfx::drawTextIn(bottom, font, "v" RAAFN_VERSION, {kW - 80, kH - 18, 74, 14},
+                    gfx::hex(0x8B7F96), gfx::Align::Right);
 }
 
 void App::drawSelect(Canvas& top, Canvas& bottom) {

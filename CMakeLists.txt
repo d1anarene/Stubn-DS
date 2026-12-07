@@ -6,7 +6,7 @@
 # See docs/build.md and CMakePresets.json.
 cmake_minimum_required(VERSION 3.21)
 
-project(StubnDS VERSION 0.1.0 LANGUAGES C CXX)
+project(StubnDS VERSION 0.9.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,6 +24,7 @@ endif()
 # Shared packages
 add_subdirectory(packages/gfx)
 add_subdirectory(packages/audio)
+add_subdirectory(packages/storage)
 add_subdirectory(packages/ui)
 add_subdirectory(packages/theme)
 add_subdirectory(packages/carddeck)

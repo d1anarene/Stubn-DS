@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.9.0 — release candidate (2026-12-07)
+
+First feature-complete version of both games; waiting for the melonDS and
+hardware checks in `HARDWARE_TESTS.md` before 1.0.
+
+### Kortnen DS
+- Wattn against fair CPU players (three difficulty levels), Blindwatten,
+  house rules, "Watten lernen" lesson and beginner help.
+- Local wireless play for up to four consoles; protocol 2 checks every
+  result on every console (commit-reveal deal, private hands encrypted).
+- Chiptune soundtrack: menu tune and four table tunes (one of them a
+  Böhmische polka), a new one every match.
+- Separate volumes for music and effects (off, 1–10), saved; sounds for
+  menu navigation and going back.
+
+### Raafn DS
+- Character select: Ötzi or König Laurin.
+- Specials: Eiszapfen, Eispickel, Gletscherzorn (Ötzi); Seidenfaden,
+  Tarnkappe, Alpenglühen (Laurin). Ultimate meter that fills while fighting;
+  combos (punch → kick → special → ultimate) with a hit counter.
+- CPU opponent that ducks icicles, uses specials and its ultimate.
+- Fight steps stay at 60 per second even when drawing is slow.
+- Menu tune and three fight tunes that end and hand over; fight sounds.
+- Remembers language, volumes and the last legend.
+
+### Known limitations
+- Special moves reuse the punch and kick poses with simple drawn effects
+  until they get their own art.
+- Not yet verified on real consoles (see `HARDWARE_TESTS.md`).
