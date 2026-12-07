@@ -24,14 +24,50 @@ Intent Duel::opponent(const Fight& fight) {
     if (--thinkIn_ > 0) return held_;
     const Fighter& player = fight.fighter(0);
     const Fighter& cpu = fight.fighter(1);
-    const int gap = cpu.x - player.x;
+    const int gap = cpu.x > player.x ? cpu.x - player.x : player.x - cpu.x;
     const unsigned beat = choice_++ % 7;
     // Decisions use visible poses and spacing at intervals. Movement and
     // defence persist to the next decision; attacks are single press edges.
     held_ = {};
     Intent press;
     thinkIn_ = 10;
-    if (gap > cpu.art->move(Move::Kick).reach * kArtScale - 4) {
+    const Moveset& moves = moveset(*cpu.art);
+    // An icicle on its way: duck under it.
+    const Shot& shot = fight.shot(0);
+    if (shot.active && (shot.dir > 0) == (cpu.x > shot.x)) {
+        const int d = shot.x > cpu.x ? shot.x - cpu.x : cpu.x - shot.x;
+        if (d < 90 && beat != 0) {
+            held_.crouch = true;
+            thinkIn_ = 6;
+            return held_;
+        }
+    }
+    const int kickReach = cpu.art->move(Move::Kick).reach * kArtScale;
+    if (cpu.meter >= kMaxMeter && !player.knockedOut() && (beat == 1 || beat == 6)) {
+        press.ultimate = true;
+        thinkIn_ = kSuperFlash + 20;
+        return press;
+    }
+    if (gap > kickReach + 30 && (beat & 1) == 0) {
+        // Out of reach: the legend's ranged special.
+        if (moves.special == Special::Shard && !fight.shot(1).active) {
+            press.special = true;
+        } else if (moves.special == Special::Thread && gap < 112) {
+            press.special = true;
+        } else if (moves.lowSpecial == Special::Cap && beat == 4) {
+            press.special = press.crouch = true;
+        }
+        if (press.special) {
+            thinkIn_ = 26;
+            return press;
+        }
+    }
+    if (gap <= kickReach && beat == 6 && cpu.cooldown == 0) {
+        press.special = press.crouch = true;  // ice axe / cap up close
+        thinkIn_ = 30;
+        return press;
+    }
+    if (gap > kickReach - 4) {
         held_.forward = true;
     } else if (isAttack(player.move) && player.moveTick >= 3 && beat != 0) {
         if (isLowAttack(player.move)) {
@@ -55,7 +91,7 @@ Intent Duel::opponent(const Fight& fight) {
         const Move move = press.kick ? (low ? Move::LowKick : Move::Kick) : jab;
         thinkIn_ = static_cast<int>(clipLength(cpu.art->move(move).clip)) + 8;
     }
-    return press.punch || press.kick || press.jump ? press : held_;
+    return press.punch || press.kick || press.jump || press.special ? press : held_;
 }
 
 }  // namespace raafn

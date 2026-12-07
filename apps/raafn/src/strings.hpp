@@ -39,10 +39,25 @@ enum class Text {
     Sound,
     On,
     Off,
+    Special,
+    Super,
+    ChooseFighter,
+    Hits,
+    SuperReady,
+    MoveShard,
+    MoveAxe,
+    MoveThread,
+    MoveCap,
+    MoveBlizzard,
+    MoveAlpenglow,
     Count,
 };
 
 std::string_view tr(Language lang, Text text);
+
+enum class Special : unsigned char;
+/// Name of a special move or ultimate.
+std::string_view specialName(Language lang, Special s);
 
 /// Display name of a fighter by asset id ("oetzi"); the id if unknown.
 std::string_view fighterName(Language lang, std::string_view id);

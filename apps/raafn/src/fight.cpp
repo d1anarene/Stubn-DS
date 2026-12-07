@@ -14,6 +14,27 @@ constexpr int kJumpStart = 3;
 constexpr int kAirTicks = 26;
 constexpr int kLandingTicks = 3;
 constexpr int kInputBuffer = 6;
+constexpr int kHitStun = 14;        // reeling after a hit: long enough to chain a combo
+constexpr int kShardDamage = 7;
+constexpr int kShardFreeze = 32;
+constexpr int kShardHeight = 70;    // icicle flies at chest height: crouch under it
+constexpr int kShardHeightForDrawing = kShardHeight;
+constexpr int kAxeDamage = 11;
+constexpr int kAxeLunge = 10;
+constexpr int kThreadDamage = 6;
+constexpr int kThreadReach = 118;
+constexpr int kThreadPull = 34;
+constexpr int kCapTicks = 100;
+constexpr int kCapCooldown = 200;
+constexpr int kShardCooldown = 50;
+constexpr int kUltimateDamage = 28;
+constexpr int kUltimateChip = 8;
+constexpr int kBlizzardFreeze = 60;
+constexpr int kAlpenglowHeal = 12;
+constexpr int kEffectTicks = 50;
+
+const Moveset kOetziMoves{Special::Shard, Special::Axe, Special::Blizzard};
+const Moveset kLaurinMoves{Special::Thread, Special::Cap, Special::Alpenglow};
 
 int damage(Move m) {
     switch (m) {
@@ -30,7 +51,26 @@ int damage(Move m) {
     }
 }
 
+/// Chain order for combos: an attack that hit can be cancelled into a
+/// stronger one (punch -> kick -> special -> ultimate).
+int rank(Move m, Special s) {
+    if (isUltimate(s)) return 4;
+    if (s != Special::None) return 3;
+    if (m == Move::Kick || m == Move::LowKick) return 2;
+    if (m == Move::Punch || m == Move::LowPunch) return 1;
+    return 0;
+}
+
+int clampInt(int v, int lo, int hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
 }  // namespace
+
+const Moveset& moveset(const FighterArt& art) {
+    const char* id = art.id;
+    return id[0] == 'l' ? kLaurinMoves : kOetziMoves;
+}
 
 int Fighter::height() const {
     const int t = jumpTick - kJumpStart;
@@ -51,6 +91,9 @@ void Fighter::start(Move m) {
     move = m;
     moveTick = 0;
     attackDone = false;
+    connected = false;
+    special = Special::None;
+    lunge = 0;
 }
 
 Fight::Fight(const FighterArt& left, int leftCostume, const FighterArt& right, int rightCostume) {
@@ -81,17 +124,82 @@ bool busy(const Fighter& f) {
     }
 }
 
-int clamp(int v, int lo, int hi) {
-    return v < lo ? lo : (v > hi ? hi : v);
-}
-
 }  // namespace
 
-void Fight::control(Fighter& f, const Intent& in) {
+bool Fight::startSpecial(int i, Special sp, Events& ev) {
+    Fighter& f = f_[i];
+    const Fighter& other = f_[1 - i];
+    switch (sp) {
+        case Special::Shard:
+            if (shots_[i].active || f.cooldown > 0) return false;
+            f.start(Move::Punch);
+            f.cooldown = kShardCooldown;
+            break;
+        case Special::Axe:
+            f.start(Move::Kick);
+            f.lunge = kAxeLunge;
+            break;
+        case Special::Thread:
+            f.start(Move::Punch);
+            break;
+        case Special::Cap: {
+            if (f.cooldown > 0) return false;
+            f.start(Move::Idle);
+            f.hidden = kCapTicks;
+            f.cooldown = kCapCooldown;
+            // Reappear on the far side of the opponent, if there is room.
+            // Near the edge, as far as the stage allows; the fighters are
+            // pushed apart afterwards.
+            const int side = other.x >= f.x ? 1 : -1;
+            f.x = clampInt(other.x + side * kMinDistance, kStageLeft, kStageRight);
+            if (f.x == other.x) f.x += f.x > kStageLeft ? -1 : 1;
+            break;
+        }
+        case Special::Blizzard:
+        case Special::Alpenglow:
+            if (f.meter < kMaxMeter) return false;
+            f.meter = 0;
+            f.start(Move::Kick);
+            superTicks_ = kSuperFlash;
+            superBy_ = i;
+            break;
+        case Special::None:
+            return false;
+    }
+    f.special = sp;
+    ev.started[i] = sp;
+    f.bufferTicks = f.specialBufferTicks = 0;
+    return true;
+}
+
+void Fight::control(int i, const Intent& in, Events& ev) {
+    Fighter& f = f_[i];
     if (f.knockedOut()) return;
+    if (f.cooldown > 0) --f.cooldown;
+    if (f.hidden > 0) --f.hidden;
+    if (f.frozen > 0) {
+        if (--f.frozen == 0) f.start(Move::Idle);
+        return;
+    }
+    if (f.stun > 0) {
+        --f.stun;
+        return;
+    }
+    if (f.lunge > 0) {
+        --f.lunge;
+        f.x += f.facingRight ? 3 : -3;
+    }
 
     // Keep the latest action edge briefly, including whether it was a low
     // attack. Movement and defence still follow the buttons held this frame.
+    const Moveset& moves = moveset(*f.art);
+    if (in.ultimate && f.meter >= kMaxMeter) {
+        f.bufferedSpecial = moves.ultimate;
+        f.specialBufferTicks = kInputBuffer;
+    } else if (in.special) {
+        f.bufferedSpecial = in.crouch ? moves.lowSpecial : moves.special;
+        f.specialBufferTicks = kInputBuffer;
+    }
     if (in.jump && f.jumpTick == 0) {
         f.bufferedMove = Move::Jump;
         f.bufferTicks = kInputBuffer;
@@ -101,8 +209,23 @@ void Fight::control(Fighter& f, const Intent& in) {
             in.punch ? (low ? Move::LowPunch : Move::Punch) : (low ? Move::LowKick : Move::Kick);
         f.bufferTicks = kInputBuffer;
     }
+    const Special queuedSpecial = f.specialBufferTicks > 0 ? f.bufferedSpecial : Special::None;
+    if (f.specialBufferTicks > 0) --f.specialBufferTicks;
     const Move queued = f.bufferTicks > 0 ? f.bufferedMove : Move::Idle;
     if (f.bufferTicks > 0) --f.bufferTicks;
+
+    // Combos: an attack that hit can be cut short by a stronger one.
+    if (f.connected && f.jumpTick == 0) {
+        const int now = rank(f.move, f.special);
+        if (queuedSpecial != Special::None && rank(f.move, queuedSpecial) > now &&
+            startSpecial(i, queuedSpecial, ev))
+            return;
+        if (isAttack(queued) && rank(queued, Special::None) > now) {
+            f.start(queued);
+            f.bufferTicks = 0;
+            return;
+        }
+    }
 
     if (f.move == Move::Jump && f.jumpTick > 0) {
         if (f.height() > 0) {
@@ -116,6 +239,7 @@ void Fight::control(Fighter& f, const Intent& in) {
         return;
     }
     if (busy(f) || f.jumpTick > 0) return;
+    if (queuedSpecial != Special::None && startSpecial(i, queuedSpecial, ev)) return;
     Move next = Move::Idle;
     if (queued != Move::Idle) {
         next = queued;
@@ -134,28 +258,115 @@ void Fight::control(Fighter& f, const Intent& in) {
     if (next != f.move || isAttack(next) || next == Move::Jump) f.start(next);
 }
 
-HitResult Fight::checkAttack(Fighter& a, const Fighter& t) {
+HitResult Fight::checkAttack(Fighter& a, Fighter& t) {
     if (!isAttack(a.move) || a.attackDone || t.knockedOut()) return HitResult::None;
     const FighterMove& mv = a.art->move(a.move);
     if (gfx::clipFrame(mv.clip, a.moveTick) != mv.activeFrame) return HitResult::None;
     a.attackDone = true;
+    if (a.special == Special::Shard) return HitResult::None;  // thrown, see moveShot
+    int reach = mv.reach * kArtScale;
+    if (a.special == Special::Thread) reach = kThreadReach;
+    if (a.special == Special::Axe) reach += 12;
     const int distance = a.facingRight ? t.x - a.x : a.x - t.x;
-    if (distance < 0 || distance > mv.reach * kArtScale) return HitResult::None;
+    if (distance < 0 || distance > reach) return HitResult::None;
     const bool low = isLowAttack(a.move);
     const int above = t.height() - a.height();
-    if ((low && above > 6) || above > 30 || above < -30) return HitResult::None;
-    if (t.move == Move::Crouch && a.move == Move::Punch) return HitResult::None;
-    if ((t.move == Move::Block && !low) || (t.move == Move::Crouch && low))
+    if (a.special != Special::Axe) {  // the axe sweeps upward: it catches jumpers
+        if ((low && above > 6) || above > 30 || above < -30) return HitResult::None;
+        if (t.move == Move::Crouch && a.move == Move::Punch) return HitResult::None;
+    }
+    if (t.frozen == 0 && ((t.move == Move::Block && !low) || (t.move == Move::Crouch && low)))
         return HitResult::Blocked;
-    return damage(a.move) >= t.health ? HitResult::KnockOut : HitResult::Hit;
+    return HitResult::Hit;
+}
+
+HitResult Fight::strike(int i, int damage, bool blocked, Events& ev) {
+    Fighter& a = f_[i];
+    Fighter& t = f_[1 - i];
+    t.hidden = 0;
+    if (blocked) {
+        a.meter = clampInt(a.meter + 3, 0, kMaxMeter);
+        t.meter = clampInt(t.meter + 4, 0, kMaxMeter);
+        return HitResult::Blocked;
+    }
+    t.combo = (t.stun > 0 || t.frozen > 0 || t.move == Move::Hit) ? t.combo + 1 : 1;
+    if (t.combo >= 3) damage = (damage * 3 + 3) / 4;  // long combos hit a little softer
+    t.health = clampInt(t.health - damage, 0, kMaxHealth);
+    a.connected = true;
+    a.meter = clampInt(a.meter + 6 + damage / 2, 0, kMaxMeter);
+    t.meter = clampInt(t.meter + 5, 0, kMaxMeter);
+    const bool ko = t.health == 0;
+    const int frozen = t.frozen;
+    t.start(ko ? Move::Ko : Move::Hit);
+    t.stun = ko ? 0 : kHitStun;
+    t.frozen = ko ? 0 : frozen;
+    t.lunge = 0;
+    (void)ev;
+    return ko ? HitResult::KnockOut : HitResult::Hit;
+}
+
+void Fight::moveShot(int i, Events& ev) {
+    Shot& s = shots_[i];
+    if (!s.active) return;
+    ++s.age;
+    s.x += s.dir * kShotSpeed;
+    Fighter& t = f_[1 - i];
+    if (s.x < kStageLeft - 24 || s.x > kStageRight + 24) {
+        s.active = false;
+        return;
+    }
+    const int dx = s.x - t.x;
+    if (dx < -14 || dx > 14 || t.knockedOut()) return;
+    // Duck under it or jump over it.
+    if (t.move == Move::Crouch || t.height() > 30) return;
+    s.active = false;
+    const bool blocked = t.move == Move::Block && t.frozen == 0;
+    const HitResult r = strike(i, blocked ? 2 : kShardDamage, blocked, ev);
+    if (r == HitResult::Hit) t.frozen = kShardFreeze;
+    if (blocked && t.health > 2) t.health -= 2;  // chip damage
+    ev.toFighter[1 - i] = r;
+    ev.landed[1 - i] = Special::Shard;
+}
+
+void Fight::resolveUltimate(Events& ev) {
+    const int i = superBy_;
+    Fighter& a = f_[i];
+    Fighter& t = f_[1 - i];
+    effect_ = a.special;
+    effectTicks_ = kEffectTicks;
+    superBy_ = -1;
+    if (t.knockedOut()) return;
+    const bool blocked = t.move == Move::Block && t.frozen == 0;
+    HitResult r;
+    if (blocked) {
+        r = strike(i, 0, true, ev);
+        t.health = clampInt(t.health - kUltimateChip, 1, kMaxHealth);
+    } else {
+        r = strike(i, kUltimateDamage, false, ev);
+        if (r == HitResult::Hit && effect_ == Special::Blizzard) t.frozen = kBlizzardFreeze;
+    }
+    if (effect_ == Special::Alpenglow) a.health = clampInt(a.health + kAlpenglowHeal, 0, kMaxHealth);
+    a.meter = 0;
+    ev.toFighter[1 - i] = r;
+    ev.landed[1 - i] = effect_;
 }
 
 Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
-    for (Fighter& f : f_) f.advanceFrame();
-    control(f_[0], p0);
-    control(f_[1], p1);
+    Events ev;
+    if (effectTicks_ > 0) --effectTicks_;
+    if (superTicks_ > 0) {  // everything waits while the ultimate is announced
+        if (--superTicks_ == 0) resolveUltimate(ev);
+        return ev;
+    }
+    for (Fighter& f : f_) {
+        if (f.frozen == 0) f.advanceFrame();
+        if (f.combo && f.stun == 0 && f.frozen == 0 && f.move != Move::Hit) f.combo = 0;
+    }
+    control(0, p0, ev);
+    control(1, p1, ev);
+    if (superTicks_ > 0) return ev;
     // Keep both on the stage and apart; then face each other.
-    for (Fighter& f : f_) f.x = clamp(f.x, kStageLeft, kStageRight);
+    for (Fighter& f : f_) f.x = clampInt(f.x, kStageLeft, kStageRight);
     if (f_[1].x - f_[0].x < kMinDistance && f_[0].x <= f_[1].x) {
         const int push = kMinDistance - (f_[1].x - f_[0].x);
         f_[0].x -= push / 2;
@@ -163,25 +374,58 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
         if (f_[0].x < kStageLeft) f_[1].x += kStageLeft - f_[0].x, f_[0].x = kStageLeft;
         if (f_[1].x > kStageRight) f_[0].x -= f_[1].x - kStageRight, f_[1].x = kStageRight;
     }
+    if (f_[0].x - f_[1].x < kMinDistance && f_[1].x < f_[0].x) {  // after a swap of sides
+        const int push = kMinDistance - (f_[0].x - f_[1].x);
+        f_[1].x -= push / 2;
+        f_[0].x += push - push / 2;
+        if (f_[1].x < kStageLeft) f_[0].x += kStageLeft - f_[1].x, f_[1].x = kStageLeft;
+        if (f_[0].x > kStageRight) f_[1].x -= f_[0].x - kStageRight, f_[0].x = kStageRight;
+    }
     if (!busy(f_[0]) && !busy(f_[1])) {
         f_[0].facingRight = f_[0].x <= f_[1].x;
         f_[1].facingRight = !f_[0].facingRight;
     }
-    Events ev;
     // Judge both attacks against the same poses. Equal timing can trade hits.
-    ev.toFighter[1] = checkAttack(f_[0], f_[1]);
-    ev.toFighter[0] = checkAttack(f_[1], f_[0]);
-    const int incoming[] = {damage(f_[1].move), damage(f_[0].move)};
+    HitResult result[2];
+    Special by[2];
     for (int i = 0; i < 2; ++i) {
-        if (ev.toFighter[i] == HitResult::Hit || ev.toFighter[i] == HitResult::KnockOut) {
-            f_[i].health = clamp(f_[i].health - incoming[i], 0, kMaxHealth);
-            f_[i].start(f_[i].health ? Move::Hit : Move::Ko);
-        }
+        const bool thrown = f_[i].attackDone;
+        result[1 - i] = checkAttack(f_[i], f_[1 - i]);
+        by[1 - i] = f_[i].special;
+        // The icicle leaves the hand on the throwing frame.
+        const Fighter& f = f_[i];
+        if (f.special == Special::Shard && f.attackDone && !thrown)
+            shots_[i] = {true, f.x + (f.facingRight ? 24 : -24), f.facingRight ? 1 : -1, 0};
     }
+    const int incoming[2] = {damage(f_[1].move), damage(f_[0].move)};
+    for (int i = 0; i < 2; ++i) {
+        const int attacker = 1 - i;
+        if (result[i] == HitResult::None) continue;
+        int dmg = incoming[i];
+        if (by[i] == Special::Axe) dmg = kAxeDamage;
+        if (by[i] == Special::Thread) dmg = kThreadDamage;
+        if (f_[attacker].hidden > 0) dmg += 3;  // a strike out of nowhere
+        ev.toFighter[i] = strike(attacker, dmg, result[i] == HitResult::Blocked, ev);
+        ev.landed[i] = by[i];
+        Fighter& t = f_[i];
+        const int dir = f_[attacker].facingRight ? 1 : -1;
+        if (by[i] == Special::Thread && ev.toFighter[i] == HitResult::Hit)
+            t.x = clampInt(t.x - dir * kThreadPull, kStageLeft, kStageRight);
+        if (by[i] == Special::Axe && ev.toFighter[i] == HitResult::Hit)
+            t.x = clampInt(t.x + dir * 20, kStageLeft, kStageRight);
+        f_[attacker].hidden = 0;
+    }
+    // Icicles: two in the air shatter each other.
+    if (shots_[0].active && shots_[1].active) {
+        const int gap = shots_[0].x - shots_[1].x;
+        if (gap > -10 && gap < 10) shots_[0].active = shots_[1].active = false;
+    }
+    for (int i = 0; i < 2; ++i) moveShot(i, ev);
     return ev;
 }
 
 void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
+    if (f.hidden > 0 && (f.hidden & 6) != 0) return;  // under the cap: a flicker
     const FighterArt& art = *f.art;
     const gfx::AnimFrame& fr = f.frame();
     const int left = f.facingRight ? art.anchor - fr.dx : art.width - 1 - art.anchor + fr.dx;
@@ -189,6 +433,79 @@ void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
                        f.x - left * kArtScale,
                        groundY - f.height() - (art.height - fr.dy) * kArtScale, kArtScale,
                        !f.facingRight);
+}
+
+namespace {
+
+const gfx::Color kIce = gfx::hex(0xA8E8F0);
+const gfx::Color kIceDeep = gfx::hex(0x4A9CC8);
+const gfx::Color kSilk = gfx::hex(0xF4D6E8);
+const gfx::Color kGlow = gfx::hex(0xF06A4A);
+
+void diamond(gfx::Canvas& c, int x, int y, int r, gfx::Color fill, gfx::Color edge) {
+    for (int i = 0; i <= r; ++i) {
+        const int w = (r - i) * 2 + 1;
+        c.hline(x - (r - i), y - i, w, i == r ? edge : fill);
+        c.hline(x - (r - i), y + i, w, i == r ? edge : fill);
+    }
+    c.hline(x - r, y, 2 * r + 1, edge);
+}
+
+void frame(gfx::Canvas& c, int x, int y, int w, int h, gfx::Color color) {
+    c.hline(x, y, w, color);
+    c.hline(x, y + h - 1, w, color);
+    c.vline(x, y, h, color);
+    c.vline(x + w - 1, y, h, color);
+}
+
+}  // namespace
+
+void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
+    for (int i = 0; i < 2; ++i) {
+        const Fighter& f = fight.fighter(i);
+        const int top = kGroundY - f.height() - f.art->height * kArtScale + 14;
+        // Frozen: an ice block around the fighter.
+        if (f.frozen > 0) {
+            const int w = 70;
+            const int x = f.x - w / 2;
+            frame(canvas, x, top, w, kGroundY - top, kIce);
+            frame(canvas, x + 2, top + 2, w - 4, kGroundY - top - 4, kIceDeep);
+            for (int k = 0; k < 4; ++k) canvas.hline(x + 6 + k * 14, top + 8 + k * 22, 10, kIce);
+        }
+        // The silk thread while the lash is out.
+        if (f.special == Special::Thread && f.attackDone && f.moveTick < 14) {
+            const int y = kGroundY - f.height() - 78;
+            const int x0 = f.x + (f.facingRight ? 20 : -20);
+            const int len = kThreadReach - 20;
+            canvas.hline(f.facingRight ? x0 : x0 - len, y, len, kSilk);
+            canvas.hline(f.facingRight ? x0 : x0 - len, y + 1, len, kGlow);
+        }
+        // Icicles in flight.
+        const Shot& s = fight.shot(i);
+        if (s.active) {
+            const int y = kGroundY - kShardHeightForDrawing;
+            diamond(canvas, s.x, y, 5, kIce, kIceDeep);
+            canvas.hline(s.x - s.dir * 14, y, 8, kIce);
+        }
+    }
+    // Ultimates: the announcement, then the storm or the glow.
+    if (fight.superFlash() > 0 && fight.superBy() >= 0) {
+        const bool ice = fight.fighter(fight.superBy()).special == Special::Blizzard;
+        const gfx::Color band = ice ? kIceDeep : kGlow;
+        for (int y = 32; y < 192; y += 4) canvas.hline(0, y, 256, band);
+    }
+    if (fight.effectTicks() > 0) {
+        const bool ice = fight.effect() == Special::Blizzard;
+        std::uint32_t seed = tick * 2654435761u;
+        for (int k = 0; k < 90; ++k) {
+            seed = seed * 1103515245u + 12345u;
+            const int x = static_cast<int>((seed >> 8) & 255u);
+            const int y = 32 + static_cast<int>((seed >> 16) % 156u);
+            const gfx::Color c = ice ? ((k & 1) ? gfx::hex(0xFFFFFF) : kIce)
+                                     : ((k & 1) ? kGlow : gfx::hex(0xFFC27A));
+            canvas.fillRect({x, y, ice ? 2 : 3, ice ? 2 : 1}, c);
+        }
+    }
 }
 
 }  // namespace raafn

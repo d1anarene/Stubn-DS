@@ -121,6 +121,16 @@ def raafn_sounds():
                          ((0.0, 523), (0.1, 659), (0.2, 784), (0.3, 1047), (0.45, 1319)))),
         "defeat": mix(at(0.0, square(392, 0.25, 0.12, 0.5, 0.25)), at(0.2, square(330, 0.25, 0.12, 0.5, 0.25)),
                       at(0.4, square(262, 0.5, 0.25, 0.5, 0.25))),
+        # Ice: a glassy falling sparkle (icicle, freezing).
+        "ice": mix(*(at(o, square(f, 0.12, 0.05, 0.125, 0.18)) for o, f in
+                     ((0.0, 2637), (0.04, 2093), (0.08, 1760), (0.12, 1397))),
+                   noise_burst(0.05, 0.01, 0.9, 15)),
+        # Magic: a rising shimmer (invisibility cap).
+        "magic": mix(*(at(i * 0.035, square(f, 0.1, 0.05, 0.25, 0.16)) for i, f in
+                       enumerate((523, 659, 784, 1047, 1319, 1568, 2093)))),
+        # Ultimate: a long rising sweep that ends in a boom.
+        "super": mix(square(220, 0.55, 0.5, 0.5, 0.22, slide=3.0),
+                     at(0.5, thump(70, 0.4, 0.14, vol=1.0)), at(0.5, noise_burst(0.3, 0.1, 0.4, 16))),
     }
 
 

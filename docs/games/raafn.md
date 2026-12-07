@@ -26,8 +26,11 @@ characters, art, moves and rules.
 | Action | Buttons | Touch |
 | --- | --- | --- |
 | Walk / back off | ◀ ▶ | arrow pads (hold) |
-| Punch (*Watschn*) | A (or Y) | "Schlag" |
-| Kick | B (or X) | "Tritt" |
+| Punch (*Watschn*) | A | "Schlag" |
+| Kick | B | "Tritt" |
+| Special | X | "Spezial" |
+| Second special | ↓ + X | "Spezial" up close |
+| Ultimate (full meter) | Y | "Super" |
 | Jump / aerial attack | ↑, then A or B in the air | Jump, then Punch or Kick |
 | Crouch / guard low | ↓ (hold) | Crouch (hold) |
 | Low punch / low kick | ↓ + A / B | Low punch / Low kick |
@@ -40,8 +43,34 @@ Jump early enough to clear a sweep.
 Tap the next move just before the current one ends to queue it. The game keeps
 the latest jump or attack press for up to six frames.
 
-Planned: specials as short D-pad motions plus A/B, and as one tap on a
-special button on the touchscreen (every action reachable by touch).
+### Specials, ultimate and combos
+
+Every legend has two specials and an ultimate. The **meter** under the
+health bar fills by landing hits, by taking them and by blocking; when it is
+full (it flashes and the "Super" button turns red), Y or "Super" unleashes
+the ultimate: the fight pauses for its name, then it strikes wherever the
+opponent stands. Blocking it in time only costs a little health.
+
+| Legend | X | ↓ + X | Ultimate (Y) |
+| --- | --- | --- | --- |
+| Ötzi | **Eiszapfen**: thrown icicle, freezes on a hit; duck, jump or block it | **Eispickel**: lunging ice-axe strike that also catches jumpers | **Gletscherzorn**: glacier storm, heavy damage and a long freeze |
+| König Laurin | **Seidenfaden**: long silk-thread lash that pulls the opponent in | **Tarnkappe**: invisible for a moment, reappears behind the opponent; the first strike from under the cap hurts more | **Alpenglühen** (*Enrosadira*): the Rosengarten glows, heavy damage, Laurin regains strength |
+
+**Combos:** an attack that hits can be cut short by a stronger one: punch →
+kick → special → ultimate. The victim reels long enough for the chain to
+land; from the third hit on, hits do a little less damage. The top screen
+counts the hits.
+
+On the touchscreen one stylus cannot hold "Hocke" and tap "Spezial" at the
+same time, so "Spezial" gives the second special when the fighters are close.
+The training room refills the meter so the ultimate can be practised.
+
+The specials reuse the punch and kick poses with simple drawn effects (ice
+block, icicle, thread, storm, glow) until they get their own art.
+
+A **character select** comes before every duel and training session; the CPU
+takes the other legend. The CPU uses only what a player sees: it ducks
+icicles, throws from afar and fires its ultimate when its meter is full.
 
 ## Roster (proposal)
 

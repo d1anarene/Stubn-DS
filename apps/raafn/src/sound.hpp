@@ -18,6 +18,9 @@ enum class Sfx {
     Round,
     Victory,
     Defeat,
+    Ice,
+    Magic,
+    Super,
     Count
 };
 

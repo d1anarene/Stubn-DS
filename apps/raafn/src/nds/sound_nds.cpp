@@ -12,7 +12,8 @@ namespace {
 // Indexed by Sfx and Music.
 constexpr unsigned kEffects[] = {SFX_MOVE, SFX_CONFIRM, SFX_BACK,    SFX_WHOOSH,
                                  SFX_HIT,  SFX_HEAVYHIT, SFX_BLOCK,  SFX_KO,
-                                 SFX_ROUND, SFX_VICTORY, SFX_DEFEAT};
+                                 SFX_ROUND, SFX_VICTORY, SFX_DEFEAT,
+                                 SFX_ICE,  SFX_MAGIC,    SFX_SUPER};
 static_assert(sizeof(kEffects) / sizeof(kEffects[0]) == static_cast<int>(Sfx::Count),
               "one sample per Sfx");
 constexpr unsigned kModules[] = {MOD_MENU, MOD_FIGHT1, MOD_FIGHT2, MOD_FIGHT3};

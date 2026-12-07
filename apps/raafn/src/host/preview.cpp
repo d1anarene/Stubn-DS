@@ -21,6 +21,7 @@ using stubn::gfx::kScreenWidth;
 namespace ui = stubn::ui;
 
 constexpr int kHinge = 12;
+constexpr int kSuperFlashFrames = raafn::kSuperFlash;
 
 struct Console {
     std::vector<Color> top = std::vector<Color>(kScreenWidth * kScreenHeight);
@@ -72,6 +73,9 @@ int main(int argc, char** argv) {
     ok &= c.save(dir + "/raafn-title.png", scale);
     Console duel;
     duel.frame(ui::kButtonA);
+    duel.frame(0);
+    ok &= duel.save(dir + "/raafn-select.png", scale);
+    duel.frame(ui::kButtonA);  // Ötzi
     duel.frames(20);
     ok &= duel.save(dir + "/raafn-duel.png", scale);
     for (int i = 0; i < 4000 && !duel.app.duel().roundOver; ++i) duel.frame(0);
@@ -79,6 +83,8 @@ int main(int argc, char** argv) {
     ok &= duel.save(dir + "/raafn-round-over.png", scale);
     c.frame(ui::kButtonDown);
     c.frame(ui::kButtonA);
+    c.frame(0);
+    c.frame(ui::kButtonA);  // Ötzi
     c.frames(30);
     c.frames(40, ui::kButtonRight);  // walk toward the partner
     ok &= c.save(dir + "/raafn-training.png", scale);
@@ -104,5 +110,35 @@ int main(int argc, char** argv) {
     }
     c.frames(40);
     ok &= c.save(dir + "/raafn-ko.png", scale);
+
+    // Specials: Ötzi's icicle and ultimate; Laurin's silk thread.
+    Console s;
+    s.frame(ui::kButtonDown);
+    s.frame(ui::kButtonA);
+    s.frame(0);
+    s.frame(ui::kButtonA);
+    s.frames(40);
+    s.frame(ui::kButtonX);
+    s.frames(12);
+    ok &= s.save(dir + "/raafn-icicle.png", scale);
+    s.frames(40);
+    ok &= s.save(dir + "/raafn-frozen.png", scale);
+    s.frames(200);
+    s.frame(ui::kButtonY);
+    s.frames(20);
+    ok &= s.save(dir + "/raafn-ultimate.png", scale);
+    s.frames(kSuperFlashFrames + 8);
+    ok &= s.save(dir + "/raafn-blizzard.png", scale);
+    Console l;
+    l.frame(ui::kButtonDown);
+    l.frame(ui::kButtonA);
+    l.frame(ui::kButtonRight);
+    l.frame(0);
+    l.frame(ui::kButtonA);  // Laurin
+    l.frames(30);
+    l.frames(12, ui::kButtonRight);
+    l.frame(ui::kButtonX);
+    l.frames(6);
+    ok &= l.save(dir + "/raafn-thread.png", scale);
     return ok ? 0 : 1;
 }

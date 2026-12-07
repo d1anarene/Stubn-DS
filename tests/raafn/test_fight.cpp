@@ -173,6 +173,7 @@ TEST(training_is_playable_by_touch_only) {
         app.update(t.next(0, false, p));
     };
     tap(App::titleButton(1));
+    tap(App::fighterCard(0));  // character select: Ötzi
     CHECK(app.screen() == App::Screen::Training);
     const stubn::gfx::Rect right = App::padRect(Pad::Right);
     for (int i = 0; i < 200; ++i) app.update(t.next(0, true, {right.x + 10, right.y + 10}));
@@ -190,6 +191,8 @@ TEST(training_is_playable_by_buttons_only) {
     ui::InputTracker t;
     app.update(t.next(ui::kButtonDown, false));
     app.update(t.next(ui::kButtonA, false));
+    app.update(t.next(0, false));
+    app.update(t.next(ui::kButtonA, false));  // character select: Ötzi
     app.update(t.next(0, false));
     CHECK(app.screen() == App::Screen::Training);
     for (int i = 0; i < 200; ++i) app.update(t.next(ui::kButtonRight, false));
@@ -320,6 +323,8 @@ TEST(duel_can_end_and_restart_by_touch_or_button) {
     App app;
     ui::InputTracker input;
     app.update(input.next(ui::kButtonA, false));
+    app.update(input.next(0, false));
+    app.update(input.next(ui::kButtonA, false));  // Ötzi
     CHECK(app.screen() == App::Screen::Duel);
     CHECK(std::string(app.fight().fighter(0).art->id) == "oetzi");
     CHECK(std::string(app.fight().fighter(1).art->id) == "laurin");
@@ -349,6 +354,7 @@ TEST(low_attacks_and_jump_are_reachable_with_buttons_and_one_stylus) {
         app.update(tracker.next(0, false));
     };
     tap(App::titleButton(1));
+    tap(App::fighterCard(0));
     struct Action {
         Pad pad;
         Move move;

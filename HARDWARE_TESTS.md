@@ -139,6 +139,14 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 5. Jump, crouch, low punch and low kick work on buttons and with one stylus.
 6. Duel against Laurin through two round wins and start a rematch.
 7. The language button cycles all four languages; every text fits.
+8. Character select: pick Ötzi and Laurin with the D-pad + A and by touch.
+9. Specials: icicle (X) flies and freezes, duck under it; ice axe (↓+X);
+   silk thread pulls in; the magic cap hides Laurin and he reappears behind.
+   On the touchscreen "Spezial" throws from afar and gives the second
+   special up close.
+10. Ultimates: the meter fills while fighting; Y / "Super" with a full
+    meter shows the name, then the storm or the glow; no slowdown while the
+    effect is drawn. Punch → kick combos show "2 Treffer!".
 - Result: _not yet tested_
 
 ### HW-15 — Fair-play multiplayer (Wattn protocol 2, two or more consoles)

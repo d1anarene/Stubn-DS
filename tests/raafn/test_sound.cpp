@@ -45,6 +45,8 @@ TEST(title_loops_the_menu_tune_and_fights_take_turns) {
     CHECK_EQ(audio.playing, track(Music::Menu));
     CHECK(audio.loop);
     app.update(t.next(ui::kButtonA, false));
+    app.update(t.next(0, false));
+    app.update(t.next(ui::kButtonA, false));  // Ötzi
     CHECK(app.screen() == App::Screen::Duel);
     CHECK_EQ(audio.playing, track(Music::Fight1));
     CHECK(!audio.loop);
@@ -58,6 +60,8 @@ TEST(title_loops_the_menu_tune_and_fights_take_turns) {
     // The next duel starts with the next tune.
     app.update(t.next(0, false));
     app.update(t.next(ui::kButtonA, false));
+    app.update(t.next(0, false));
+    app.update(t.next(ui::kButtonA, false));
     CHECK_EQ(audio.playing, track(Music::Fight3));
 }
 
@@ -66,8 +70,9 @@ TEST(fights_make_sounds) {
     App app;
     ui::InputTracker t;
     tap(app, t, App::titleButton(1));
+    tap(app, t, App::fighterCard(0));
     CHECK(app.screen() == App::Screen::Training);
-    CHECK_EQ(audio.count(sfx(Sfx::Confirm)), 1);
+    CHECK_EQ(audio.count(sfx(Sfx::Confirm)), 2);  // title and character select
     CHECK_EQ(audio.count(sfx(Sfx::Round)), 1);
     for (int i = 0; i < 200; ++i) app.update(t.next(ui::kButtonRight, false));
     app.update(t.next(ui::kButtonB, false));
@@ -81,6 +86,8 @@ TEST(duel_end_plays_the_result) {
     AudioRecorder audio;
     App app;
     ui::InputTracker t;
+    app.update(t.next(ui::kButtonA, false));
+    app.update(t.next(0, false));
     app.update(t.next(ui::kButtonA, false));
     for (int round = 0; round < 2; ++round) {
         for (int i = 0; i <= Duel::kRoundTicks && !app.duel().roundOver; ++i)

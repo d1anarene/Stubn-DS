@@ -21,7 +21,21 @@ struct Redraw {
 };
 
 /// Bottom-screen controls in the arena (touch and buttons).
-enum class Pad { Left, Right, Punch, Kick, Block, Back, Jump, Crouch, LowPunch, LowKick, Count };
+enum class Pad {
+    Left,
+    Right,
+    Punch,
+    Kick,
+    Block,
+    Back,
+    Jump,
+    Crouch,
+    LowPunch,
+    LowKick,
+    Special,
+    Super,
+    Count
+};
 
 class App {
 public:
@@ -30,7 +44,7 @@ public:
     Redraw update(const stubn::ui::InputFrame& in);
     void draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what);
 
-    enum class Screen { Title, Training, Duel };
+    enum class Screen { Title, Select, Training, Duel };
     Screen screen() const { return screen_; }
     Language language() const { return lang_; }
     const Fight& fight() const { return fight_; }
@@ -39,12 +53,20 @@ public:
 
     static gfx::Rect padRect(Pad p);
     static gfx::Rect titleButton(int i);
+    /// Character select: the fighter cards (roster order) and the back button.
+    static gfx::Rect fighterCard(int i);
+    static constexpr int kFighters = 2;
+    /// The legend at roster position `i` (Ötzi first).
+    static const FighterArt& rosterArt(int i);
+    int picked() const { return pick_; }
     /// "Next round" / "Rematch" after a duel round.
     static gfx::Rect continueButton() { return {43, 97, 170, 30}; }
 
 private:
     Redraw updateTitle(const stubn::ui::InputFrame& in);
     Redraw updateArena(const stubn::ui::InputFrame& in);
+    Redraw updateSelect(const stubn::ui::InputFrame& in);
+    void drawSelect(gfx::Canvas& top, gfx::Canvas& bottom);
     void startRound(Screen mode);
     /// Starts a new duel or training session with the next fight track.
     void enterArena(Screen mode);
@@ -66,6 +88,13 @@ private:
     std::uint32_t padHeld_ = 0;  ///< Bit per Pad shown pressed.
     int koTimer_ = 0;            ///< Frames until the knocked-out partner gets up.
     int fightTrack_ = kFightTracks - 1;
+    Screen mode_ = Screen::Duel;  ///< What the character select leads to.
+    int pick_ = 0;                ///< Chosen legend (rosterArt).
+    std::uint32_t tick_ = 0;
+    int comboShown_ = 0;          ///< Hits of the last combo, shown for a moment.
+    int comboTicks_ = 0;
+    int comboSide_ = 0;
+    int meterShown_ = -1;
 };
 
 }  // namespace raafn

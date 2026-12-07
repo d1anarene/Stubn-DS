@@ -1,5 +1,7 @@
 #include "strings.hpp"
 
+#include "fight.hpp"
+
 #include <array>
 
 namespace raafn {
@@ -43,12 +45,43 @@ constexpr std::array<Row, static_cast<int>(Text::Count)> kStrings{{
     {"Geräusche", "Effetti sonori", "Sound effects", "Gereisch"},
     {"an", "sì", "on", "un"},
     {"aus", "no", "off", "aus"},
+    {"Spezial", "Speciale", "Special", "Spezial"},
+    {"Super", "Super", "Super", "Super"},
+    {"Wähle deinen Kämpfer", "Scegli il lottatore", "Choose your fighter", "Wähl an Raafer"},
+    {"Treffer", "colpi", "hits", "Treffer"},
+    {"Super bereit!", "Super pronta!", "Super ready!", "Super bereit!"},
+    {"Eiszapfen", "Ghiacciolo", "Icicle", "Eiszopfn"},
+    {"Eispickel", "Piccozza", "Ice axe", "Eispickl"},
+    {"Seidenfaden", "Filo di seta", "Silk thread", "Seidnfodn"},
+    {"Tarnkappe", "Cappello magico", "Magic cap", "Tornkappe"},
+    {"Gletscherzorn", "Ira del ghiacciaio", "Glacier's wrath", "Fernerzorn"},
+    {"Alpenglühen", "Enrosadira", "Alpenglow", "Olpnglian"},
 }};
 
 }  // namespace
 
 std::string_view tr(Language lang, Text text) {
     return kStrings[static_cast<std::size_t>(text)][static_cast<std::size_t>(lang)];
+}
+
+std::string_view specialName(Language lang, Special s) {
+    switch (s) {
+        case Special::Shard:
+            return tr(lang, Text::MoveShard);
+        case Special::Axe:
+            return tr(lang, Text::MoveAxe);
+        case Special::Thread:
+            return tr(lang, Text::MoveThread);
+        case Special::Cap:
+            return tr(lang, Text::MoveCap);
+        case Special::Blizzard:
+            return tr(lang, Text::MoveBlizzard);
+        case Special::Alpenglow:
+            return tr(lang, Text::MoveAlpenglow);
+        case Special::None:
+            break;
+    }
+    return {};
 }
 
 std::string_view fighterName(Language lang, std::string_view id) {
