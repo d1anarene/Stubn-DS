@@ -128,7 +128,23 @@ Concept and roster: `docs/games/raafn.md`.
 - ✅ Character select; specials (two per legend), ultimate meter, combos;
   CPU uses them
 - ✅ Remembers language, volumes and the last legend (`/data/raafn/settings.dat`)
-- ⏳ More legends (Hofer, Yeti, Krampus, …) and stages
+- ⏳ **Full roster** (proposal in `docs/games/raafn.md`): two legends are not
+  enough for a release. Each new legend gets simple placeholder art
+  (shared body parts, own head, torso and palette, until Astra draws the
+  real sprites), two specials, an ultimate, CPU tactics and names in four
+  languages:
+  - ⏳ Andreas Hofer: strong and slow (sabre, Schützen volley, beard ram)
+  - ⏳ Krampus: fast and aggressive (chain whip, birch rod, bell din)
+  - ⏳ Schlernhexe: zoner (hail cloud, broom dive, thunderstorm)
+  - ⏳ Yeti: heavyweight (snowball, avalanche, stunning roar)
+  - ⏳ Dolasilla: quick and precise (silver arrows, shield, charge)
+  - ⏳ Pfeifer Huisele: sorcerer (devil's pact, whistle that makes you dance)
+  - ⏳ Salvan, the wild man: grappler (throw, tree-trunk swing)
+  - ⏳ Sommerfrischler: comic relief (walking poles, sun cream, selfie flash)
+  - ⏳ Tatzelwurm: boss at the end of the story ladder
+  - ⏳ Character select for the whole roster (grid with portraits)
+- ⏳ More stages: Bozner Lauben, Sellajoch, Törggele parlour, the Ötzi
+  glacier, Schlern
 - ⏳ Guest fighters once their details and written consent are in
 - 💤 Two consoles over local wireless
 
@@ -160,6 +176,18 @@ Guide: `docs/apps/stubn-code.md`; language decision D20.
 - ⏳ Several named files, `input`, sound, strings/arrays/functions, sharing
   over local wireless
 
+## M12 — Stubn Home: switch the house from the DS 🔄
+
+Design and setup: `docs/apps/stubn-home.md`.
+
+- ✅ Core: `home.cfg` parser, HTTP client (non-blocking, chunked, limits),
+  JSON reader, SHA-256 + digest login, device model with polling and
+  commands; Home Assistant REST and Shelly Gen2 RPC; tested against
+  simulated servers
+- ⏳ DS layer with dswifi (WPA2 on DSi, open/WEP on DS), screens in four
+  languages, ROM
+- ⏳ Rooms, climate and covers, Gen1 Shelly; hardware check
+
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)
@@ -168,9 +196,13 @@ Guide: `docs/apps/stubn-code.md`; language decision D20.
 
 ## Next up
 
-1. Hardware/melonDS pass (HARDWARE_TESTS.md HW-1 … HW-12), fix findings
-2. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten
-4. Second game → extract `packages/cards`, `packages/l10n`, `packages/net`
+1. **Raafn roster**: the eight legends above plus the Tatzelwurm boss, and a
+   character select for all of them (M9)
+2. Stubn Home: DS network layer and screens (M12)
+3. Hardware/melonDS pass (HARDWARE_TESTS.md), fix findings
+4. Raafn stages and story ladder; Stubn Code files and sound
+5. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten
+6. Extract `packages/cards`, `packages/l10n`, `packages/net` when a second app needs them
 
 ## Known limitations / blockers
 
