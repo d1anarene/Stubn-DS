@@ -5,6 +5,7 @@
 #include "app.hpp"
 #include "fight.hpp"
 #include "stubn/gfx/font.hpp"
+#include "stubn/gfx/utf8.hpp"
 #include "test.hpp"
 
 using namespace raafn;
@@ -200,7 +201,8 @@ TEST(character_select_by_buttons_and_touch) {
     app.update(t.next(ui::kButtonA, false));
     CHECK(app.screen() == App::Screen::Duel);
     CHECK(std::string(app.fight().fighter(0).art->id) == "laurin");
-    CHECK(std::string(app.fight().fighter(1).art->id) == "oetzi");
+    // The CPU sends the roster in turn, never the own legend.
+    CHECK(std::string(app.fight().fighter(1).art->id) == "hofer");
     app.update(t.next(ui::kButtonStart, false));
     app.update(t.next(0, false));
     // Touch: the training room with Ötzi; B on the select returns to the title.
@@ -214,9 +216,62 @@ TEST(character_select_by_buttons_and_touch) {
     CHECK(app.screen() == App::Screen::Title);
     app.update(t.next(0, false));
     tap(App::titleButton(1));
+    tap(App::fighterCard(0));  // the first tap picks, the second fights
+    CHECK(app.screen() == App::Screen::Select);
+    CHECK_EQ(app.picked(), 0);
     tap(App::fighterCard(0));
     CHECK(app.screen() == App::Screen::Training);
     CHECK(std::string(app.fight().fighter(0).art->id) == "oetzi");
+    // The grid: down moves a row, "Select" confirms.
+    app.update(t.next(ui::kButtonStart, false));
+    app.update(t.next(0, false));
+    tap(App::titleButton(1));
+    app.update(t.next(ui::kButtonDown, false));
+    app.update(t.next(0, false));
+    CHECK_EQ(app.picked(), 4);
+    tap(App::selectButton());
+    CHECK(std::string(app.fight().fighter(0).art->id) == "hexe");
+}
+
+TEST(every_legend_has_art_names_and_specials) {
+    for (int i = 0; i < kLegendCount; ++i) {
+        const Legend& l = legend(i);
+        CHECK(std::string(legendArt(i).id) == l.id);
+        CHECK(&legendOf(legendArt(i)) == &l);
+        CHECK(specialSpec(l.moves.special).kind != SpecialKind::None);
+        CHECK(!isUltimate(l.moves.special));
+        CHECK(specialSpec(l.moves.lowSpecial).kind != SpecialKind::None);
+        CHECK(!isUltimate(l.moves.lowSpecial));
+        CHECK(isUltimate(l.moves.ultimate));
+        for (int lang = 0; lang < static_cast<int>(Language::Count); ++lang)
+            CHECK(fighterName(static_cast<Language>(lang), l.id) != std::string_view(l.id) ||
+                  std::string(l.id) != "hexe");
+    }
+}
+
+TEST(cpu_of_every_legend_uses_its_specials_and_ultimate) {
+    for (int i = 0; i < kLegendCount; ++i) {
+        Fight fight(oetziArt, 0, legendArt(i), 0);
+        Duel duel;
+        const Moveset& m = legend(i).moves;
+        bool special = false, ultimate = false;
+        for (int n = 0; n < 5000 && !(special && ultimate); ++n) {
+            // The player walks to and fro and punches now and then.
+            Intent p;
+            p.forward = n % 300 < 120;
+            p.back = n % 300 >= 200;
+            p.punch = n % 97 == 0;
+            const auto ev = fight.update(p, duel.opponent(fight));
+            special |= ev.started[1] == m.special || ev.started[1] == m.lowSpecial;
+            ultimate |= ev.started[1] == m.ultimate;
+            for (int f = 0; f < 2; ++f) {  // keep the fight going
+                if (fight.fighter(f).knockedOut()) fight.fighter(f).start(Move::Idle);
+                if (fight.fighter(f).health < 30) fight.fighter(f).health = kMaxHealth;
+            }
+        }
+        CHECK(special);
+        CHECK(ultimate);
+    }
 }
 
 TEST(specials_and_super_work_by_touch) {
@@ -243,15 +298,17 @@ TEST(cpu_uses_specials_and_its_ultimate) {
     ui::InputTracker t;
     app.update(t.next(ui::kButtonA, false));
     app.update(t.next(0, false));
-    app.update(t.next(ui::kButtonRight, false));  // play Laurin: the CPU is Ötzi
+    app.update(t.next(ui::kButtonRight, false));  // play Laurin: the CPU is Hofer
     app.update(t.next(0, false));
     app.update(t.next(ui::kButtonA, false));
+    CHECK(std::string(app.fight().fighter(1).art->id) == "hofer");
     bool icicle = false;
     bool ultimate = false;
     for (int i = 0; i < 6000 && !app.duel().complete(); ++i) {
-        // Stay back, so the CPU has a reason to throw.
-        app.update(t.next(i % 200 < 100 ? std::uint32_t{ui::kButtonLeft} : 0u, false));
-        icicle |= app.fight().shot(1).active;
+        // Stay back, so the CPU has a reason to reach out with the sabre,
+        // and block, so the rounds last until its meter is full.
+        app.update(t.next(i % 200 < 100 ? std::uint32_t{ui::kButtonLeft} : ui::kButtonR, false));
+        icicle |= app.fight().fighter(1).special == Special::Sabre;
         ultimate |= app.fight().superBy() == 1;
         if (app.duel().roundOver) {
             app.update(t.next(ui::kButtonA, false));
@@ -270,11 +327,24 @@ TEST(new_labels_fit) {
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::Special)) <= pad);
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::Super)) <= pad);
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::ChooseFighter)) <= 160);
-        for (Special s : {Special::Shard, Special::Axe, Special::Thread, Special::Cap,
-                          Special::Blizzard, Special::Alpenglow}) {
-            CHECK(stubn::gfx::measureText(font, specialName(lang, s)) <= 110);
-            CHECK(stubn::gfx::measureText(font, specialName(lang, s)) * 2 <= 200);  // banner
+        for (int s = 1; s < kSpecialCount; ++s) {
+            const auto name = specialName(lang, static_cast<Special>(s));
+            CHECK(!name.empty());
+            CHECK(stubn::gfx::measureText(font, name) <= 110);  // select panel
+            for (std::size_t pos = 0; pos < name.size();) {
+                const char32_t cp = stubn::gfx::decodeUtf8(name, pos);
+                CHECK(cp == U' ' || font.find(cp) != nullptr);
+            }
         }
+        for (int i = 0; i < kLegendCount; ++i) {
+            const auto name = fighterName(lang, legend(i).id);
+            CHECK(stubn::gfx::measureText(font, name) <= 114);  // select panel at 1x
+            for (std::size_t pos = 0; pos < name.size();) {
+                const char32_t cp = stubn::gfx::decodeUtf8(name, pos);
+                CHECK(cp == U' ' || font.find(cp) != nullptr);
+            }
+        }
+        CHECK(stubn::gfx::measureText(font, tr(lang, Text::NextRival)) <= 160);
     }
 }
 

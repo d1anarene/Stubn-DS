@@ -194,6 +194,19 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    fighters are, also with the camera at either end of the stage.
 - Result: _not yet tested_
 
+### HW-19 — Raafn roster
+1. The select grid shows eleven portraits; D-pad (rows and columns) and
+   touch (tap to pick, tap again or *Auswählen* to fight) both work.
+2. Every legend's two specials and ultimate work against the CPU and in the
+   training room; the effects (hail cloud, shield, notes over a dazed
+   fighter, mound when burrowed, selfie flash) are drawn in place.
+3. Win a duel: the next legend comes, ending with the Tatzelwurm; lose: the
+   rematch is against the same legend.
+4. No legend is clearly too strong or weak (note which specials feel unfair,
+   e.g. throws, dazes).
+5. The 1.2 MB ROM loads from the card on DS Lite and DSi without delay.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

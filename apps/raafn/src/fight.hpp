@@ -24,7 +24,8 @@ struct Intent {
 };
 
 /// Special moves. They reuse the punch and kick poses; the effects are drawn
-/// on top (simple shapes until the special art exists).
+/// on top (simple shapes until the special art exists). Every legend has
+/// two specials and an ultimate; their behaviour comes from `specialSpec`.
 enum class Special : std::uint8_t {
     None,
     Shard,      ///< Ötzi: thrown icicle, freezes on hit.
@@ -33,11 +34,77 @@ enum class Special : std::uint8_t {
     Cap,        ///< Laurin: invisibility cap, reappears behind the opponent.
     Blizzard,   ///< Ötzi's ultimate: glacier storm.
     Alpenglow,  ///< Laurin's ultimate: the Rosengarten glows, he regains strength.
+    Sabre,      ///< Hofer: heavy sabre slash that knocks back.
+    BeardRam,   ///< Hofer: charging headbutt.
+    Volley,     ///< Hofer's ultimate: the Schützen fire a volley.
+    ChainWhip,  ///< Krampus: long chain lash.
+    BirchRod,   ///< Krampus: low rush with the birch rod (block it crouching).
+    BellDin,    ///< Krampus' ultimate: bells that leave the opponent dazed.
+    HailCloud,  ///< Schlernhexe: a cloud over the opponent, hail after a moment.
+    BroomDive,  ///< Schlernhexe: diving rush on the broom.
+    Storm,      ///< Schlernhexe's ultimate: thunderstorm over the Schlern.
+    Snowball,   ///< Yeti: big, slow snowball.
+    Roar,       ///< Yeti: roar that dazes a grounded opponent nearby.
+    Avalanche,  ///< Yeti's ultimate: avalanche, freezes.
+    Arrow,      ///< Dolasilla: fast silver arrow at head height.
+    Shield,     ///< Dolasilla: the Fanes shield turns every attack from the front.
+    Charge,     ///< Dolasilla's ultimate: the Fanes charge.
+    Whistle,    ///< Huisele: magic whistle, the opponent has to dance.
+    Pact,       ///< Huisele: devil's pact, health for ultimate meter.
+    DevilDance, ///< Huisele's ultimate: a long dance with the devil.
+    Throw,      ///< Salvan: grabs and throws the opponent over himself.
+    Trunk,      ///< Salvan: low tree-trunk swing.
+    Rockfall,   ///< Salvan's ultimate: rockfall.
+    Poles,      ///< Sommerfrischler: walking-pole poke from afar.
+    SunCream,   ///< Sommerfrischler: sun-cream squirt, the opponent slips.
+    Selfie,     ///< Sommerfrischler's ultimate: selfie flash, dazzles.
+    FireBreath, ///< Tatzelwurm: short burst of fire.
+    Burrow,     ///< Tatzelwurm: burrows and comes up behind the opponent.
+    Firestorm,  ///< Tatzelwurm's ultimate.
+    Count,
+};
+inline constexpr int kSpecialCount = static_cast<int>(Special::Count);
+
+/// How a special works; the numbers come with it in `SpecialSpec`.
+enum class SpecialKind : std::uint8_t {
+    None,
+    Projectile,  ///< Flies along the ground at `height`: duck, jump or block.
+    Drop,        ///< Falls where the opponent stood after a moment: walk away or block.
+    Lunge,       ///< Rush forward for `lunge` frames, then strike.
+    Lash,        ///< Strike with `reach`; `push` > 0 knocks back, < 0 pulls in.
+    Teleport,    ///< Hidden for a moment, reappears behind the opponent.
+    Daze,        ///< Unblockable within `reach`, but only on the ground: jump it.
+    Shield,      ///< Turns every attack from the front for `stun` frames.
+    Pact,        ///< Costs `damage` health, fills the meter.
+    Throw,       ///< Unblockable grab within `reach`; jump or keep away.
+    Ultimate,    ///< Full meter: pause, then strikes wherever the opponent is.
 };
 
-constexpr bool isUltimate(Special s) {
-    return s == Special::Blizzard || s == Special::Alpenglow;
-}
+/// What a special looks like (colours and shapes of the drawn effect).
+enum class Look : std::uint8_t {
+    Ice, Silk, Glow, Steel, Chain, Wood, Hail, Storm, Snow, Silver, Gold, Sound, Fire, Earth,
+    Cream, Flash, Smoke,
+};
+
+struct SpecialSpec {
+    SpecialKind kind;
+    Move pose;            ///< Pose that carries it (low poses make it a low attack).
+    std::int8_t damage;
+    std::uint8_t reach;   ///< Lash/Daze/Throw: world pixels; Lunge: added to the pose's.
+    std::uint8_t speed;   ///< Projectile: pixels per frame.
+    std::uint8_t height;  ///< Projectile: above the ground (low ones are jumped).
+    std::int8_t push;     ///< On a hit: knock back (+) or pull in (-).
+    std::uint8_t freeze;  ///< On a hit: frames frozen in ice.
+    std::uint8_t stun;    ///< On a hit: frames dazed (Shield: frames it lasts).
+    std::uint8_t heal;    ///< Ultimate: health back for the user.
+    std::uint8_t cooldown;
+    std::uint8_t lunge;   ///< Lunge: frames of the rush.
+    bool catchesJumpers;
+    Look look;
+};
+const SpecialSpec& specialSpec(Special s);
+
+inline bool isUltimate(Special s) { return specialSpec(s).kind == SpecialKind::Ultimate; }
 
 /// A legend's specials: X, crouch + X, and the ultimate (Y with a full meter).
 struct Moveset {
@@ -45,6 +112,19 @@ struct Moveset {
     Special lowSpecial;
     Special ultimate;
 };
+
+/// A playable legend, in select-screen order (the index is saved).
+struct Legend {
+    const char* id;  ///< Art id (assets/fighters/<id>).
+    Moveset moves;
+    std::int8_t walk;    ///< -1 slow, 0 normal, 1 fast.
+    std::uint8_t power;  ///< Damage in percent.
+};
+inline constexpr int kLegendCount = 11;
+const Legend& legend(int i);
+/// The legend drawn with `art` (Ötzi if unknown).
+const Legend& legendOf(const FighterArt& art);
+const FighterArt& legendArt(int i);
 const Moveset& moveset(const FighterArt& art);
 
 inline constexpr int kMaxHealth = 100;
@@ -90,6 +170,9 @@ struct Fighter {
     int hidden = 0;                   ///< Frames left under the invisibility cap.
     int cooldown = 0;                 ///< Frames until the next special.
     int lunge = 0;                    ///< Frames of forward rush left (ice axe).
+    int shield = 0;                   ///< Frames the Fanes shield still turns attacks.
+    int dazed = 0;                    ///< Frames left dazed (dancing, seeing stars).
+    Special vanished = Special::None; ///< How it is hidden (cap or burrow).
     bool connected = false;           ///< The current attack hit: it can be cancelled.
     int combo = 0;                    ///< Hits taken in a row without recovering.
     bool knockedOut() const { return move == Move::Ko; }
@@ -103,13 +186,15 @@ std::uint32_t clipLength(const gfx::AnimClip& clip);
 
 enum class HitResult { None, Hit, Blocked, KnockOut };
 
-/// A thrown icicle.
+/// A thrown icicle, snowball, arrow... or a hail cloud (`dir` 0) waiting to drop.
 struct Shot {
     bool active = false;
     int x = 0;
     int dir = 1;
     int age = 0;
+    Special kind = Special::None;
 };
+inline constexpr int kDropDelay = 40;  ///< Frames from the cloud to the hail.
 
 class Fight {
 public:
@@ -140,6 +225,8 @@ private:
     HitResult checkAttack(Fighter& attacker, Fighter& target);
     HitResult strike(int attacker, int damage, bool blocked, Events& ev);
     void moveShot(int i, Events& ev);
+    /// Freeze, daze, knock back or throw the opponent of `i` after a special hit.
+    void applyEffect(int i, Special sp, int dir);
     void resolveUltimate(Events& ev);
     Fighter f_[2];
     Shot shots_[2];
@@ -152,7 +239,7 @@ private:
 /// Draws `f` with its soles at `groundY` (frozen: in an ice block; under the
 /// invisibility cap: only a flicker).
 void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY = kGroundY);
-/// Draws the specials' effects: icicles, the silk thread, the ultimates.
+/// Draws the specials' effects: shots, lashes, ice, shields, the ultimates.
 void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t frame);
 
 }  // namespace raafn

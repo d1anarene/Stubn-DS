@@ -10,7 +10,7 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 | App | Status |
 | --- | --- |
 | **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Wattn with CPU players, an interactive lesson (*Watten lernen*), beginner help, and up to four consoles over local wireless |
-| **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Pick Ötzi or König Laurin: two specials each, an ultimate that charges while you fight, combos, a timed duel against the CPU and a training room |
+| **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Eleven South Tyrolean legends, from Ötzi and König Laurin to the Krampus, the Schlernhexe and the Tatzelwurm: two specials each, an ultimate that charges while you fight, combos, a timed duel against the CPU and a training room |
 | **Stubn Code** — write and run small programs ([guide](docs/apps/stubn-code.md), [language](docs/apps/zirbl.md)) | A code editor with its own tiny language (Zirbl): type on the touchscreen, press START, print, draw and read the buttons; built-in help with examples in four languages |
 
 Both games have an original chiptune soundtrack (menu and game tunes, made
@@ -25,7 +25,7 @@ music and effects.
 <img src="docs/images/tutorial-ranking.png" width="256" alt="Watten lernen: the lesson explains each step">
 <img src="docs/images/wattn-help.png" width="256" alt="Beginner help: tips with reasons">
 <img src="docs/images/raafn-duel.png" width="256" alt="Raafn DS: Ötzi faces König Laurin on the Rosengarten">
-<img src="docs/images/raafn-select.png" width="256" alt="Raafn DS: character select with each legend's specials">
+<img src="docs/images/raafn-select.png" width="256" alt="Raafn DS: character select with all eleven legends">
 <img src="docs/images/raafn-blizzard.png" width="256" alt="Raafn DS: Ötzi's ultimate freezes the opponent">
 <img src="docs/images/code-editor.png" width="256" alt="Stubn Code: the editor with the code keyboard">
 <img src="docs/images/code-help.png" width="256" alt="Stubn Code: built-in help with an example to try">

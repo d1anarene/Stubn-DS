@@ -1,5 +1,7 @@
 #include "settings.hpp"
 
+#include "fight.hpp"
+
 #include "stubn/storage/file.hpp"
 
 namespace raafn {
@@ -40,7 +42,7 @@ std::optional<Settings> decodeSettings(std::span<const std::uint8_t> d) {
         inRange(d[4], static_cast<int>(Language::Count) - 1, 0));
     s.music = inRange(d[5], 10, 10);
     s.effects = inRange(d[6], 10, 10);
-    s.fighter = inRange(d[7], 1, 0);
+    s.fighter = inRange(d[7], kLegendCount - 1, 0);
     return s;
 }
 

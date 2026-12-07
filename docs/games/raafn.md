@@ -5,7 +5,8 @@ game in which South Tyrol's legends fight it out on the region's landmarks.
 It is an original game in the genre, not a copy of an existing one: own
 characters, art, moves and rules.
 
-Ötzi trains on the Rosengarten and faces König Laurin in a timed duel.
+Eleven legends fight on the Rosengarten: pick one, train, or take on the
+others one by one in timed duels, up to the Tatzelwurm.
 
 ## Principles
 
@@ -15,8 +16,9 @@ characters, art, moves and rules.
 - **Humour without contempt.** Every group and language of South Tyrol
   (German, Italian, Ladin) should be able to laugh along; no ethnic
   caricatures.
-- **Readable on 256×192.** Fighters are drawn at 2× from small, crisp pixel
-  art; poses read as silhouettes.
+- **Readable on 256×192.** Fighters are drawn at 1.5× from small, crisp
+  pixel art on a stage one and a half screens wide; the camera follows the
+  fight. Poses read as silhouettes.
 - **Buttons and touch.** D-pad + A/B/R, and the same moves on the touchscreen.
 - Same house rules as Kortnen DS: four languages, original art, fair CPUs,
   deterministic logic tested natively.
@@ -51,10 +53,22 @@ full (it flashes and the "Super" button turns red), Y or "Super" unleashes
 the ultimate: the fight pauses for its name, then it strikes wherever the
 opponent stands. Blocking it in time only costs a little health.
 
-| Legend | X | ↓ + X | Ultimate (Y) |
-| --- | --- | --- | --- |
-| Ötzi | **Eiszapfen**: thrown icicle, freezes on a hit; duck, jump or block it | **Eispickel**: lunging ice-axe strike that also catches jumpers | **Gletscherzorn**: glacier storm, heavy damage and a long freeze |
-| König Laurin | **Seidenfaden**: long silk-thread lash that pulls the opponent in | **Tarnkappe**: invisible for a moment, reappears behind the opponent; the first strike from under the cap hurts more | **Alpenglühen** (*Enrosadira*): the Rosengarten glows, heavy damage, Laurin regains strength |
+| Legend | Style | X | ↓ + X | Ultimate (Y) |
+| --- | --- | --- | --- | --- |
+| Ötzi | balanced | **Eiszapfen**: thrown icicle, freezes; duck, jump or block it | **Eispickel**: lunging ice-axe strike, catches jumpers | **Gletscherzorn**: glacier storm, long freeze |
+| König Laurin | trickster | **Seidenfaden**: long silk lash that pulls in | **Tarnkappe**: invisible, reappears behind; the first strike hurts more | **Alpenglühen** (*Enrosadira*): Laurin regains strength |
+| Andreas Hofer | strong, slow | **Säbelhieb**: heavy sabre slash, knocks back | **Bartramme**: charging headbutt | **Schützensalve**: the Schützen fire a volley |
+| Krampus | fast | **Kettenpeitsche**: the longest lash | **Rutenhieb**: low birch-rod rush, block it crouching | **Glockengetöse**: bells that leave the opponent dazed |
+| Schlernhexe | zoner | **Hagelwolke**: a cloud over the opponent, hail a moment later: walk away or block | **Besensturz**: diving broom rush, catches jumpers | **Schlerngewitter**: thunderstorm, dazes |
+| Yeti | heavyweight | **Schneeball**: big, slow, knocks back | **Urschrei**: roar that dazes anyone on the ground nearby: jump it | **Lawine**: avalanche, freezes |
+| Dolasilla | quick | **Silberpfeil**: fast arrow at head height: duck it | **Fanes-Schild**: turns every attack from the front and throws the attacker back | **Sturmangriff**: the Fanes charge |
+| Pfeifer Huisele | sorcerer | **Zauberpfiff**: whistle that makes the opponent dance: jump it | **Teufelspakt**: some health for half a meter | **Teufelstanz**: a long dance with the devil |
+| Salvan | grappler | **Bergwurf**: unblockable grab, throws over his shoulder: jump or keep away | **Baumstamm**: low tree-trunk sweep | **Felssturz**: rockfall |
+| Sommerfrischler | comic relief | **Wanderstöcke**: walking-pole poke from afar | **Sonnencreme**: low squirt, the opponent slips: jump it | **Selfie-Blitz**: dazzling flash |
+| Tatzelwurm | final boss | **Feueratem**: burst of fire | **Eingraben**: burrows, comes up behind | **Feuersturm**: firestorm |
+
+Legends differ in walking speed and power. Dazed fighters (notes or stars
+over the head) cannot act for a moment.
 
 **Combos:** an attack that hits can be cut short by a stronger one: punch →
 kick → special → ultimate. The victim reels long enough for the chain to
@@ -66,13 +80,18 @@ same time, so "Spezial" gives the second special when the fighters are close.
 The training room refills the meter so the ultimate can be practised.
 
 The specials reuse the punch and kick poses with simple drawn effects (ice
-block, icicle, thread, storm, glow) until they get their own art.
+block, shots, lashes, clouds, shield, storms) until they get their own art.
+The nine newer legends are placeholders built from Ötzi's body parts with
+their own head, torso and colours, until Astra draws them.
 
-A **character select** comes before every duel and training session; the CPU
-takes the other legend. The CPU uses only what a player sees: it ducks
-icicles, throws from afar and fires its ultimate when its meter is full.
+A **character select** (a grid of portraits: tap to pick, tap again or
+*Auswählen* to fight) comes before every duel and training session. In
+duels the CPU sends the legends in turn: a win brings the next one, ending
+with the Tatzelwurm; a defeat the rematch. The CPU uses only what a player
+sees: it ducks shots, walks out from under hail clouds, uses its specials
+when the spacing suits them and fires its ultimate when its meter is full.
 
-## Roster (proposal)
+## Roster ideas (first proposal)
 
 | Fighter | Style | Special ideas |
 | --- | --- | --- |

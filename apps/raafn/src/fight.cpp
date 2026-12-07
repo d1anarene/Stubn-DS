@@ -15,26 +15,69 @@ constexpr int kAirTicks = 26;
 constexpr int kLandingTicks = 3;
 constexpr int kInputBuffer = 6;
 constexpr int kHitStun = 14;        // reeling after a hit: long enough to chain a combo
-constexpr int kShardDamage = 7;
-constexpr int kShardFreeze = 32;
-constexpr int kShardHeight = 52;    // icicle flies at chest height: crouch under it
-constexpr int kShardHeightForDrawing = kShardHeight;
-constexpr int kAxeDamage = 11;
-constexpr int kAxeLunge = 8;
-constexpr int kThreadDamage = 6;
-constexpr int kThreadReach = 88;
-constexpr int kThreadPull = 26;
 constexpr int kCapTicks = 100;
-constexpr int kCapCooldown = 200;
-constexpr int kShardCooldown = 50;
-constexpr int kUltimateDamage = 28;
 constexpr int kUltimateChip = 8;
-constexpr int kBlizzardFreeze = 60;
-constexpr int kAlpenglowHeal = 12;
 constexpr int kEffectTicks = 50;
 
-const Moveset kOetziMoves{Special::Shard, Special::Axe, Special::Blizzard};
-const Moveset kLaurinMoves{Special::Thread, Special::Cap, Special::Alpenglow};
+using K = SpecialKind;
+// kind, pose, damage, reach, speed, height, push, freeze, stun, heal, cooldown, lunge,
+// catches jumpers, look
+constexpr SpecialSpec kSpecs[kSpecialCount] = {
+    {K::None, Move::Idle, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, Look::Smoke},
+    {K::Projectile, Move::Punch, 7, 0, 5, 52, 0, 32, 0, 0, 50, 0, false, Look::Ice},    // Shard
+    {K::Lunge, Move::Kick, 11, 9, 0, 0, 15, 0, 0, 0, 0, 8, true, Look::Steel},         // Axe
+    {K::Lash, Move::Punch, 6, 88, 0, 0, -26, 0, 0, 0, 0, 0, false, Look::Silk},        // Thread
+    {K::Teleport, Move::Idle, 0, 0, 0, 0, 0, 0, 0, 0, 200, 0, false, Look::Silk},      // Cap
+    {K::Ultimate, Move::Kick, 28, 0, 0, 0, 0, 60, 0, 0, 0, 0, false, Look::Ice},       // Blizzard
+    {K::Ultimate, Move::Kick, 28, 0, 0, 0, 0, 0, 0, 12, 0, 0, false, Look::Glow},      // Alpenglow
+    {K::Lash, Move::Punch, 12, 62, 0, 0, 18, 0, 0, 0, 30, 0, false, Look::Steel},      // Sabre
+    {K::Lunge, Move::Punch, 10, 6, 0, 0, 22, 0, 0, 0, 0, 10, false, Look::Smoke},      // BeardRam
+    {K::Ultimate, Move::Punch, 32, 0, 0, 0, 20, 0, 0, 0, 0, 0, false, Look::Smoke},    // Volley
+    {K::Lash, Move::Punch, 7, 92, 0, 0, 0, 0, 0, 0, 20, 0, false, Look::Chain},        // ChainWhip
+    {K::Lunge, Move::LowKick, 8, 6, 0, 0, 8, 0, 0, 0, 0, 9, false, Look::Wood},        // BirchRod
+    {K::Ultimate, Move::Kick, 22, 0, 0, 0, 0, 0, 70, 0, 0, 0, false, Look::Sound},     // BellDin
+    {K::Drop, Move::Punch, 9, 0, 0, 0, 0, 0, 10, 0, 70, 0, false, Look::Hail},         // HailCloud
+    {K::Lunge, Move::Kick, 10, 6, 0, 0, 12, 0, 0, 0, 0, 12, true, Look::Smoke},        // BroomDive
+    {K::Ultimate, Move::Punch, 26, 0, 0, 0, 0, 0, 30, 0, 0, 0, false, Look::Storm},    // Storm
+    {K::Projectile, Move::Punch, 10, 0, 3, 48, 10, 0, 0, 0, 60, 0, false, Look::Snow}, // Snowball
+    {K::Daze, Move::Punch, 3, 80, 0, 0, 0, 0, 45, 0, 120, 0, false, Look::Sound},      // Roar
+    {K::Ultimate, Move::Kick, 30, 0, 0, 0, 0, 40, 0, 0, 0, 0, false, Look::Snow},      // Avalanche
+    {K::Projectile, Move::Punch, 5, 0, 8, 62, 0, 0, 0, 0, 35, 0, false, Look::Silver}, // Arrow
+    {K::Shield, Move::Block, 0, 0, 0, 0, 0, 0, 50, 0, 150, 0, false, Look::Gold},      // Shield
+    {K::Ultimate, Move::Kick, 30, 0, 0, 0, 30, 0, 0, 0, 0, 0, false, Look::Gold},      // Charge
+    {K::Daze, Move::Punch, 2, 110, 0, 0, 0, 0, 50, 0, 140, 0, false, Look::Sound},     // Whistle
+    {K::Pact, Move::Idle, 10, 0, 0, 0, 0, 0, 0, 0, 240, 0, false, Look::Fire},         // Pact
+    {K::Ultimate, Move::Punch, 22, 0, 0, 0, 0, 0, 80, 0, 0, 0, false, Look::Fire},     // DevilDance
+    {K::Throw, Move::Punch, 13, 46, 0, 0, 0, 0, 0, 0, 70, 0, false, Look::Earth},      // Throw
+    {K::Lash, Move::LowKick, 12, 70, 0, 0, 20, 0, 0, 0, 40, 0, false, Look::Wood},     // Trunk
+    {K::Ultimate, Move::Kick, 32, 0, 0, 0, 0, 0, 20, 0, 0, 0, false, Look::Earth},     // Rockfall
+    {K::Lash, Move::Punch, 6, 76, 0, 0, 6, 0, 0, 0, 15, 0, false, Look::Steel},        // Poles
+    {K::Projectile, Move::Punch, 3, 0, 4, 10, 0, 0, 40, 0, 80, 0, false, Look::Cream}, // SunCream
+    {K::Ultimate, Move::Punch, 20, 0, 0, 0, 0, 0, 60, 0, 0, 0, false, Look::Flash},    // Selfie
+    {K::Lash, Move::Punch, 9, 72, 0, 0, 10, 0, 0, 0, 30, 0, false, Look::Fire},        // FireBreath
+    {K::Teleport, Move::Crouch, 0, 0, 0, 0, 0, 0, 0, 0, 200, 0, false, Look::Earth},   // Burrow
+    {K::Ultimate, Move::Kick, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, Look::Fire},       // Firestorm
+};
+
+// Select-screen order; the index is saved, so only ever append.
+constexpr Legend kLegends[kLegendCount] = {
+    {"oetzi", {Special::Shard, Special::Axe, Special::Blizzard}, 0, 100},
+    {"laurin", {Special::Thread, Special::Cap, Special::Alpenglow}, 0, 100},
+    {"hofer", {Special::Sabre, Special::BeardRam, Special::Volley}, -1, 115},
+    {"krampus", {Special::ChainWhip, Special::BirchRod, Special::BellDin}, 1, 95},
+    {"hexe", {Special::HailCloud, Special::BroomDive, Special::Storm}, 0, 95},
+    {"yeti", {Special::Snowball, Special::Roar, Special::Avalanche}, -1, 120},
+    {"dolasilla", {Special::Arrow, Special::Shield, Special::Charge}, 1, 95},
+    {"huisele", {Special::Whistle, Special::Pact, Special::DevilDance}, 0, 95},
+    {"salvan", {Special::Throw, Special::Trunk, Special::Rockfall}, -1, 115},
+    {"frischler", {Special::Poles, Special::SunCream, Special::Selfie}, 0, 90},
+    {"tatzelwurm", {Special::FireBreath, Special::Burrow, Special::Firestorm}, -1, 120},
+};
+
+bool sameId(const char* a, const char* b) {
+    while (*a && *a == *b) ++a, ++b;
+    return *a == *b;
+}
 
 int damage(Move m) {
     switch (m) {
@@ -67,10 +110,27 @@ int clampInt(int v, int lo, int hi) {
 
 }  // namespace
 
-const Moveset& moveset(const FighterArt& art) {
-    const char* id = art.id;
-    return id[0] == 'l' ? kLaurinMoves : kOetziMoves;
+const SpecialSpec& specialSpec(Special s) {
+    const int i = static_cast<int>(s);
+    return kSpecs[i >= 0 && i < kSpecialCount ? i : 0];
 }
+
+const Legend& legend(int i) { return kLegends[i >= 0 && i < kLegendCount ? i : 0]; }
+
+const Legend& legendOf(const FighterArt& art) {
+    for (const Legend& l : kLegends)
+        if (sameId(l.id, art.id)) return l;
+    return kLegends[0];
+}
+
+const FighterArt& legendArt(int i) {
+    const char* id = legend(i).id;
+    for (int r = 0; r < kRosterSize; ++r)
+        if (sameId(kRoster[r]->id, id)) return *kRoster[r];
+    return oetziArt;
+}
+
+const Moveset& moveset(const FighterArt& art) { return legendOf(art).moves; }
 
 int Fighter::height() const {
     const int t = jumpTick - kJumpStart;
@@ -94,6 +154,7 @@ void Fighter::start(Move m) {
     connected = false;
     special = Special::None;
     lunge = 0;
+    shield = 0;
 }
 
 Fight::Fight(const FighterArt& left, int leftCostume, const FighterArt& right, int rightCostume) {
@@ -129,24 +190,33 @@ bool busy(const Fighter& f) {
 bool Fight::startSpecial(int i, Special sp, Events& ev) {
     Fighter& f = f_[i];
     const Fighter& other = f_[1 - i];
-    switch (sp) {
-        case Special::Shard:
-            if (shots_[i].active || f.cooldown > 0) return false;
-            f.start(Move::Punch);
-            f.cooldown = kShardCooldown;
+    const SpecialSpec& s = specialSpec(sp);
+    if (s.cooldown > 0 && f.cooldown > 0) return false;
+    switch (s.kind) {
+        case SpecialKind::None:
+            return false;
+        case SpecialKind::Projectile:
+            if (shots_[i].active) return false;
+            f.start(s.pose);
             break;
-        case Special::Axe:
-            f.start(Move::Kick);
-            f.lunge = kAxeLunge;
+        case SpecialKind::Drop:  // the cloud gathers over the opponent at once
+            if (shots_[i].active) return false;
+            f.start(s.pose);
+            shots_[i] = {true, other.x, 0, 0, sp};
             break;
-        case Special::Thread:
-            f.start(Move::Punch);
+        case SpecialKind::Lunge:
+            f.start(s.pose);
+            f.lunge = s.lunge;
             break;
-        case Special::Cap: {
-            if (f.cooldown > 0) return false;
-            f.start(Move::Idle);
+        case SpecialKind::Lash:
+        case SpecialKind::Daze:
+        case SpecialKind::Throw:
+            f.start(s.pose);
+            break;
+        case SpecialKind::Teleport: {
+            f.start(s.pose);
             f.hidden = kCapTicks;
-            f.cooldown = kCapCooldown;
+            f.vanished = sp;
             // Reappear on the far side of the opponent, if there is room.
             // Near the edge, as far as the stage allows; the fighters are
             // pushed apart afterwards.
@@ -155,17 +225,25 @@ bool Fight::startSpecial(int i, Special sp, Events& ev) {
             if (f.x == other.x) f.x += f.x > kStageLeft ? -1 : 1;
             break;
         }
-        case Special::Blizzard:
-        case Special::Alpenglow:
+        case SpecialKind::Shield:
+            f.start(Move::Block);
+            f.shield = s.stun;
+            break;
+        case SpecialKind::Pact:  // health for the meter; never fatal
+            if (f.health <= s.damage) return false;
+            f.start(Move::Idle);
+            f.health -= s.damage;
+            f.meter = clampInt(f.meter + kMaxMeter / 2, 0, kMaxMeter);
+            break;
+        case SpecialKind::Ultimate:
             if (f.meter < kMaxMeter) return false;
             f.meter = 0;
-            f.start(Move::Kick);
+            f.start(s.pose);
             superTicks_ = kSuperFlash;
             superBy_ = i;
             break;
-        case Special::None:
-            return false;
     }
+    if (s.cooldown > 0) f.cooldown = s.cooldown;
     f.special = sp;
     ev.started[i] = sp;
     f.bufferTicks = f.specialBufferTicks = 0;
@@ -177,6 +255,8 @@ void Fight::control(int i, const Intent& in, Events& ev) {
     if (f.knockedOut()) return;
     if (f.cooldown > 0) --f.cooldown;
     if (f.hidden > 0) --f.hidden;
+    if (f.shield > 0) --f.shield;
+    if (f.dazed > 0) --f.dazed;
     if (f.frozen > 0) {
         if (--f.frozen == 0) f.start(Move::Idle);
         return;
@@ -252,7 +332,12 @@ void Fight::control(int i, const Intent& in, Events& ev) {
     } else if (in.forward != in.back) {
         next = Move::Walk;
         const int dir = (in.forward == f.facingRight) ? 1 : -1;
-        const int speed = 2 + (in.forward && (f.moveTick & 1) ? 1 : 0);
+        // Slow legends lose half a step, fast ones gain one.
+        const int odd = (f.moveTick & 1) ? 1 : 0;
+        const int walk = legendOf(*f.art).walk;
+        int speed = 2 + (in.forward ? odd : 0);
+        if (walk > 0) speed = in.forward ? 3 : 2 + odd;
+        if (walk < 0) speed = in.forward ? 2 : 2 - odd;
         f.x += dir * speed;
     }
     if (next != f.move || isAttack(next) || next == Move::Jump) f.start(next);
@@ -263,18 +348,26 @@ HitResult Fight::checkAttack(Fighter& a, Fighter& t) {
     const FighterMove& mv = a.art->move(a.move);
     if (gfx::clipFrame(mv.clip, a.moveTick) != mv.activeFrame) return HitResult::None;
     a.attackDone = true;
-    if (a.special == Special::Shard) return HitResult::None;  // thrown, see moveShot
+    const SpecialSpec& sp = specialSpec(a.special);
+    if (sp.kind == SpecialKind::Projectile || sp.kind == SpecialKind::Drop)
+        return HitResult::None;  // thrown, see moveShot
     int reach = artPx(mv.reach);
-    if (a.special == Special::Thread) reach = kThreadReach;
-    if (a.special == Special::Axe) reach += 9;
+    if (sp.kind == SpecialKind::Lash || sp.kind == SpecialKind::Daze ||
+        sp.kind == SpecialKind::Throw)
+        reach = sp.reach;
+    if (sp.kind == SpecialKind::Lunge) reach += sp.reach;
     const int distance = a.facingRight ? t.x - a.x : a.x - t.x;
     if (distance < 0 || distance > reach) return HitResult::None;
+    // Dazes and grabs cannot be blocked, but they only catch a grounded target.
+    if (sp.kind == SpecialKind::Daze || sp.kind == SpecialKind::Throw)
+        return t.height() > 0 || t.hidden > 0 ? HitResult::None : HitResult::Hit;
     const bool low = isLowAttack(a.move);
     const int above = t.height() - a.height();
-    if (a.special != Special::Axe) {  // the axe sweeps upward: it catches jumpers
+    if (!sp.catchesJumpers) {  // the ice axe and the broom sweep upward: they catch jumpers
         if ((low && above > 5) || above > 22 || above < -22) return HitResult::None;
         if (t.move == Move::Crouch && a.move == Move::Punch) return HitResult::None;
     }
+    if (t.shield > 0) return HitResult::Blocked;  // the shield turns it, high or low
     if (t.frozen == 0 && ((t.move == Move::Block && !low) || (t.move == Move::Crouch && low)))
         return HitResult::Blocked;
     return HitResult::Hit;
@@ -309,29 +402,60 @@ void Fight::moveShot(int i, Events& ev) {
     Shot& s = shots_[i];
     if (!s.active) return;
     ++s.age;
-    s.x += s.dir * kShotSpeed;
+    const SpecialSpec& sp = specialSpec(s.kind);
     Fighter& t = f_[1 - i];
-    if (s.x < kStageLeft - 18 || s.x > kStageRight + 18) {
+    bool blocked = false;
+    if (s.dir == 0) {  // hail: falls after a moment where the cloud is
+        if (s.age < kDropDelay) return;
         s.active = false;
-        return;
+        const int dx = s.x - t.x;
+        if (dx < -20 || dx > 20 || t.knockedOut() || t.hidden > 0) return;
+        blocked = (t.move == Move::Block && t.frozen == 0) || t.shield > 0;
+    } else {
+        s.x += s.dir * sp.speed;
+        if (s.x < kStageLeft - 18 || s.x > kStageRight + 18) {
+            s.active = false;
+            return;
+        }
+        const int dx = s.x - t.x;
+        if (dx < -11 || dx > 11 || t.knockedOut()) return;
+        const bool low = sp.height < 20;
+        // Low shots are jumped; the others ducked (or jumped, below the head).
+        if (low && t.height() > 8) return;
+        if (!low && (t.move == Move::Crouch || (sp.height < 56 && t.height() > 22))) return;
+        s.active = false;
+        blocked = t.shield > 0 || (t.frozen == 0 && (low ? t.move == Move::Crouch
+                                                       : t.move == Move::Block));
     }
-    const int dx = s.x - t.x;
-    if (dx < -11 || dx > 11 || t.knockedOut()) return;
-    // Duck under it or jump over it.
-    if (t.move == Move::Crouch || t.height() > 22) return;
-    s.active = false;
-    const bool blocked = t.move == Move::Block && t.frozen == 0;
-    const HitResult r = strike(i, blocked ? 2 : kShardDamage, blocked, ev);
-    if (r == HitResult::Hit) t.frozen = kShardFreeze;
+    const int damage = (sp.damage * legendOf(*f_[i].art).power + 50) / 100;
+    const HitResult r = strike(i, blocked ? 0 : damage, blocked, ev);
+    if (r == HitResult::Hit) applyEffect(i, s.kind, s.dir == 0 ? 0 : s.dir);
     if (blocked && t.health > 2) t.health -= 2;  // chip damage
     ev.toFighter[1 - i] = r;
-    ev.landed[1 - i] = Special::Shard;
+    ev.landed[1 - i] = s.kind;
+}
+
+void Fight::applyEffect(int i, Special sp, int dir) {
+    const SpecialSpec& s = specialSpec(sp);
+    Fighter& t = f_[1 - i];
+    if (s.freeze) t.frozen = s.freeze;
+    if (s.stun) {
+        t.stun = s.stun;
+        t.dazed = s.stun;
+    }
+    if (s.push) t.x = clampInt(t.x + dir * s.push, kStageLeft, kStageRight);
+    if (s.kind == SpecialKind::Throw) {  // over the shoulder: lands on the other side
+        const Fighter& a = f_[i];
+        t.x = clampInt(a.x - dir * kMinDistance, kStageLeft, kStageRight);
+        t.stun += 10;
+    }
 }
 
 void Fight::resolveUltimate(Events& ev) {
     const int i = superBy_;
     Fighter& a = f_[i];
     Fighter& t = f_[1 - i];
+    const SpecialSpec& s = specialSpec(a.special);
     effect_ = a.special;
     effectTicks_ = kEffectTicks;
     superBy_ = -1;
@@ -342,10 +466,10 @@ void Fight::resolveUltimate(Events& ev) {
         r = strike(i, 0, true, ev);
         t.health = clampInt(t.health - kUltimateChip, 1, kMaxHealth);
     } else {
-        r = strike(i, kUltimateDamage, false, ev);
-        if (r == HitResult::Hit && effect_ == Special::Blizzard) t.frozen = kBlizzardFreeze;
+        r = strike(i, (s.damage * legendOf(*a.art).power + 50) / 100, false, ev);
+        if (r == HitResult::Hit) applyEffect(i, a.special, a.facingRight ? 1 : -1);
     }
-    if (effect_ == Special::Alpenglow) a.health = clampInt(a.health + kAlpenglowHeal, 0, kMaxHealth);
+    a.health = clampInt(a.health + s.heal, 0, kMaxHealth);
     a.meter = 0;
     ev.toFighter[1 - i] = r;
     ev.landed[1 - i] = effect_;
@@ -407,31 +531,36 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
         const bool thrown = f_[i].attackDone;
         result[1 - i] = checkAttack(f_[i], f_[1 - i]);
         by[1 - i] = f_[i].special;
-        // The icicle leaves the hand on the throwing frame.
+        // Shots leave the hand on the throwing frame.
         const Fighter& f = f_[i];
-        if (f.special == Special::Shard && f.attackDone && !thrown)
-            shots_[i] = {true, f.x + (f.facingRight ? 18 : -18), f.facingRight ? 1 : -1, 0};
+        if (specialSpec(f.special).kind == SpecialKind::Projectile && f.attackDone && !thrown)
+            shots_[i] = {true, f.x + (f.facingRight ? 18 : -18), f.facingRight ? 1 : -1, 0,
+                         f.special};
     }
     const int incoming[2] = {damage(f_[1].move), damage(f_[0].move)};
     for (int i = 0; i < 2; ++i) {
         const int attacker = 1 - i;
         if (result[i] == HitResult::None) continue;
-        int dmg = incoming[i];
-        if (by[i] == Special::Axe) dmg = kAxeDamage;
-        if (by[i] == Special::Thread) dmg = kThreadDamage;
-        if (f_[attacker].hidden > 0) dmg += 3;  // a strike out of nowhere
+        Fighter& t = f_[i];
+        Fighter& a = f_[attacker];
+        const SpecialSpec& sp = specialSpec(by[i]);
+        int dmg = by[i] != Special::None ? sp.damage : incoming[i];
+        dmg = (dmg * legendOf(*a.art).power + 50) / 100;
+        if (a.hidden > 0) dmg += 3;  // a strike out of nowhere
+        const bool shielded = result[i] == HitResult::Blocked && t.shield > 0;
         ev.toFighter[i] = strike(attacker, dmg, result[i] == HitResult::Blocked, ev);
         ev.landed[i] = by[i];
-        Fighter& t = f_[i];
-        const int dir = f_[attacker].facingRight ? 1 : -1;
-        if (by[i] == Special::Thread && ev.toFighter[i] == HitResult::Hit)
-            t.x = clampInt(t.x - dir * kThreadPull, kStageLeft, kStageRight);
-        if (by[i] == Special::Axe && ev.toFighter[i] == HitResult::Hit)
-            t.x = clampInt(t.x + dir * 15, kStageLeft, kStageRight);
-        f_[attacker].hidden = 0;
+        if (ev.toFighter[i] == HitResult::Hit && by[i] != Special::None)
+            applyEffect(attacker, by[i], a.facingRight ? 1 : -1);
+        if (shielded) {  // the shield throws the attacker back, reeling
+            a.start(Move::Hit);
+            a.stun = 18;
+            a.x = clampInt(a.x - (a.facingRight ? 10 : -10), kStageLeft, kStageRight);
+        }
+        a.hidden = 0;
     }
-    // Icicles: two in the air shatter each other.
-    if (shots_[0].active && shots_[1].active) {
+    // Shots: two in the air shatter each other.
+    if (shots_[0].active && shots_[1].active && shots_[0].dir != 0 && shots_[1].dir != 0) {
         const int gap = shots_[0].x - shots_[1].x;
         if (gap > -10 && gap < 10) shots_[0].active = shots_[1].active = false;
     }
@@ -441,6 +570,7 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
 
 void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
     if (f.hidden > 0 && (f.hidden & 6) != 0) return;  // under the cap: a flicker
+    if (f.hidden > 0 && f.vanished == Special::Burrow) return;  // under the ground
     const FighterArt& art = *f.art;
     const gfx::AnimFrame& fr = f.frame();
     const int left = f.facingRight ? art.anchor - fr.dx : art.width - 1 - art.anchor + fr.dx;
@@ -455,8 +585,34 @@ namespace {
 
 const gfx::Color kIce = gfx::hex(0xA8E8F0);
 const gfx::Color kIceDeep = gfx::hex(0x4A9CC8);
-const gfx::Color kSilk = gfx::hex(0xF4D6E8);
 const gfx::Color kGlow = gfx::hex(0xF06A4A);
+
+struct Colors {
+    gfx::Color main, edge;
+};
+
+Colors colors(Look look) {
+    switch (look) {
+        case Look::Ice: return {kIce, kIceDeep};
+        case Look::Silk: return {gfx::hex(0xF4D6E8), kGlow};
+        case Look::Glow: return {kGlow, gfx::hex(0xFFC27A)};
+        case Look::Steel: return {gfx::hex(0xE4E8F0), gfx::hex(0x7A8494)};
+        case Look::Chain: return {gfx::hex(0xA8A8B0), gfx::hex(0x4A4A54)};
+        case Look::Wood: return {gfx::hex(0xA8784A), gfx::hex(0x5A3A24)};
+        case Look::Hail: return {gfx::hex(0xF0F4FF), gfx::hex(0x5A5A78)};
+        case Look::Storm: return {gfx::hex(0xFFF07A), gfx::hex(0x3A3458)};
+        case Look::Snow: return {gfx::hex(0xFFFFFF), gfx::hex(0xA8C0D8)};
+        case Look::Silver: return {gfx::hex(0xF4F8FC), gfx::hex(0x8890A0)};
+        case Look::Gold: return {gfx::hex(0xFFE08A), gfx::hex(0xB88A28)};
+        case Look::Sound: return {gfx::hex(0xFFE299), gfx::hex(0xD65063)};
+        case Look::Fire: return {gfx::hex(0xFFB03A), gfx::hex(0xD83A28)};
+        case Look::Earth: return {gfx::hex(0xA88866), gfx::hex(0x5A4434)};
+        case Look::Cream: return {gfx::hex(0xFFF8E8), gfx::hex(0xF0C060)};
+        case Look::Flash: return {gfx::hex(0xFFFFFF), gfx::hex(0xFFF0AA)};
+        case Look::Smoke: return {gfx::hex(0xD8D0C8), gfx::hex(0x8A8078)};
+    }
+    return {kIce, kIceDeep};
+}
 
 void diamond(gfx::Canvas& c, int x, int y, int r, gfx::Color fill, gfx::Color edge) {
     for (int i = 0; i <= r; ++i) {
@@ -474,12 +630,50 @@ void frame(gfx::Canvas& c, int x, int y, int w, int h, gfx::Color color) {
     c.vline(x + w - 1, y, h, color);
 }
 
+void drawShot(gfx::Canvas& canvas, const Shot& s, std::uint32_t tick) {
+    const SpecialSpec& sp = specialSpec(s.kind);
+    const Colors c = colors(sp.look);
+    if (s.dir == 0) {  // a dark cloud, then the hail
+        const int y = 44;
+        canvas.fillRoundRect({s.x - 22, y, 44, 12}, 4, c.edge);
+        canvas.fillRoundRect({s.x - 14, y - 5, 26, 9}, 4, c.edge);
+        if (s.age > kDropDelay - 10) {
+            const int fall = (s.age - (kDropDelay - 10)) * 13;
+            for (int k = 0; k < 5; ++k)
+                canvas.fillRect({s.x - 18 + k * 9, y + 14 + fall + ((k * 7) & 15), 2, 3}, c.main);
+        }
+        return;
+    }
+    const int y = kGroundY - sp.height;
+    switch (sp.look) {
+        case Look::Snow:
+            canvas.fillRoundRect({s.x - 6, y - 6, 13, 13}, 5, c.main);
+            canvas.hline(s.x - 3, y + 6, 8, c.edge);
+            break;
+        case Look::Silver:
+            canvas.hline(s.x - 10, y, 18, c.edge);
+            diamond(canvas, s.x + s.dir * 9, y, 2, c.main, c.edge);
+            canvas.hline(s.dir > 0 ? s.x - 12 : s.x + 8, y - 1, 4, c.main);
+            break;
+        case Look::Cream:
+            canvas.fillRoundRect({s.x - 4, y - 3, 9, 6}, 2, c.main);
+            canvas.hline(s.x - s.dir * 10, y + ((tick >> 2) & 1), 5, c.edge);
+            break;
+        default:
+            diamond(canvas, s.x, y, 4, c.main, c.edge);
+            canvas.hline(s.x - s.dir * 12, y, 7, c.main);
+            break;
+    }
+}
+
 }  // namespace
 
 void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = fight.fighter(i);
         const int top = kGroundY - f.height() - artPx(f.art->height) + 10;
+        const int head = kGroundY - f.height() - 80;
+        const int dir = f.facingRight ? 1 : -1;
         // Frozen: an ice block around the fighter.
         if (f.frozen > 0) {
             const int w = 52;
@@ -488,39 +682,90 @@ void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
             frame(canvas, x + 2, top + 2, w - 4, kGroundY - top - 4, kIceDeep);
             for (int k = 0; k < 4; ++k) canvas.hline(x + 5 + k * 10, top + 6 + k * 16, 8, kIce);
         }
-        // The silk thread while the lash is out.
-        if (f.special == Special::Thread && f.attackDone && f.moveTick < 14) {
-            const int y = kGroundY - f.height() - 58;
-            const int x0 = f.x + (f.facingRight ? 15 : -15);
-            const int len = kThreadReach - 15;
-            canvas.hline(f.facingRight ? x0 : x0 - len, y, len, kSilk);
-            canvas.hline(f.facingRight ? x0 : x0 - len, y + 1, len, kGlow);
+        // Dazed: notes or stars circling over the head.
+        if (f.dazed > 0) {
+            const gfx::Color c = gfx::hex(0xFFE299);
+            for (int k = 0; k < 3; ++k) {
+                const int phase = static_cast<int>((tick >> 2) + static_cast<unsigned>(k) * 3) & 7;
+                const int x = f.x - 12 + ((phase < 4 ? phase : 8 - phase) * 6);
+                diamond(canvas, x, head - 6 + (k & 1) * 4, 2, c, gfx::hex(0xD65063));
+            }
         }
-        // Icicles in flight.
+        // The Fanes shield in front.
+        if (f.shield > 0) {
+            const Colors c = colors(Look::Gold);
+            const int x = f.x + dir * 22;
+            canvas.fillRoundRect({x - 4, kGroundY - 70, 9, 44}, 3, c.edge);
+            canvas.fillRoundRect({x - 2, kGroundY - 68, 5, 40}, 2, c.main);
+        }
+        // Burrowed: a mound of earth moves under the stage.
+        if (f.hidden > 0 && f.vanished == Special::Burrow) {
+            const Colors c = colors(Look::Earth);
+            canvas.fillRoundRect({f.x - 14, kGroundY - 6, 29, 8}, 3, c.edge);
+            canvas.fillRoundRect({f.x - 9, kGroundY - 9, 19, 6}, 3, c.main);
+        }
+        const SpecialSpec& sp = specialSpec(f.special);
+        // Lashes while they are out: thread, chain, sabre, poles, trunk, fire.
+        if (sp.kind == SpecialKind::Lash && f.attackDone && f.moveTick < 14) {
+            const Colors c = colors(sp.look);
+            const bool low = isLowAttack(f.move);
+            const int y = kGroundY - f.height() - (low ? 18 : 58);
+            const int x0 = f.x + dir * 15;
+            const int len = sp.reach - 15;
+            const int thick = sp.look == Look::Fire || sp.look == Look::Wood ? 4 : 2;
+            canvas.fillRect({dir > 0 ? x0 : x0 - len, y, len, thick}, c.main);
+            canvas.hline(dir > 0 ? x0 : x0 - len, y + thick, len, c.edge);
+            if (sp.look == Look::Fire)
+                for (int k = 0; k < 4; ++k)
+                    canvas.fillRect({x0 + dir * (len - 6 - k * 9), y - 2 - (k & 1) * 2, 4, 3},
+                                    c.edge);
+        }
+        // Dazes: rings of sound around the fighter.
+        if (sp.kind == SpecialKind::Daze && f.moveTick < 20) {
+            const Colors c = colors(sp.look);
+            const int r = 10 + static_cast<int>(f.moveTick) * 4;
+            canvas.vline(f.x + dir * r, kGroundY - 70, 40, c.main);
+            canvas.vline(f.x + dir * (r - 6), kGroundY - 62, 26, c.edge);
+        }
+        // The devil's pact: flames around Huisele.
+        if (sp.kind == SpecialKind::Pact && f.moveTick < 30) {
+            const Colors c = colors(Look::Fire);
+            for (int k = 0; k < 6; ++k) {
+                const int fx = f.x - 22 + k * 9;
+                const int h = 8 + static_cast<int>((tick + static_cast<unsigned>(k) * 5) & 7);
+                canvas.fillRect({fx, kGroundY - h, 3, h}, (k & 1) ? c.main : c.edge);
+            }
+        }
+        // Shots in flight, clouds overhead.
         const Shot& s = fight.shot(i);
-        if (s.active) {
-            const int y = kGroundY - kShardHeightForDrawing;
-            diamond(canvas, s.x, y, 4, kIce, kIceDeep);
-            canvas.hline(s.x - s.dir * 12, y, 7, kIce);
-        }
+        if (s.active) drawShot(canvas, s, tick);
     }
-    // Ultimates: the announcement, then the storm or the glow.
+    // Ultimates: the announcement, then the storm, the glow or the flash.
+    const int vx = canvas.origin().x;  // bands and storms cover the screen, wherever the camera is
     if (fight.superFlash() > 0 && fight.superBy() >= 0) {
-        const bool ice = fight.fighter(fight.superBy()).special == Special::Blizzard;
-        const gfx::Color band = ice ? kIceDeep : kGlow;
-        // Bands and the storm cover the screen, wherever the camera is.
-        for (int y = 32; y < 192; y += 4) canvas.hline(canvas.origin().x, y, canvas.width(), band);
+        const Special u = fight.fighter(fight.superBy()).special;
+        const gfx::Color band = colors(specialSpec(u).look).edge;
+        for (int y = 32; y < 192; y += 4) canvas.hline(vx, y, canvas.width(), band);
     }
     if (fight.effectTicks() > 0) {
-        const bool ice = fight.effect() == Special::Blizzard;
+        const Look look = specialSpec(fight.effect()).look;
+        const Colors c = colors(look);
+        if (look == Look::Flash && fight.effectTicks() > 40) {
+            canvas.fillRect({vx, 32, canvas.width(), 160}, c.main);
+            return;
+        }
         std::uint32_t seed = tick * 2654435761u;
+        const bool fine = look == Look::Ice || look == Look::Snow || look == Look::Hail;
         for (int k = 0; k < 90; ++k) {
             seed = seed * 1103515245u + 12345u;
-            const int x = canvas.origin().x + static_cast<int>((seed >> 8) & 255u);
+            const int x = vx + static_cast<int>((seed >> 8) & 255u);
             const int y = 32 + static_cast<int>((seed >> 16) % 156u);
-            const gfx::Color c = ice ? ((k & 1) ? gfx::hex(0xFFFFFF) : kIce)
-                                     : ((k & 1) ? kGlow : gfx::hex(0xFFC27A));
-            canvas.fillRect({x, y, ice ? 2 : 3, ice ? 2 : 1}, c);
+            canvas.fillRect({x, y, fine ? 2 : 3, fine ? 2 : 1}, (k & 1) ? c.main : c.edge);
+        }
+        if (look == Look::Storm && (fight.effectTicks() & 8)) {  // lightning
+            int x = vx + 60 + static_cast<int>(tick & 127u);
+            for (int y = 32; y < kGroundY; y += 12, x += ((y >> 2) & 1) ? 5 : -5)
+                canvas.fillRect({x, y, 3, 12}, c.main);
         }
     }
 }

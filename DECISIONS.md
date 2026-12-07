@@ -221,3 +221,23 @@ scaled by 3/4. Pre-rendering the backdrop now costs 144 KB instead of 96 KB.
 Redrawing the art at a native smaller size would look crisper; that is left
 for the new fighter art.
 
+## D22 — Raafn roster: placeholder legends from shared parts, specials as data (2026-12-07)
+
+Nine more legends needed art before Astra can draw them. Each new legend
+builds on Ötzi (`base oetzi` in its `fighter.txt`): the same arms, legs and
+poses, with its own head, torso, K.O. body and palette; hats and horns get
+extra rows (`margin`), tails are attached to the torso (`attach`). The
+generator composes full frames as before, so the runtime is unchanged.
+Cost: about 68 KB of pose data per legend, 770 KB in all; the ROM grows to
+1.2 MB and still loads whole into the DS's 4 MB. If real sprites push this
+much further, compress the poses (run-length rows) before splitting them out
+to NitroFS.
+
+The 33 specials are not 33 pieces of code: each is a row in a table
+(`SpecialSpec`) of a few kinds — projectile, hail drop, lunge, lash, daze,
+throw, teleport, shield, pact, ultimate — with damage, reach, speed,
+freeze, daze, knock-back, cooldown and a look for the drawn effect. The CPU
+reasons per kind, from spacing and visible poses only. Legends differ in
+walking speed and power (damage in percent). New legends are a table row,
+names in four languages and art.
+

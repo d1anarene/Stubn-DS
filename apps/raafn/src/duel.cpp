@@ -32,11 +32,23 @@ Intent Duel::opponent(const Fight& fight) {
     Intent press;
     thinkIn_ = 10;
     const Moveset& moves = moveset(*cpu.art);
-    // An icicle on its way: duck under it.
+    // A shot on its way: duck under it (or jump a low one); walk out from
+    // under a hail cloud.
     const Shot& shot = fight.shot(0);
-    if (shot.active && (shot.dir > 0) == (cpu.x > shot.x)) {
+    if (shot.active && beat != 0) {
+        const SpecialSpec& sp = specialSpec(shot.kind);
         const int d = shot.x > cpu.x ? shot.x - cpu.x : cpu.x - shot.x;
-        if (d < 90 && beat != 0) {
+        if (shot.dir == 0 && d < 30) {
+            held_.back = true;
+            thinkIn_ = 8;
+            return held_;
+        }
+        if (shot.dir != 0 && (shot.dir > 0) == (cpu.x > shot.x) && d < 90) {
+            if (sp.height < 20) {
+                press.jump = true;
+                thinkIn_ = 20;
+                return press;
+            }
             held_.crouch = true;
             thinkIn_ = 6;
             return held_;
@@ -48,24 +60,42 @@ Intent Duel::opponent(const Fight& fight) {
         thinkIn_ = kSuperFlash + 20;
         return press;
     }
-    if (gap > kickReach + 22 && (beat & 1) == 0) {
-        // Out of reach: the legend's ranged special.
-        if (moves.special == Special::Shard && !fight.shot(1).active) {
+    // Specials when they can land from here (only what a player sees: spacing).
+    auto fits = [&](Special sp) {
+        const SpecialSpec& s = specialSpec(sp);
+        switch (s.kind) {
+            case SpecialKind::Projectile:
+            case SpecialKind::Drop:
+                return gap > kickReach + 22 && !fight.shot(1).active && cpu.cooldown == 0;
+            case SpecialKind::Lash:
+                return gap > kickReach - 16 && gap < s.reach - 4 && cpu.cooldown == 0;
+            case SpecialKind::Daze:
+                return gap < s.reach - 8 && player.height() == 0 && cpu.cooldown == 0;
+            case SpecialKind::Throw:
+                return gap < s.reach - 4 && player.height() == 0 && cpu.cooldown == 0;
+            case SpecialKind::Lunge:
+                return gap <= kickReach + 20;
+            case SpecialKind::Teleport:
+                return beat == 4 && cpu.cooldown == 0;
+            case SpecialKind::Shield:
+                return isAttack(player.move) && player.moveTick < 3 && cpu.cooldown == 0;
+            case SpecialKind::Pact:
+                return cpu.health > 40 && cpu.meter < kMaxMeter / 2 && gap > 100 &&
+                       cpu.cooldown == 0;
+            default:
+                return false;
+        }
+    };
+    if ((beat & 1) == 0 || beat == 3) {
+        if (fits(moves.special)) {
             press.special = true;
-        } else if (moves.special == Special::Thread && gap < 84) {
-            press.special = true;
-        } else if (moves.lowSpecial == Special::Cap && beat == 4) {
+        } else if (beat != 0 && fits(moves.lowSpecial)) {
             press.special = press.crouch = true;
         }
         if (press.special) {
             thinkIn_ = 26;
             return press;
         }
-    }
-    if (gap <= kickReach && beat == 6 && cpu.cooldown == 0) {
-        press.special = press.crouch = true;  // ice axe / cap up close
-        thinkIn_ = 30;
-        return press;
     }
     if (gap > kickReach - 4) {
         held_.forward = true;

@@ -18,7 +18,11 @@ hardware checks in `HARDWARE_TESTS.md` before 1.0.
 ### Raafn DS
 - A wider Rosengarten stage (one and a half screens) with a camera that
   follows the fight; smaller fighters (1.5× instead of 2×) with more room.
-- Character select: Ötzi or König Laurin.
+- Eleven legends: Andreas Hofer, Krampus, Schlernhexe, Yeti, Dolasilla,
+  Pfeifer Huisele, Salvan, the Sommerfrischler and the Tatzelwurm join Ötzi
+  and König Laurin, each with two specials and an ultimate (placeholder art).
+- Character select with portraits; duels send the legends in turn: a win
+  brings the next one, a defeat the rematch.
 - Specials: Eiszapfen, Eispickel, Gletscherzorn (Ötzi); Seidenfaden,
   Tarnkappe, Alpenglühen (Laurin). Ultimate meter that fills while fighting;
   combos (punch → kick → special → ultimate) with a hit counter.

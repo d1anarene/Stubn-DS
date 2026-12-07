@@ -128,21 +128,23 @@ Concept and roster: `docs/games/raafn.md`.
 - ✅ Character select; specials (two per legend), ultimate meter, combos;
   CPU uses them
 - ✅ Remembers language, volumes and the last legend (`/data/raafn/settings.dat`)
-- ⏳ **Full roster** (proposal in `docs/games/raafn.md`): two legends are not
-  enough for a release. Each new legend gets simple placeholder art
-  (shared body parts, own head, torso and palette, until Astra draws the
-  real sprites), two specials, an ultimate, CPU tactics and names in four
-  languages:
-  - ⏳ Andreas Hofer: strong and slow (sabre, Schützen volley, beard ram)
-  - ⏳ Krampus: fast and aggressive (chain whip, birch rod, bell din)
-  - ⏳ Schlernhexe: zoner (hail cloud, broom dive, thunderstorm)
-  - ⏳ Yeti: heavyweight (snowball, avalanche, stunning roar)
-  - ⏳ Dolasilla: quick and precise (silver arrows, shield, charge)
-  - ⏳ Pfeifer Huisele: sorcerer (devil's pact, whistle that makes you dance)
-  - ⏳ Salvan, the wild man: grappler (throw, tree-trunk swing)
-  - ⏳ Sommerfrischler: comic relief (walking poles, sun cream, selfie flash)
-  - ⏳ Tatzelwurm: boss at the end of the story ladder
-  - ⏳ Character select for the whole roster (grid with portraits)
+- ✅ **Full roster**: eleven legends with placeholder art (Ötzi's body
+  parts with their own head, torso and palette, until Astra draws the real
+  sprites), two specials and an ultimate each (data-driven, decision D22),
+  CPU tactics and names in four languages:
+  - ✅ Andreas Hofer: strong and slow (sabre, beard ram, Schützen volley)
+  - ✅ Krampus: fast (chain whip, low birch-rod rush, bell din that dazes)
+  - ✅ Schlernhexe: zoner (hail cloud, broom dive, Schlern storm)
+  - ✅ Yeti: heavyweight (snowball, roar that dazes, avalanche)
+  - ✅ Dolasilla: quick (silver arrows, Fanes shield, Fanes charge)
+  - ✅ Pfeifer Huisele: sorcerer (whistle that makes you dance, devil's pact, devil's dance)
+  - ✅ Salvan, the wild man: grappler (throw, tree-trunk sweep, rockfall)
+  - ✅ Sommerfrischler: comic relief (walking poles, sun cream, selfie flash)
+  - ✅ Tatzelwurm: final boss of the CPU line-up (fire breath, burrow, firestorm)
+  - ✅ Character select: grid with portraits; duels send the roster in turn
+    (a win brings the next legend, a defeat the rematch)
+  - ⏳ Real sprites and per-special poses (Astra)
+  - ⏳ Balance pass on hardware (HW-19)
 - ⏳ More stages: Bozner Lauben, Sellajoch, Törggele parlour, the Ötzi
   glacier, Schlern
 - ⏳ Guest fighters once their details and written consent are in
@@ -196,12 +198,10 @@ Design and setup: `docs/apps/stubn-home.md`.
 
 ## Next up
 
-1. **Raafn roster**: the eight legends above plus the Tatzelwurm boss, and a
-   character select for all of them (M9)
-2. Stubn Home: DS network layer and screens (M12)
-3. Hardware/melonDS pass (HARDWARE_TESTS.md), fix findings
-4. Raafn stages and story ladder; Stubn Code files and sound
-5. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten
+1. Stubn Home: DS network layer and screens (M12)
+2. Hardware/melonDS pass (HARDWARE_TESTS.md), fix findings
+3. Raafn stages and story ladder; Stubn Code files and sound
+4. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten
 6. Extract `packages/cards`, `packages/l10n`, `packages/net` when a second app needs them
 
 ## Known limitations / blockers

@@ -1,0 +1,9 @@
+base oetzi
+
+margin 2
+shift head 0 -2
+
+
+pose ko
+  ko 2 36
+  head-down 40 37 rot90

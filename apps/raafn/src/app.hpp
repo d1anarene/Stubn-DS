@@ -57,12 +57,16 @@ public:
 
     static gfx::Rect padRect(Pad p);
     static gfx::Rect titleButton(int i);
-    /// Character select: the fighter cards (roster order) and the back button.
+    /// Character select: a grid of portraits (legend order), 4 x 3.
     static gfx::Rect fighterCard(int i);
-    static constexpr int kFighters = 2;
+    /// Character select: "Select" next to "Back".
+    static gfx::Rect selectButton() { return {174, 4, 76, 25}; }
+    static constexpr int kFighters = kLegendCount;
     /// The legend at roster position `i` (Ötzi first).
-    static const FighterArt& rosterArt(int i);
+    static const FighterArt& rosterArt(int i) { return legendArt(i); }
     int picked() const { return pick_; }
+    /// The CPU's legend in the next duel: the roster in turn, never the own pick.
+    int rival() const { return rival_ == pick_ ? (rival_ + 1) % kFighters : rival_; }
     /// "Next round" / "Rematch" after a duel round.
     static gfx::Rect continueButton() { return {43, 97, 170, 30}; }
 
@@ -98,6 +102,7 @@ private:
     int fightTrack_ = kFightTracks - 1;
     Screen mode_ = Screen::Duel;  ///< What the character select leads to.
     int pick_ = 0;                ///< Chosen legend (rosterArt).
+    int rival_ = 1;               ///< Next CPU legend (see rival()).
     std::uint32_t tick_ = 0;
     int comboShown_ = 0;          ///< Hits of the last combo, shown for a moment.
     int comboTicks_ = 0;

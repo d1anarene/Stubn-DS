@@ -11,12 +11,23 @@ tools/pixelart/pixelart.py; one character per pixel, `.` transparent):
                   size W H              frame size
                   anchor X              x of the feet's centre (facing right)
                   pose NAME             then one line per part, back to front:
-                    PART X Y [flip]       top-left of the part in the frame
+                    PART X Y [flip|rot90|rot270]  top-left of the part in the frame
                   move MOVE loop|once [active N reach R]
                     frame MS POSE [DX DY] DX/DY move the fighter in that frame
                 Moves: idle, walk, punch, kick, hit, block, ko, jump, crouch,
                 low-punch and low-kick. An attack's frame
                 `active` (0-based) hits if the opponent is within `reach` px.
+
+A fighter can build on another one (placeholder art for new legends):
+
+  base ID                 first line: start from ID's parts, palette, poses
+                          and moves; own part files and palette lines
+                          replace or add to them, later statements win
+  margin N                N more rows at the top of every frame (tall hats)
+  shift PART DX DY        move PART in every pose (e.g. a bigger head)
+  attach PART TO DX DY back|front [flip]
+                          draw PART with every TO (behind or in front of
+                          it), offset from TO's position: tails, capes, weapons
 
 Poses are composed at build time into full frames (identical poses are
 stored once), so the runtime only copies indexed pixels, mirrored when the
@@ -41,8 +52,8 @@ def fail(msg):
     sys.exit(f"build_fighters: {msg}")
 
 
-def read_palette(path):
-    colors, p2, order = {}, {}, []
+def read_palette(path, colors=None, p2=None, order=None):
+    colors, p2, order = dict(colors or {}), dict(p2 or {}), list(order or [])
     for n, line in enumerate(open(path, encoding="utf-8"), 1):
         line = line.split("#", 1)[0].strip()
         if not line:
@@ -55,45 +66,81 @@ def read_palette(path):
                     fail(f"{path}:{n}: @p2 overrides unknown colour {ch}")
                 p2[ch] = int(rgb, 16)
         elif len(parts) == 2 and len(parts[0]) == 1:
+            if parts[0] not in colors:
+                order.append(parts[0])
             colors[parts[0]] = int(parts[1], 16)
-            order.append(parts[0])
         else:
             fail(f"{path}:{n}: expected '<char> RRGGBB' or '@p2 c=RRGGBB ...'")
     return colors, p2, order
 
 
-def load_fighter(fdir):
-    fid = os.path.basename(os.path.normpath(fdir))
-    colors, p2, order = read_palette(os.path.join(fdir, "palette.txt"))
-    parts = {}
+def transform(rows, op):
+    """flip: mirror; rot90 / rot270: quarter turn clockwise / anticlockwise."""
+    if op == "flip":
+        return [r[::-1] for r in rows]
+    if op == "rot90":
+        return ["".join(rows[len(rows) - 1 - y][x] for y in range(len(rows))) for x in range(len(rows[0]))]
+    if op == "rot270":
+        return ["".join(rows[y][len(rows[0]) - 1 - x] for y in range(len(rows))) for x in range(len(rows[0]))]
+    return rows
+
+
+def read_definition(fdir, root):
+    """Parts, palette and statements of a fighter, following `base` chains."""
+    path = os.path.join(fdir, "fighter.txt")
+    lines = []
+    for n, line in enumerate(open(path, encoding="utf-8"), 1):
+        line = line.split("#", 1)[0].strip()
+        if line:
+            lines.append((f"{path}:{n}", line.split()))
+    base = None
+    if lines and lines[0][1][0] == "base":
+        base = read_definition(os.path.join(root, lines[0][1][1]), root)
+        lines = lines[1:]
+    parts = dict(base["parts"]) if base else {}
     for fn in sorted(os.listdir(fdir)):
         if fn.endswith(".txt") and fn not in ("palette.txt", "fighter.txt"):
             _, rows = load_image(os.path.join(fdir, fn))
-            for y, row in enumerate(rows):
-                for x, ch in enumerate(row):
-                    if ch != "." and ch not in colors:
-                        fail(f"{fid}/{fn}: unknown colour '{ch}' at {x},{y}")
-            parts[fn[:-4]] = rows
+            width = max(len(r) for r in rows)
+            parts[fn[:-4]] = [r.ljust(width, ".") for r in rows]
+    if base:
+        colors, p2, order = read_palette(os.path.join(fdir, "palette.txt"), base["colors"], base["p2"],
+                                         base["order"])
+    else:
+        colors, p2, order = read_palette(os.path.join(fdir, "palette.txt"))
+    return {"parts": parts, "colors": colors, "p2": p2, "order": order,
+            "lines": (base["lines"] if base else []) + lines}
+
+
+def load_fighter(fdir, root=None):
+    fid = os.path.basename(os.path.normpath(fdir))
+    d = read_definition(fdir, root or os.path.dirname(os.path.normpath(fdir)))
+    colors, p2, order, parts = d["colors"], d["p2"], d["order"], d["parts"]
+    for name, rows in parts.items():
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != "." and ch not in colors:
+                    fail(f"{fid}/{name}: unknown colour '{ch}' at {x},{y}")
 
     size = anchor = None
-    poses, moves = {}, {}
+    margin = 0
+    pose_defs, moves, attach, shift = {}, {}, [], {}
     pose = move = None
-    path = os.path.join(fdir, "fighter.txt")
-    for n, line in enumerate(open(path, encoding="utf-8"), 1):
-        line = line.split("#", 1)[0].strip()
-        if not line:
-            continue
-        tok = line.split()
-        where = f"{path}:{n}"
+    for where, tok in d["lines"]:
         if tok[0] == "size":
             size = (int(tok[1]), int(tok[2]))
         elif tok[0] == "anchor":
             anchor = int(tok[1])
+        elif tok[0] == "margin":
+            margin = int(tok[1])  # extra rows on top (taller heads and hats)
+        elif tok[0] == "attach":
+            # attach PART TO DX DY back|front [flip]: drawn with every TO
+            attach.append((tok[1], tok[2], int(tok[3]), int(tok[4]), tok[5], tok[6:]))
+        elif tok[0] == "shift":
+            shift[tok[1]] = (int(tok[2]), int(tok[3]))
         elif tok[0] == "pose":
-            if size is None:
-                fail(f"{where}: size must come before poses")
-            pose, move = [["."] * size[0] for _ in range(size[1])], None
-            poses[tok[1]] = pose
+            pose, move = [], None
+            pose_defs[tok[1]] = pose
         elif tok[0] == "move":
             if tok[1] not in MOVES:
                 fail(f"{where}: unknown move {tok[1]}")
@@ -105,36 +152,55 @@ def load_fighter(fdir):
         elif tok[0] == "frame":
             if move is None:
                 fail(f"{where}: frame outside a move")
-            if tok[2] not in poses:
-                fail(f"{where}: unknown pose {tok[2]}")
             dx, dy = (int(tok[3]), int(tok[4])) if len(tok) >= 5 else (0, 0)
             ticks = max(1, round(int(tok[1]) * TICKS_PER_SECOND / 1000))
-            move["frames"].append({"pose": tok[2], "ticks": ticks, "dx": dx, "dy": dy})
+            move["frames"].append({"pose": tok[2], "ticks": ticks, "dx": dx, "dy": dy, "where": where})
         elif pose is not None:
-            name, x, y = tok[0], int(tok[1]), int(tok[2])
-            if name not in parts:
-                fail(f"{where}: unknown part {name}")
-            rows = parts[name]
-            if "flip" in tok[3:]:
-                rows = [r[::-1] for r in rows]
-            if x < 0 or y < 0 or x + len(rows[0]) > size[0] or y + len(rows) > size[1]:
-                fail(f"{where}: part {name} at {x},{y} leaves the {size[0]}x{size[1]} frame")
-            for py, row in enumerate(rows):
-                for px, ch in enumerate(row):
-                    if ch != ".":
-                        pose[y + py][x + px] = ch
+            if tok[0] not in parts:
+                fail(f"{where}: unknown part {tok[0]}")
+            pose.append((where, tok[0], int(tok[1]), int(tok[2]), tok[3:]))
         else:
             fail(f"{where}: unknown statement {tok[0]}")
     if size is None or anchor is None:
-        fail(f"{path}: size and anchor are required")
+        fail(f"{fid}: size and anchor are required")
+    size = (size[0], size[1] + margin)
+
+    poses = {}
+    for name, placed in pose_defs.items():
+        layers = []
+        for where, part, x, y, ops in placed:
+            sx, sy = shift.get(part, (0, 0))
+            item = (where, part, x + sx, y + sy + margin, ops)
+            layers += [(where, a[0], item[2] + a[2], item[3] + a[3], a[5])
+                       for a in attach if a[1] == part and a[4] == "back"]
+            layers.append(item)
+            layers += [(where, a[0], item[2] + a[2], item[3] + a[3], a[5])
+                       for a in attach if a[1] == part and a[4] == "front"]
+        img = [["."] * size[0] for _ in range(size[1])]
+        for where, part, x, y, ops in layers:
+            if part not in parts:
+                fail(f"{where}: unknown part {part}")
+            rows = parts[part]
+            for op in ops:
+                rows = transform(rows, op)
+            if x < 0 or y < 0 or x + len(rows[0]) > size[0] or y + len(rows) > size[1]:
+                fail(f"{where}: {fid}: part {part} at {x},{y} leaves the {size[0]}x{size[1]} frame")
+            for py, row in enumerate(rows):
+                for px, ch in enumerate(row):
+                    if ch != ".":
+                        img[y + py][x + px] = ch
+        poses[name] = ["".join(r) for r in img]
     for m in MOVES:
         if m not in moves or not moves[m]["frames"]:
-            fail(f"{path}: move {m} is missing")
+            fail(f"{fid}: move {m} is missing")
+        for fr in moves[m]["frames"]:
+            if fr["pose"] not in poses:
+                fail(f"{fr['where']}: unknown pose {fr['pose']}")
         a = moves[m]["active"]
         if a >= len(moves[m]["frames"]):
-            fail(f"{path}: move {m}: active frame {a} does not exist")
+            fail(f"{fid}: move {m}: active frame {a} does not exist")
     return {"id": fid, "colors": colors, "p2": p2, "order": order, "size": size, "anchor": anchor,
-            "poses": {k: ["".join(r) for r in v] for k, v in poses.items()}, "moves": moves}
+            "poses": poses, "moves": moves}
 
 
 def load_all(root):

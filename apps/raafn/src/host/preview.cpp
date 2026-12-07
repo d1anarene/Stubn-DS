@@ -140,5 +140,30 @@ int main(int argc, char** argv) {
     l.frame(ui::kButtonX);
     l.frames(6);
     ok &= l.save(dir + "/raafn-thread.png", scale);
+
+    // Every other legend: the select grid, the first special and the ultimate.
+    for (int i = 2; i < raafn::kLegendCount; ++i) {
+        const std::string id = raafn::legend(i).id;
+        const raafn::SpecialKind kind = raafn::specialSpec(raafn::legend(i).moves.special).kind;
+        Console g;
+        g.frame(ui::kButtonDown);
+        g.frame(ui::kButtonA);
+        g.frame(0);
+        for (int k = 0; k < i; ++k) {
+            g.frame(ui::kButtonRight);
+            g.frame(0);
+        }
+        if (i == 6) ok &= g.save(dir + "/raafn-roster.png", scale);
+        g.frame(ui::kButtonA);
+        g.frames(30);
+        g.frames(kind == raafn::SpecialKind::Throw ? 30 : 8, ui::kButtonRight);
+        g.frame(ui::kButtonX);
+        g.frames(kind == raafn::SpecialKind::Drop ? raafn::kDropDelay - 4 : 7);
+        ok &= g.save(dir + "/raafn-special-" + id + ".png", scale);
+        g.frames(220);
+        g.frame(ui::kButtonY);
+        g.frames(kSuperFlashFrames + 6);
+        ok &= g.save(dir + "/raafn-ultimate-" + id + ".png", scale);
+    }
     return ok ? 0 : 1;
 }
