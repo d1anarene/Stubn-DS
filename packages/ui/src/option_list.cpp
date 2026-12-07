@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "stubn/audio/audio.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/ui/theme.hpp"
 #include "stubn/ui/widgets.hpp"
@@ -95,7 +96,10 @@ OptionList::Event OptionList::update(const InputFrame& input, std::span<const Op
         // Buttons.
         if (input.isRepeated(kButtonUp)) focused_ = (focused_ + count - 1) % count;
         if (input.isRepeated(kButtonDown)) focused_ = (focused_ + 1) % count;
-        if (focused_ != before) keepVisible(count);
+        if (focused_ != before) {
+            keepVisible(count);
+            audio::cue(audio::Cue::Move);
+        }
         const OptionRow& r = row(focused_);
         if (r.enabled) {
             if (r.value.empty()) {

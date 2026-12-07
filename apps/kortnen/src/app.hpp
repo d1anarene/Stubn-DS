@@ -8,6 +8,7 @@
 #include "savegame.hpp"
 #include "screen.hpp"
 #include "settings.hpp"
+#include "sound.hpp"
 #include "stubn/crypto/crypto.hpp"
 #include "stubn/gfx/canvas.hpp"
 #include "stubn/ui/input.hpp"
@@ -55,9 +56,11 @@ public:
 private:
     Redraw go(ScreenId next);
     Redraw handleNav(Nav nav);
+    Redraw enterMatch();
     Redraw startLocalGame();
     Redraw continueGame();
     void applyPersonalSettings();
+    void updateMusic();
 
     Services services_;
     NullRadio noRadio_;
@@ -78,6 +81,7 @@ private:
     bool networkGame_ = false;
     bool tutorialGame_ = false;
     std::uint64_t frames_ = 0;
+    int gameTrack_ = kGameTracks - 1;  ///< Table tune of the current match (the first match gets 0).
     stubn::crypto::Entropy entropy_;  ///< Fed with input timing every frame.
     int fade_ = 0;  ///< Frames left in the current fade-in.
 };

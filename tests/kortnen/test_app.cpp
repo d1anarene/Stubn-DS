@@ -11,6 +11,7 @@
 #include "stubn/gfx/font.hpp"
 #include "stubn/gfx/utf8.hpp"
 #include "strings.hpp"
+#include "audio_recorder.hpp"
 #include "test.hpp"
 
 using namespace kortnen;
@@ -331,24 +332,70 @@ TEST(full_redraw_draws_every_pixel_opaque) {
     for (auto px : bottom) CHECK((px & stubn::gfx::kOpaqueBit) != 0);
 }
 
-namespace {
-std::array<int, static_cast<int>(Sfx::Count)> gSfxCount{};
-void recordSfx(Sfx s) { ++gSfxCount[static_cast<std::size_t>(s)]; }
-}  // namespace
-
 TEST(a_match_makes_the_expected_sounds) {
-    gSfxCount = {};
-    setSfxHandler(recordSfx);
+    AudioRecorder rec;
     Harness h;
     h.startGame();
     h.finishMatch(WattnScreen::kResultMenu);
-    setSfxHandler(nullptr);
-    auto count = [](Sfx s) { return gSfxCount[static_cast<std::size_t>(s)]; };
+    auto count = [&](Sfx s) { return rec.count(static_cast<int>(s)); };
     CHECK(count(Sfx::Click) > 0);
     CHECK(count(Sfx::Card) >= 20);     // at least one hand's worth of cards
     CHECK(count(Sfx::Collect) >= 3);
     CHECK(count(Sfx::Turn) > 0);
     CHECK(count(Sfx::Win) + count(Sfx::Lose) >= 2);
+}
+
+TEST(menus_and_matches_have_their_own_music) {
+    AudioRecorder rec;
+    Harness h;
+    CHECK_EQ(rec.playing, static_cast<int>(Music::Menu));
+    h.startGame();
+    const int first = rec.playing;
+    CHECK(first >= static_cast<int>(Music::Game1) && first <= static_cast<int>(Music::Game3));
+    CHECK(rec.loop);
+    h.finishMatch(WattnScreen::kRematch);  // a rematch brings the next tune
+    h.settle();
+    CHECK(rec.playing != first);
+    CHECK(rec.playing >= static_cast<int>(Music::Game1));
+}
+
+TEST(music_and_effects_switch_off_separately) {
+    AudioRecorder rec;
+    Harness h;
+    h.settle();
+    h.tap(TitleScreen::itemRects()[TitleScreen::kAppearance].center());
+    h.settle();
+    // Rows: language, deck, back, table, music, effects, ...
+    for (int i = 0; i < 4; ++i) h.press(kButtonDown);
+    h.press(kButtonA);  // music off
+    CHECK(!h.app.context().settings.music);
+    CHECK_EQ(rec.playing, -1);
+    CHECK(stubn::audio::effectsEnabled());
+    h.press(kButtonDown);
+    h.press(kButtonA);  // effects off
+    CHECK(!h.app.context().settings.sound);
+    const std::size_t before = rec.effects.size();
+    h.press(kButtonDown);  // would click
+    CHECK_EQ(rec.effects.size(), before);
+    h.press(kButtonUp);
+    h.press(kButtonUp);
+    h.press(kButtonA);  // music on again: the menu tune is back
+    CHECK_EQ(rec.playing, static_cast<int>(Music::Menu));
+    stubn::audio::setEffectsEnabled(true);
+    stubn::audio::setMusicEnabled(true);
+}
+
+TEST(navigating_with_buttons_makes_sounds) {
+    AudioRecorder rec;
+    Harness h;
+    h.settle();
+    h.press(kButtonDown);
+    CHECK_EQ(rec.count(static_cast<int>(Sfx::Move)), 1);
+    h.tap(TitleScreen::itemRects()[TitleScreen::kWattn].center());
+    h.settle();
+    CHECK(rec.count(static_cast<int>(Sfx::Click)) >= 1);
+    h.press(kButtonB);
+    CHECK_EQ(rec.count(static_cast<int>(Sfx::Back)), 1);
 }
 
 TEST(cached_felt_matches_drawn_pattern) {

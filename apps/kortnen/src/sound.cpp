@@ -1,18 +1,14 @@
 #include "sound.hpp"
 
+#include "stubn/audio/audio.hpp"
+
 namespace kortnen {
 
-namespace {
-SfxHandler gHandler = nullptr;
-bool gEnabled = true;
-}
+void playSfx(Sfx sfx) { stubn::audio::playEffect(static_cast<int>(sfx)); }
 
-void setSfxEnabled(bool enabled) { gEnabled = enabled; }
-
-void setSfxHandler(SfxHandler handler) { gHandler = handler; }
-
-void playSfx(Sfx sfx) {
-    if (gHandler && gEnabled) gHandler(sfx);
+void installSoundCues() {
+    stubn::audio::setCueEffects(static_cast<int>(Sfx::Move), static_cast<int>(Sfx::Click),
+                                static_cast<int>(Sfx::Back));
 }
 
 }  // namespace kortnen

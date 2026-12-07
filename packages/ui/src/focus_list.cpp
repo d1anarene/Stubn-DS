@@ -1,5 +1,7 @@
 #include "stubn/ui/focus_list.hpp"
 
+#include "stubn/audio/audio.hpp"
+
 namespace stubn::ui {
 
 namespace {
@@ -59,7 +61,10 @@ FocusList::Result FocusList::update(const InputFrame& input, std::span<const gfx
             if (input.isRepeated(kButtonUp)) step(-columns_);
             if (input.isRepeated(kButtonDown)) step(columns_);
         }
-        if (focused_ != before) pressed_ = -1;
+        if (focused_ != before) {
+            pressed_ = -1;
+            audio::cue(audio::Cue::Move);  // moving with the D-pad clicks softly
+        }
 
         if (input.isPressed(kButtonA)) {
             pressed_ = focused_;

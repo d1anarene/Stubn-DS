@@ -2,6 +2,7 @@
 
 #include "art.hpp"
 #include "sound.hpp"
+#include "stubn/audio/audio.hpp"
 #include "themes.hpp"
 
 namespace kortnen {
@@ -20,12 +21,24 @@ App::App(Services services) : services_(std::move(services)), radio_(services_.r
     ctx_.firmwareName = services_.firmwareName;
     ctx_.canSave = services_.save != nullptr;
     ctx_.hasSave = services_.save && services_.save->exists();
+    installSoundCues();
     applyPersonalSettings();
+    updateMusic();
+}
+
+void App::updateMusic() {
+    // Menus have their own tune; every match brings the next table tune.
+    if (screen_ == ScreenId::Wattn) {
+        stubn::audio::playMusic(static_cast<int>(Music::Game1) + gameTrack_);
+    } else {
+        stubn::audio::playMusic(static_cast<int>(Music::Menu));
+    }
 }
 
 void App::applyPersonalSettings() {
     themes::select(ctx_.settings.deckTheme, ctx_.settings.backTheme, ctx_.settings.tableTheme);
-    setSfxEnabled(ctx_.settings.sound);
+    stubn::audio::setMusicEnabled(ctx_.settings.music);
+    stubn::audio::setEffectsEnabled(ctx_.settings.sound);
     art::setCardFigures(ctx_.settings.cardFigures);
 }
 
@@ -37,8 +50,14 @@ int App::fadeLevel() const { return ctx_.settings.animations ? fade_ * 16 / kFad
 
 Redraw App::go(ScreenId next) {
     screen_ = next;
+    updateMusic();
     fade_ = kFadeFrames;  // fade in the new screen
     return {true, true};
+}
+
+Redraw App::enterMatch() {
+    gameTrack_ = (gameTrack_ + 1) % kGameTracks;  // every match brings the next table tune
+    return go(ScreenId::Wattn);
 }
 
 Redraw App::startLocalGame() {
@@ -50,7 +69,7 @@ Redraw App::startLocalGame() {
     networkGame_ = false;
     tutorialGame_ = false;
     wattn_.start(&local_);
-    return go(ScreenId::Wattn);
+    return enterMatch();
 }
 
 Redraw App::continueGame() {
@@ -68,7 +87,7 @@ Redraw App::continueGame() {
     networkGame_ = false;
     tutorialGame_ = false;
     wattn_.start(&local_);
-    return go(ScreenId::Wattn);
+    return enterMatch();
 }
 
 Redraw App::handleNav(Nav nav) {
@@ -100,7 +119,7 @@ Redraw App::handleNav(Nav nav) {
             networkGame_ = false;
             tutorialGame_ = true;
             wattn_.start(&tutorial_, &tutorial_);
-            return go(ScreenId::Wattn);
+            return enterMatch();
         case Nav::Multiplayer:
             multiplayer_.enter();
             return go(ScreenId::Multiplayer);
@@ -132,6 +151,8 @@ Redraw App::update(const InputFrame& input) {
             applyPersonalSettings();
             saveSettings();
         }
+        // Leaving a menu with B sounds like stepping back.
+        if (o.nav != Nav::None && in.isPressed(stubn::ui::kButtonB)) stubn::audio::cue(stubn::audio::Cue::Back);
         Redraw r = handleNav(o.nav);
         r |= o.redraw;
         return r;
@@ -150,9 +171,12 @@ Redraw App::update(const InputFrame& input) {
                 networkGame_ = true;
                 tutorialGame_ = false;
                 wattn_.start(o.startMatch);
-                return go(ScreenId::Wattn);
+                return enterMatch();
             }
-            if (o.back) return handleNav(Nav::WattnMenu);
+            if (o.back) {
+                if (in.isPressed(stubn::ui::kButtonB)) stubn::audio::cue(stubn::audio::Cue::Back);
+                return handleNav(Nav::WattnMenu);
+            }
             return o.redraw;
         }
         case ScreenId::Wattn: {

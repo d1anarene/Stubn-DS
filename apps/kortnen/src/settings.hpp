@@ -35,7 +35,8 @@ struct Settings {
     int deckTheme = 0;       ///< Index into the card deck themes.
     int backTheme = 0;       ///< Index into the card back themes.
     int tableTheme = 0;      ///< Index into the table themes.
-    bool sound = true;
+    bool sound = true;       ///< Sound effects (and interface clicks).
+    bool music = true;
     bool animations = true;
     /// Face-card figures blink, breathe and move (purely cosmetic).
     bool cardFigures = true;

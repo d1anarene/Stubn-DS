@@ -25,12 +25,14 @@ add_library(kortnen_core STATIC
     src/wattn_screen_draw.cpp
 )
 target_include_directories(kortnen_core PUBLIC src)
-target_link_libraries(kortnen_core PUBLIC stubn::carddeck stubn::crypto stubn::theme stubn::ui stubn::gfx stubn::options)
+target_link_libraries(kortnen_core PUBLIC stubn::audio stubn::carddeck stubn::crypto stubn::theme stubn::ui stubn::gfx stubn::options)
 target_compile_definitions(kortnen_core PRIVATE KORTNEN_VERSION="${PROJECT_VERSION}")
 
 if(NINTENDO_DS)
-    # Sound bank: mmutil packs the WAVs (IDs SFX_<NAME>), bin2c embeds the bank.
-    file(GLOB KORTNEN_SFX CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/assets/sfx/*.wav")
+    # Sound bank: mmutil packs the WAVs (SFX_<NAME>) and music modules
+    # (MOD_<NAME>), bin2c embeds the bank.
+    file(GLOB KORTNEN_SFX CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/assets/sfx/*.wav"
+        "${PROJECT_SOURCE_DIR}/assets/music/kortnen/*.xm")
     set(SB_DIR "${CMAKE_CURRENT_BINARY_DIR}/soundbank")
     add_custom_command(
         OUTPUT "${SB_DIR}/soundbank.h" "${SB_DIR}/soundbank_bin.c" "${SB_DIR}/soundbank_bin.h"

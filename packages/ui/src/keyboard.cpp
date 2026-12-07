@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "stubn/audio/audio.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/ui/theme.hpp"
 #include "stubn/ui/widgets.hpp"
@@ -115,6 +116,7 @@ Keyboard::Result Keyboard::update(const InputFrame& input) {
     if (input.isRepeated(kButtonLeft)) col_ = (col_ + columns(row_) - 1) % columns(row_);
     if (input.isRepeated(kButtonRight)) col_ = (col_ + 1) % columns(row_);
     r.changed = row_ != oldRow || col_ != oldCol;
+    if (r.changed) audio::cue(audio::Cue::Move);
     if (input.isPressed(kButtonA)) {
         Result p = press(row_, col_);
         r.changed = true;

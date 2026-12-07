@@ -1,16 +1,19 @@
 #pragma once
 
+// Kortnen's sounds and music, played through stubn::audio (Maxmod on the DS;
+// silent on the desktop unless a test installs a recording backend).
+
 namespace kortnen {
 
-/// Sound effects. The platform installs a handler that plays them (Maxmod on
-/// the DS); desktop builds and tests ignore them or record them.
-enum class Sfx { Card, Collect, Click, Knock, Turn, Win, Lose, Count };
+/// Sound effects; the numbers are the backend's effect ids.
+enum class Sfx { Card, Collect, Click, Knock, Turn, Win, Lose, Move, Back, Count };
 
-using SfxHandler = void (*)(Sfx);
+/// Music tracks (assets/music/kortnen); the numbers are the backend's track ids.
+enum class Music { Menu, Game1, Game2, Game3, Count };
+inline constexpr int kGameTracks = 3;
 
-void setSfxHandler(SfxHandler handler);
 void playSfx(Sfx sfx);
-/// Mutes or unmutes all effects (player setting).
-void setSfxEnabled(bool enabled);
+/// Maps the shared interface cues (move, confirm, back) to Kortnen's effects.
+void installSoundCues();
 
 }  // namespace kortnen

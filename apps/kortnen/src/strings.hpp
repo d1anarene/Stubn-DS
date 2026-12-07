@@ -117,6 +117,7 @@ enum class Text {
     Off,
     StartGame,
     Sound,
+    Music,
     Animations,
     CardFigures,
     CardDeck,

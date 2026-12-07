@@ -9,4 +9,4 @@ add_library(stubn_ui STATIC
 )
 add_library(stubn::ui ALIAS stubn_ui)
 target_include_directories(stubn_ui PUBLIC include)
-target_link_libraries(stubn_ui PUBLIC stubn::gfx stubn::options)
+target_link_libraries(stubn_ui PUBLIC stubn::gfx stubn::options PRIVATE stubn::audio)

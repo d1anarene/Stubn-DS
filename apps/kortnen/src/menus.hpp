@@ -88,7 +88,7 @@ private:
 /// animations — with a live preview on the top screen.
 class AppearanceScreen {
 public:
-    enum class Row { Language, Deck, Back, Table, Sound, Animations, CardFigures, Done };
+    enum class Row { Language, Deck, Back, Table, Music, Sound, Animations, CardFigures, Done };
     AppearanceScreen();
     void enter() { list_.setFocused(0, kRows); }
     MenuOutcome update(const stubn::ui::InputFrame& input, Context& ctx);
