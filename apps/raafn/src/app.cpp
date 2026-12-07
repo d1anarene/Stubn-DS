@@ -1,5 +1,6 @@
 #include "app.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
@@ -48,7 +49,7 @@ void drawArrow(Canvas& c, const Rect& r, bool right, gfx::Color color) {
 }  // namespace
 
 App::App(std::string settingsPath)
-    : stage_(static_cast<std::size_t>(kW * kH)),
+    : stage_(static_cast<std::size_t>(kWorldWidth * kH)),
       fight_(oetziArt, 0, laurinArt, 0),
       settingsPath_(std::move(settingsPath)) {
     if (!settingsPath_.empty()) {
@@ -59,7 +60,7 @@ App::App(std::string settingsPath)
             stubn::audio::setEffectsVolume(s->effects);
         }
     }
-    Canvas c(stage_.data(), kW, kH);
+    Canvas c(stage_.data(), kWorldWidth, kH);
     drawRosengarten(c);
     stubn::audio::setCueEffects(static_cast<int>(Sfx::Move), static_cast<int>(Sfx::Confirm),
                                 static_cast<int>(Sfx::Back));
@@ -179,6 +180,7 @@ void App::startRound(Screen mode) {
     fight_ = Fight(me, 0, mode == Screen::Duel ? rosterArt(1 - pick_) : me,
                    mode == Screen::Training ? 1 : 0);
     comboTicks_ = 0;
+    camera_ = cameraTarget();
     koTimer_ = impactTicks_ = 0;
     padHeld_ = 0;
     screen_ = mode;
@@ -327,12 +329,14 @@ Redraw App::updateArena(const InputFrame& in) {
     // button gives the second special (the axe, the cap).
     if (in.touchPressed && pad(Pad::Special)) {
         const int gap = fight_.fighter(1).x - me.x;
-        p0.crouch = (gap < 0 ? -gap : gap) < 80;
+        p0.crouch = (gap < 0 ? -gap : gap) < 60;
     }
 
     const Intent opponent = screen_ == Screen::Duel ? duel_.opponent(fight_) : Intent{};
     const Fight::Events events = fight_.update(p0, opponent);
     sounds(events);
+    // The camera glides toward the middle of the fight.
+    camera_ += std::clamp(cameraTarget() - camera_, -4, 4);
     if (comboTicks_ > 0) --comboTicks_;
     for (int i = 0; i < 2; ++i) {
         if (events.toFighter[i] != HitResult::None && fight_.fighter(i).combo >= 2) {
@@ -352,8 +356,8 @@ Redraw App::updateArena(const InputFrame& in) {
         if (events.toFighter[i] == HitResult::None) continue;
         const Fighter& attacker = fight_.fighter(1 - i);
         const Fighter& target = fight_.fighter(i);
-        impact_ = {target.x + (target.facingRight ? 11 : -11),
-                   kGroundY - attacker.height() - (isLowAttack(attacker.move) ? 29 : 68)};
+        impact_ = {target.x + (target.facingRight ? 8 : -8),
+                   kGroundY - attacker.height() - (isLowAttack(attacker.move) ? 22 : 51)};
         blocked_ = events.toFighter[i] == HitResult::Blocked;
         impactTicks_ = 6;
     }
@@ -402,8 +406,19 @@ void App::draw(Canvas& top, Canvas& bottom, Redraw what) {
     if (what.bottom) drawArenaBottom(bottom);
 }
 
+int App::cameraTarget() const {
+    const int middle = (fight_.fighter(0).x + fight_.fighter(1).x) / 2;
+    return std::clamp(middle - kW / 2, 0, kWorldWidth - kW);
+}
+
+void App::drawStage(Canvas& top, int camera) const {
+    for (int y = 0; y < kH; ++y)
+        std::memcpy(top.pixels() + y * top.stride(), stage_.data() + y * kWorldWidth + camera,
+                    kW * sizeof(gfx::Color));
+}
+
 void App::drawTitle(Canvas& top, Canvas& bottom) {
-    std::memcpy(top.pixels(), stage_.data(), stage_.size() * sizeof(gfx::Color));
+    drawStage(top, (kWorldWidth - kW) / 2);
     const auto& font = stubnSans();
     top.fillRoundRect({40, 4, 176, 50}, tok::radius::md, col::ink);
     gfx::drawTextIn(top, font, "Raafn DS", {40, 8, 176, 26}, col::brass, gfx::Align::Center, 2);
@@ -453,7 +468,7 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
 }
 
 void App::drawSelect(Canvas& top, Canvas& bottom) {
-    std::memcpy(top.pixels(), stage_.data(), stage_.size() * sizeof(gfx::Color));
+    drawStage(top, (kWorldWidth - kW) / 2);
     const auto& font = stubnSans();
     const FighterArt& art = rosterArt(pick_);
     const Moveset& moves = moveset(art);
@@ -512,7 +527,7 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
 }
 
 void App::drawArenaTop(Canvas& top) {
-    std::memcpy(top.pixels(), stage_.data(), stage_.size() * sizeof(gfx::Color));
+    drawStage(top, camera_);
     const auto& font = stubnSans();
     top.fillRect({0, 0, kW, 31}, gfx::hex(0x30293C));
     for (int i = 0; i < 2; ++i) {
@@ -539,8 +554,8 @@ void App::drawArenaTop(Canvas& top) {
         const bool full = f.meter >= kMaxMeter;
         top.fillRect({i == 0 ? meter.x : meter.right() - filled, meter.y, filled, meter.h},
                      full && (tick_ & 8) ? gfx::hex(0xFFFFFF) : gfx::hex(0x6FD0F0));
-        const int w = 34 - f.height() / 4;
-        top.fillRoundRect({f.x - w / 2, kGroundY - 2, w, 5}, 2, gfx::hex(0x775650));
+        const int w = 26 - f.height() / 4;
+        top.fillRoundRect({f.x - camera_ - w / 2, kGroundY - 2, w, 5}, 2, gfx::hex(0x775650));
     }
     if (screen_ == Screen::Duel) {
         const int seconds = (duel_.remaining + 59) / 60;
@@ -550,9 +565,11 @@ void App::drawArenaTop(Canvas& top) {
     }
     // The fighter in front (the one attacking) is drawn last.
     const int first = isAttack(fight_.fighter(0).move) ? 1 : 0;
+    top.setOrigin({camera_, 0});  // the fight is in world coordinates
     drawFighter(top, fight_.fighter(first));
     drawFighter(top, fight_.fighter(1 - first));
     drawEffects(top, fight_, tick_);
+    top.setOrigin({0, 0});
     if (fight_.superFlash() > 0 && fight_.superBy() >= 0) {
         const Fighter& f = fight_.fighter(fight_.superBy());
         top.fillRoundRect({28, 60, 200, 36}, tok::radius::md, col::ink);
@@ -568,10 +585,11 @@ void App::drawArenaTop(Canvas& top) {
     if (impactTicks_ && !duel_.roundOver) {
         const int radius = 8 - impactTicks_;
         const auto color = blocked_ ? gfx::hex(0xA8E8E1) : gfx::hex(0xFFF0AA);
-        top.hline(impact_.x - radius - 3, impact_.y, 3, color);
-        top.hline(impact_.x + radius, impact_.y, 3, color);
-        top.vline(impact_.x, impact_.y - radius - 3, 3, color);
-        top.vline(impact_.x, impact_.y + radius, 3, color);
+        const int x = impact_.x - camera_;
+        top.hline(x - radius - 3, impact_.y, 3, color);
+        top.hline(x + radius, impact_.y, 3, color);
+        top.vline(x, impact_.y - radius - 3, 3, color);
+        top.vline(x, impact_.y + radius, 3, color);
     }
     if (screen_ == Screen::Training && fight_.fighter(1).knockedOut()) {
         top.fillRoundRect({88, 56, 80, 32}, tok::radius::md, col::ink);

@@ -36,6 +36,8 @@ Color Canvas::pixel(int x, int y) const {
 }
 
 void Canvas::setPixel(int x, int y, Color c) {
+    x -= origin_.x;
+    y -= origin_.y;
     if (!clip_.contains({x, y})) return;
     pixels_[y * stride_ + x] = c;
 }
@@ -47,7 +49,7 @@ void Canvas::resetClip() { clip_ = bounds(); }
 void Canvas::clear(Color c) { fillRect(bounds(), c); }
 
 void Canvas::fillRect(const Rect& r, Color c) {
-    Rect a = r.intersect(clip_);
+    Rect a = Rect{r.x - origin_.x, r.y - origin_.y, r.w, r.h}.intersect(clip_);
     if (a.empty()) return;
     for (int y = a.y; y < a.bottom(); ++y) {
         Color* row = pixels_ + y * stride_;
@@ -109,8 +111,31 @@ void Canvas::drawIndexed(const std::uint8_t* pixels, int width, int height, int 
     }
 }
 
+void Canvas::drawIndexedScaled(const std::uint8_t* pixels, int width, int height, int stride,
+                               const Color* palette, int x, int y, int num, int den, bool flipX) {
+    if (num <= 0 || den <= 0) return;
+    // Step accumulators instead of a division per pixel: the ARM9 has no divider.
+    int y0 = y, yacc = 0;
+    for (int sy = 0; sy < height; ++sy) {
+        int y1 = y0;
+        for (yacc += num; yacc >= den; yacc -= den) ++y1;
+        if (y1 > y0) {
+            const std::uint8_t* px = pixels + sy * stride;
+            int x0 = x, xacc = 0;
+            for (int sx = 0; sx < width; ++sx) {
+                int x1 = x0;
+                for (xacc += num; xacc >= den; xacc -= den) ++x1;
+                const std::uint8_t v = px[flipX ? width - 1 - sx : sx];
+                if (v != 0 && x1 > x0) fillRect({x0, y0, x1 - x0, y1 - y0}, palette[v]);
+                x0 = x1;
+            }
+        }
+        y0 = y1;
+    }
+}
+
 void Canvas::fillPattern(const Rect& r, Color a, Color b, int period) {
-    Rect area = r.intersect(clip_);
+    Rect area = Rect{r.x - origin_.x, r.y - origin_.y, r.w, r.h}.intersect(clip_);
     if (area.empty() || period <= 0) return;
     // Incremental phase instead of a per-pixel modulo: the ARM9 has no divider.
     int rowPhase = (area.x + area.y) % period;
@@ -126,7 +151,7 @@ void Canvas::fillPattern(const Rect& r, Color a, Color b, int period) {
 }
 
 void Canvas::tint(const Rect& r, Color c, int t) {
-    Rect area = r.intersect(clip_);
+    Rect area = Rect{r.x - origin_.x, r.y - origin_.y, r.w, r.h}.intersect(clip_);
     for (int y = area.y; y < area.bottom(); ++y) {
         Color* row = pixels_ + y * stride_;
         for (int x = area.x; x < area.right(); ++x) row[x] = mix(row[x], c, t);

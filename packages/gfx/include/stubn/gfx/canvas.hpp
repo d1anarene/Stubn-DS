@@ -49,6 +49,12 @@ public:
     Color pixel(int x, int y) const;
     void setPixel(int x, int y, Color c);
 
+    /// World-to-screen offset: every drawing call below draws at (x, y) -
+    /// origin. Lets a camera scroll over a scene larger than the screen.
+    /// The clip rectangle and pixel() stay in screen coordinates.
+    void setOrigin(Point origin) { origin_ = origin; }
+    Point origin() const { return origin_; }
+
     void setClip(const Rect& r);
     void resetClip();
     const Rect& clip() const { return clip_; }
@@ -75,6 +81,12 @@ public:
     void drawIndexed(const std::uint8_t* pixels, int width, int height, int stride, const Color* palette, int x,
                      int y, int scale = 1, bool flipX = false);
 
+    /// Like drawIndexed, but each source pixel covers `num`/`den` screen
+    /// pixels (nearest neighbour; e.g. 3/2 draws columns 1, 2, 1, 2 wide).
+    void drawIndexedScaled(const std::uint8_t* pixels, int width, int height, int stride,
+                           const Color* palette, int x, int y, int num, int den,
+                           bool flipX = false);
+
     /// Blends every pixel in `r` toward `c` by `t`/256 (e.g. to dim an area).
     void tint(const Rect& r, Color c, int t);
 
@@ -91,6 +103,7 @@ private:
     int height_;
     int stride_;
     Rect clip_;
+    Point origin_{0, 0};
 };
 
 }  // namespace stubn::gfx

@@ -205,3 +205,19 @@ so it follows the project rules (no exceptions, no floats, no per-step heap)
 and can never freeze the console. Keywords are English in all four languages,
 as in every other programming language; all app texts are translated.
 If programs outgrow it (strings, functions, arrays), revisit Lua then.
+
+## D21 — Raafn: a stage wider than the screen, fighters at 3/2 (2026-12-07)
+
+At twice their art size the fighters filled half the screen and the stage
+left little room to move. The art is now drawn at 3/2 (nearest neighbour,
+columns alternate 1 and 2 pixels wide; `Canvas::drawIndexedScaled` uses step
+accumulators, no division per pixel) and the stage is 384 pixels wide with a
+camera that follows the middle of the fight at up to 4 pixels per frame.
+Fight positions are world pixels; `Canvas::setOrigin` maps them to the screen
+while the HUD stays in screen coordinates. The two fighters are never more
+than 180 pixels apart, so both are always visible. All distances that came
+from the art size (reach, thread, icicle height, jump arc, effects) are
+scaled by 3/4. Pre-rendering the backdrop now costs 144 KB instead of 96 KB.
+Redrawing the art at a native smaller size would look crisper; that is left
+for the new fighter art.
+

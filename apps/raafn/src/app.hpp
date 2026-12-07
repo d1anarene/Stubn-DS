@@ -78,13 +78,16 @@ private:
     void saveSettings() const;
     void sounds(const Fight::Events& events);
     void drawTitle(gfx::Canvas& top, gfx::Canvas& bottom);
+    void drawStage(gfx::Canvas& top, int camera) const;
+    int cameraTarget() const;
     void drawArenaTop(gfx::Canvas& top);
     void drawArenaBottom(gfx::Canvas& bottom);
 
     Screen screen_ = Screen::Title;
     Language lang_ = Language::German;
     int focus_ = 0;
-    std::vector<gfx::Color> stage_;  ///< Pre-rendered backdrop.
+    std::vector<gfx::Color> stage_;  ///< Pre-rendered backdrop, kWorldWidth wide.
+    int camera_ = 0;                 ///< World x shown at the left screen edge.
     Fight fight_;
     raafn::Duel duel_;
     int impactTicks_ = 0;

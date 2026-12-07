@@ -42,17 +42,17 @@ Intent Duel::opponent(const Fight& fight) {
             return held_;
         }
     }
-    const int kickReach = cpu.art->move(Move::Kick).reach * kArtScale;
+    const int kickReach = artPx(cpu.art->move(Move::Kick).reach);
     if (cpu.meter >= kMaxMeter && !player.knockedOut() && (beat == 1 || beat == 6)) {
         press.ultimate = true;
         thinkIn_ = kSuperFlash + 20;
         return press;
     }
-    if (gap > kickReach + 30 && (beat & 1) == 0) {
+    if (gap > kickReach + 22 && (beat & 1) == 0) {
         // Out of reach: the legend's ranged special.
         if (moves.special == Special::Shard && !fight.shot(1).active) {
             press.special = true;
-        } else if (moves.special == Special::Thread && gap < 112) {
+        } else if (moves.special == Special::Thread && gap < 84) {
             press.special = true;
         } else if (moves.lowSpecial == Special::Cap && beat == 4) {
             press.special = press.crouch = true;
@@ -86,7 +86,7 @@ Intent Duel::opponent(const Fight& fight) {
         const Move jab = low ? Move::LowPunch : Move::Punch;
         press.crouch = low;
         press.kick =
-            player.move == Move::Crouch || gap > cpu.art->move(jab).reach * kArtScale || beat == 5;
+            player.move == Move::Crouch || gap > artPx(cpu.art->move(jab).reach) || beat == 5;
         press.punch = !press.kick;
         const Move move = press.kick ? (low ? Move::LowKick : Move::Kick) : jab;
         thinkIn_ = static_cast<int>(clipLength(cpu.art->move(move).clip)) + 8;

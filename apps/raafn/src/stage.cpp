@@ -12,10 +12,13 @@ using gfx::Point;
 
 // The skyline is a single broken limestone ridge. Separate sunlit facets
 // below it give the towers volume without adding noise behind the fighters.
+// The outlines are drawn for 256 pixels and stretched to the stage width.
+int sx(const Canvas& c, int x) { return x * c.width() / 256; }
+
 template <unsigned N>
 void ridge(Canvas& c, const Point (&line)[N], int floor, Color color) {
     for (unsigned i = 1; i < N; ++i) {
-        const Point a = line[i - 1], b = line[i];
+        const Point a{sx(c, line[i - 1].x), line[i - 1].y}, b{sx(c, line[i].x), line[i].y};
         for (int x = a.x; x < b.x; ++x) {
             const int y = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
             c.vline(x, y, floor - y, color);
@@ -41,12 +44,12 @@ void drawRosengarten(Canvas& c) {
     for (int y = -sunR; y <= sunR; ++y) {
         int dx = sunR;
         while (dx * dx + y * y > sunR * sunR) --dx;
-        c.hline(202 - dx, 55 + y, dx * 2 + 1, hex(0xFFE0A6));
+        c.hline(sx(c, 202) - dx, 55 + y, dx * 2 + 1, hex(0xFFE0A6));
     }
     const Color cloud = hex(0xEBB4A4);
-    c.hline(174, 58, 48, cloud);
-    c.hline(182, 60, 33, cloud);
-    c.hline(26, 47, 29, hex(0xBE97A4));
+    c.hline(sx(c, 174), 58, 48, cloud);
+    c.hline(sx(c, 174) + 8, 60, 33, cloud);
+    c.hline(sx(c, 26), 47, 29, hex(0xBE97A4));
 
     constexpr Point horizon[] = {{0, 86},   {20, 65},  {35, 72},  {61, 54},  {76, 66},
                                  {94, 56},  {120, 80}, {157, 52}, {171, 60}, {184, 55},
@@ -63,8 +66,8 @@ void drawRosengarten(Canvas& c) {
         for (int i = 0; i < depth; ++i) {
             const int drift = i / 5;
             const int w = width * (depth - i) / depth + 1;
-            c.hline(x - drift, y + i, w, hex(0xD99890));
-            if (i < depth / 2) c.hline(x - drift, y + i, w / 2 + 1, hex(0xECB29C));
+            c.hline(sx(c, x) - drift, y + i, w, hex(0xD99890));
+            if (i < depth / 2) c.hline(sx(c, x) - drift, y + i, w / 2 + 1, hex(0xECB29C));
         }
     };
     facet(37, 53, 7, 36);
@@ -82,16 +85,16 @@ void drawRosengarten(Canvas& c) {
     constexpr Point meadow[] = {{0, 141},   {35, 137},  {77, 143},  {111, 141},
                                 {158, 147}, {207, 134}, {234, 137}, {256, 130}};
     ridge(c, meadow, 161, hex(0x5C756A));
-    for (int x = -2; x < 264; x += 7 + ((x + 4) & 3))
+    for (int x = -2; x < c.width() + 8; x += 7 + ((x + 4) & 3))
         pine(c, x, 150 - ((x + 2) & 3), 9 + ((x + 5) & 7), hex(0x415B58));
 
-    c.fillRect({0, 153, 256, 39}, hex(0xB99474));
-    c.hline(0, 153, 256, hex(0x8B8A6E));
-    for (int x = 1; x < 256; x += 13 + (x & 7)) {
+    c.fillRect({0, 153, c.width(), 39}, hex(0xB99474));
+    c.hline(0, 153, c.width(), hex(0x8B8A6E));
+    for (int x = 1; x < c.width(); x += 13 + (x & 7)) {
         c.hline(x, 158 + (x & 7), 3 + (x & 3), hex(0xC8A383));
         c.hline(x + 4, 176 + (x & 3), 4, hex(0xA8836B));
     }
-    c.fillRect({0, kGroundY + 4, 256, 7}, hex(0x987866));
+    c.fillRect({0, kGroundY + 4, c.width(), 7}, hex(0x987866));
 }
 
 }  // namespace raafn

@@ -185,6 +185,15 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    example, *Rückgängig* in the menu brings the own program back.
 - Result: _not yet tested_
 
+### HW-18 — Raafn wide stage and camera
+1. In a duel walk both fighters apart: the camera glides with them and
+   stops at the stage edges; neither fighter ever leaves the screen.
+2. The scrolling is smooth (no tearing or stutter) on DS Lite and DSi; the
+   1.5× fighters look clean and do not shimmer while walking.
+3. Icicle, silk thread, ice block and the ultimate storm appear where the
+   fighters are, also with the camera at either end of the stage.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

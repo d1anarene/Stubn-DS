@@ -146,4 +146,29 @@ TEST(indexed_draw_mirrors_with_flip_x) {
     CHECK_EQ(b.canvas.pixel(2, 0), Color{10});
 }
 
+TEST(scaled_indexed_draw_spans_three_halves) {
+    Buffer b(8, 3);
+    b.canvas.clear(1);
+    const std::uint8_t px[] = {1, 2, 1, 2, 0, 0, 0, 0};
+    const Color pal[] = {0, 10, 20};
+    b.canvas.drawIndexedScaled(px, 4, 2, 4, pal, 0, 0, 3, 2);
+    // Columns 1, 2, 1, 2 pixels wide; rows 1 and 2 high (the second is transparent).
+    const Color row0[] = {10, 20, 20, 10, 20, 20, 1, 1};
+    for (int x = 0; x < 8; ++x) CHECK_EQ(b.canvas.pixel(x, 0), row0[x]);
+    CHECK_EQ(b.canvas.pixel(0, 1), Color{1});
+    CHECK_EQ(b.canvas.pixel(0, 2), Color{1});
+}
+
+TEST(origin_shifts_drawing_but_not_the_clip) {
+    Buffer b(8, 4);
+    b.canvas.setOrigin({100, 1});
+    b.canvas.fillRect({102, 1, 2, 1}, 5);
+    b.canvas.setPixel(107, 3, 6);
+    b.canvas.setPixel(108, 3, 7);  // off screen after the shift
+    CHECK_EQ(b.canvas.pixel(2, 0), Color{5});
+    CHECK_EQ(b.canvas.pixel(3, 0), Color{5});
+    CHECK_EQ(b.canvas.pixel(7, 2), Color{6});
+    CHECK_EQ(b.canvas.clip().x, 0);
+}
+
 TEST_MAIN()

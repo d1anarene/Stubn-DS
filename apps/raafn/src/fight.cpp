@@ -17,13 +17,13 @@ constexpr int kInputBuffer = 6;
 constexpr int kHitStun = 14;        // reeling after a hit: long enough to chain a combo
 constexpr int kShardDamage = 7;
 constexpr int kShardFreeze = 32;
-constexpr int kShardHeight = 70;    // icicle flies at chest height: crouch under it
+constexpr int kShardHeight = 52;    // icicle flies at chest height: crouch under it
 constexpr int kShardHeightForDrawing = kShardHeight;
 constexpr int kAxeDamage = 11;
-constexpr int kAxeLunge = 10;
+constexpr int kAxeLunge = 8;
 constexpr int kThreadDamage = 6;
-constexpr int kThreadReach = 118;
-constexpr int kThreadPull = 34;
+constexpr int kThreadReach = 88;
+constexpr int kThreadPull = 26;
 constexpr int kCapTicks = 100;
 constexpr int kCapCooldown = 200;
 constexpr int kShardCooldown = 50;
@@ -74,7 +74,7 @@ const Moveset& moveset(const FighterArt& art) {
 
 int Fighter::height() const {
     const int t = jumpTick - kJumpStart;
-    return t > 0 && t < kAirTicks ? t * (kAirTicks - t) / 5 : 0;
+    return t > 0 && t < kAirTicks ? t * (kAirTicks - t) * 3 / 20 : 0;
 }
 
 const gfx::AnimFrame& Fighter::frame() const {
@@ -99,10 +99,10 @@ void Fighter::start(Move m) {
 Fight::Fight(const FighterArt& left, int leftCostume, const FighterArt& right, int rightCostume) {
     f_[0].art = &left;
     f_[0].costume = leftCostume;
-    f_[0].x = 76;
+    f_[0].x = kWorldWidth / 2 - 48;
     f_[1].art = &right;
     f_[1].costume = rightCostume;
-    f_[1].x = 180;
+    f_[1].x = kWorldWidth / 2 + 48;
     f_[1].facingRight = false;
 }
 
@@ -264,15 +264,15 @@ HitResult Fight::checkAttack(Fighter& a, Fighter& t) {
     if (gfx::clipFrame(mv.clip, a.moveTick) != mv.activeFrame) return HitResult::None;
     a.attackDone = true;
     if (a.special == Special::Shard) return HitResult::None;  // thrown, see moveShot
-    int reach = mv.reach * kArtScale;
+    int reach = artPx(mv.reach);
     if (a.special == Special::Thread) reach = kThreadReach;
-    if (a.special == Special::Axe) reach += 12;
+    if (a.special == Special::Axe) reach += 9;
     const int distance = a.facingRight ? t.x - a.x : a.x - t.x;
     if (distance < 0 || distance > reach) return HitResult::None;
     const bool low = isLowAttack(a.move);
     const int above = t.height() - a.height();
     if (a.special != Special::Axe) {  // the axe sweeps upward: it catches jumpers
-        if ((low && above > 6) || above > 30 || above < -30) return HitResult::None;
+        if ((low && above > 5) || above > 22 || above < -22) return HitResult::None;
         if (t.move == Move::Crouch && a.move == Move::Punch) return HitResult::None;
     }
     if (t.frozen == 0 && ((t.move == Move::Block && !low) || (t.move == Move::Crouch && low)))
@@ -311,14 +311,14 @@ void Fight::moveShot(int i, Events& ev) {
     ++s.age;
     s.x += s.dir * kShotSpeed;
     Fighter& t = f_[1 - i];
-    if (s.x < kStageLeft - 24 || s.x > kStageRight + 24) {
+    if (s.x < kStageLeft - 18 || s.x > kStageRight + 18) {
         s.active = false;
         return;
     }
     const int dx = s.x - t.x;
-    if (dx < -14 || dx > 14 || t.knockedOut()) return;
+    if (dx < -11 || dx > 11 || t.knockedOut()) return;
     // Duck under it or jump over it.
-    if (t.move == Move::Crouch || t.height() > 30) return;
+    if (t.move == Move::Crouch || t.height() > 22) return;
     s.active = false;
     const bool blocked = t.move == Move::Block && t.frozen == 0;
     const HitResult r = strike(i, blocked ? 2 : kShardDamage, blocked, ev);
@@ -362,6 +362,7 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
         if (f.frozen == 0) f.advanceFrame();
         if (f.combo && f.stun == 0 && f.frozen == 0 && f.move != Move::Hit) f.combo = 0;
     }
+    const int before[2] = {f_[0].x, f_[1].x};
     control(0, p0, ev);
     control(1, p1, ev);
     if (superTicks_ > 0) return ev;
@@ -381,6 +382,20 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
         if (f_[1].x < kStageLeft) f_[0].x += kStageLeft - f_[1].x, f_[1].x = kStageLeft;
         if (f_[0].x > kStageRight) f_[1].x -= f_[0].x - kStageRight, f_[0].x = kStageRight;
     }
+    // Never further apart than the screen shows: whoever walked away stops.
+    const int lo = f_[0].x <= f_[1].x ? 0 : 1;
+    const int hi = 1 - lo;
+    int excess = f_[hi].x - f_[lo].x - kMaxDistance;
+    if (excess > 0) {
+        const int backLo = clampInt(before[lo] - f_[lo].x, 0, excess);
+        f_[lo].x += backLo;
+        excess -= backLo;
+        const int backHi = clampInt(f_[hi].x - before[hi], 0, excess);
+        f_[hi].x -= backHi;
+        excess -= backHi;
+        f_[lo].x += excess / 2;
+        f_[hi].x -= excess - excess / 2;
+    }
     if (!busy(f_[0]) && !busy(f_[1])) {
         f_[0].facingRight = f_[0].x <= f_[1].x;
         f_[1].facingRight = !f_[0].facingRight;
@@ -395,7 +410,7 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
         // The icicle leaves the hand on the throwing frame.
         const Fighter& f = f_[i];
         if (f.special == Special::Shard && f.attackDone && !thrown)
-            shots_[i] = {true, f.x + (f.facingRight ? 24 : -24), f.facingRight ? 1 : -1, 0};
+            shots_[i] = {true, f.x + (f.facingRight ? 18 : -18), f.facingRight ? 1 : -1, 0};
     }
     const int incoming[2] = {damage(f_[1].move), damage(f_[0].move)};
     for (int i = 0; i < 2; ++i) {
@@ -412,7 +427,7 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
         if (by[i] == Special::Thread && ev.toFighter[i] == HitResult::Hit)
             t.x = clampInt(t.x - dir * kThreadPull, kStageLeft, kStageRight);
         if (by[i] == Special::Axe && ev.toFighter[i] == HitResult::Hit)
-            t.x = clampInt(t.x + dir * 20, kStageLeft, kStageRight);
+            t.x = clampInt(t.x + dir * 15, kStageLeft, kStageRight);
         f_[attacker].hidden = 0;
     }
     // Icicles: two in the air shatter each other.
@@ -429,10 +444,11 @@ void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
     const FighterArt& art = *f.art;
     const gfx::AnimFrame& fr = f.frame();
     const int left = f.facingRight ? art.anchor - fr.dx : art.width - 1 - art.anchor + fr.dx;
-    canvas.drawIndexed(fr.pixels, art.width, art.height, art.width, art.palettes[f.costume & 1],
-                       f.x - left * kArtScale,
-                       groundY - f.height() - (art.height - fr.dy) * kArtScale, kArtScale,
-                       !f.facingRight);
+    // Placed so the feet's centre and the soles stay put whatever the frame.
+    canvas.drawIndexedScaled(fr.pixels, art.width, art.height, art.width,
+                             art.palettes[f.costume & 1], f.x - artPx(left),
+                             groundY - f.height() + artPx(fr.dy) - artPx(art.height), kArtNum,
+                             kArtDen, !f.facingRight);
 }
 
 namespace {
@@ -463,20 +479,20 @@ void frame(gfx::Canvas& c, int x, int y, int w, int h, gfx::Color color) {
 void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = fight.fighter(i);
-        const int top = kGroundY - f.height() - f.art->height * kArtScale + 14;
+        const int top = kGroundY - f.height() - artPx(f.art->height) + 10;
         // Frozen: an ice block around the fighter.
         if (f.frozen > 0) {
-            const int w = 70;
+            const int w = 52;
             const int x = f.x - w / 2;
             frame(canvas, x, top, w, kGroundY - top, kIce);
             frame(canvas, x + 2, top + 2, w - 4, kGroundY - top - 4, kIceDeep);
-            for (int k = 0; k < 4; ++k) canvas.hline(x + 6 + k * 14, top + 8 + k * 22, 10, kIce);
+            for (int k = 0; k < 4; ++k) canvas.hline(x + 5 + k * 10, top + 6 + k * 16, 8, kIce);
         }
         // The silk thread while the lash is out.
         if (f.special == Special::Thread && f.attackDone && f.moveTick < 14) {
-            const int y = kGroundY - f.height() - 78;
-            const int x0 = f.x + (f.facingRight ? 20 : -20);
-            const int len = kThreadReach - 20;
+            const int y = kGroundY - f.height() - 58;
+            const int x0 = f.x + (f.facingRight ? 15 : -15);
+            const int len = kThreadReach - 15;
             canvas.hline(f.facingRight ? x0 : x0 - len, y, len, kSilk);
             canvas.hline(f.facingRight ? x0 : x0 - len, y + 1, len, kGlow);
         }
@@ -484,22 +500,23 @@ void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
         const Shot& s = fight.shot(i);
         if (s.active) {
             const int y = kGroundY - kShardHeightForDrawing;
-            diamond(canvas, s.x, y, 5, kIce, kIceDeep);
-            canvas.hline(s.x - s.dir * 14, y, 8, kIce);
+            diamond(canvas, s.x, y, 4, kIce, kIceDeep);
+            canvas.hline(s.x - s.dir * 12, y, 7, kIce);
         }
     }
     // Ultimates: the announcement, then the storm or the glow.
     if (fight.superFlash() > 0 && fight.superBy() >= 0) {
         const bool ice = fight.fighter(fight.superBy()).special == Special::Blizzard;
         const gfx::Color band = ice ? kIceDeep : kGlow;
-        for (int y = 32; y < 192; y += 4) canvas.hline(0, y, 256, band);
+        // Bands and the storm cover the screen, wherever the camera is.
+        for (int y = 32; y < 192; y += 4) canvas.hline(canvas.origin().x, y, canvas.width(), band);
     }
     if (fight.effectTicks() > 0) {
         const bool ice = fight.effect() == Special::Blizzard;
         std::uint32_t seed = tick * 2654435761u;
         for (int k = 0; k < 90; ++k) {
             seed = seed * 1103515245u + 12345u;
-            const int x = static_cast<int>((seed >> 8) & 255u);
+            const int x = canvas.origin().x + static_cast<int>((seed >> 8) & 255u);
             const int y = 32 + static_cast<int>((seed >> 16) % 156u);
             const gfx::Color c = ice ? ((k & 1) ? gfx::hex(0xFFFFFF) : kIce)
                                      : ((k & 1) ? kGlow : gfx::hex(0xFFC27A));

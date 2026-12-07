@@ -50,12 +50,17 @@ const Moveset& moveset(const FighterArt& art);
 inline constexpr int kMaxHealth = 100;
 inline constexpr int kPunchDamage = 8;
 inline constexpr int kKickDamage = 12;
-/// Fighter art is drawn at twice its size: bold, readable figures on the
-/// 256x192 screen. Positions are screen pixels; art distances (reach) scale.
-inline constexpr int kArtScale = 2;
-inline constexpr int kStageLeft = 28;
-inline constexpr int kStageRight = 228;
-inline constexpr int kMinDistance = 50;  ///< Feet never get closer than this.
+/// Fighter art is drawn at 3/2 its size. Positions are world pixels; the
+/// stage is wider than the screen and a camera follows the fight.
+inline constexpr int kArtNum = 3;
+inline constexpr int kArtDen = 2;
+/// An art distance (e.g. reach) in world pixels. Rounds down, also below 0.
+constexpr int artPx(int v) { return (v * kArtNum) >> 1; }
+inline constexpr int kWorldWidth = 384;
+inline constexpr int kStageLeft = 24;
+inline constexpr int kStageRight = kWorldWidth - 24;
+inline constexpr int kMinDistance = 38;   ///< Feet never get closer than this.
+inline constexpr int kMaxDistance = 180;  ///< ...nor further apart: both stay on screen.
 inline constexpr int kGroundY = 182;     ///< Soles on the top screen.
 inline constexpr int kMaxMeter = 100;    ///< Ultimate meter, filled by fighting.
 inline constexpr int kSuperFlash = 45;   ///< Frames the fight pauses for an ultimate.

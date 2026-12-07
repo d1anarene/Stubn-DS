@@ -93,7 +93,7 @@ TEST(only_one_icicle_at_a_time) {
 }
 
 TEST(ice_axe_lunges_and_catches_a_jump) {
-    Fight fight = duelAt(95);
+    Fight fight = duelAt(71);
     Intent jump;
     jump.jump = true;
     const int x = fight.fighter(0).x;
@@ -107,7 +107,7 @@ TEST(ice_axe_lunges_and_catches_a_jump) {
 }
 
 TEST(silk_thread_reaches_far_and_pulls_in) {
-    Fight fight = duelAt(105, laurinArt, oetziArt);
+    Fight fight = duelAt(79, laurinArt, oetziArt);
     const int gap = fight.fighter(1).x - fight.fighter(0).x;
     const auto ev = run(fight, special(), 20);
     CHECK(ev.toFighter[1] == HitResult::Hit);
