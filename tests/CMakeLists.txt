@@ -15,6 +15,7 @@ foreach(source IN LISTS STUBN_TEST_SOURCES)
     else()
         set(app_core kortnen_core)
     endif()
-    target_link_libraries(${target} PRIVATE ${app_core} stubn::audio stubn::crypto stubn::ui stubn::gfx stubn::options)
+    # The app core brings the packages (ui, gfx, audio, ...) with it.
+    target_link_libraries(${target} PRIVATE ${app_core})
     add_test(NAME "${group}.${name}" COMMAND ${target})
 endforeach()

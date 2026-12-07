@@ -115,9 +115,10 @@ void playToEnd(Network& net, bool checkLeaks = false) {
     for (int i = 0; i < 200000 && net.host.match()->game().phase() != Phase::MatchOver; ++i) {
         net.play();
         net.frame();
-        if (checkLeaks && !replicasHoldOnlyOwnCards(net)) {
-            CHECK(!"a guest saw cards that are not its own");
-            return;
+        if (checkLeaks) {
+            const bool guestsSeeOnlyOwnCards = replicasHoldOnlyOwnCards(net);
+            CHECK(guestsSeeOnlyOwnCards);
+            if (!guestsSeeOnlyOwnCards) return;
         }
     }
 }
