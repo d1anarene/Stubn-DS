@@ -333,7 +333,7 @@ TEST(duel_can_end_and_restart_by_touch_or_button) {
         if (round == 1)
             app.update(input.next(ui::kButtonA, false));
         else {
-            const auto r = App::titleButton(1);
+            const auto r = App::continueButton();
             app.update(input.next(0, true, {r.x + 5, r.y + 5}));
         }
     }

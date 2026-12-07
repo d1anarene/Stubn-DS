@@ -39,6 +39,10 @@ constexpr std::array<Row, static_cast<int>(Text::Count)> kStrings{{
     {"Nächste Runde", "Prossimo round", "Next round", "Negschte Runde"},
     {"Revanche", "Rivincita", "Rematch", "Revanche"},
     {"Zwei Rundensiege", "Vinci due round", "First to two", "Zwoa Rundnsiege"},
+    {"Musik", "Musica", "Music", "Musig"},
+    {"Geräusche", "Effetti sonori", "Sound effects", "Gereisch"},
+    {"an", "sì", "on", "un"},
+    {"aus", "no", "off", "aus"},
 }};
 
 }  // namespace

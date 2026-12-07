@@ -74,6 +74,9 @@ int main(int argc, char** argv) {
     duel.frame(ui::kButtonA);
     duel.frames(20);
     ok &= duel.save(dir + "/raafn-duel.png", scale);
+    for (int i = 0; i < 4000 && !duel.app.duel().roundOver; ++i) duel.frame(0);
+    duel.frames(30);
+    ok &= duel.save(dir + "/raafn-round-over.png", scale);
     c.frame(ui::kButtonDown);
     c.frame(ui::kButtonA);
     c.frames(30);

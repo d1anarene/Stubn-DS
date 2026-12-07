@@ -4,6 +4,7 @@
 #include <string>
 
 #include "stage.hpp"
+#include "stubn/audio/audio.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/ui/theme.hpp"
 #include "stubn/ui/widgets.hpp"
@@ -23,7 +24,9 @@ namespace {
 constexpr int kW = gfx::kScreenWidth;
 constexpr int kH = gfx::kScreenHeight;
 constexpr int kKoPause = 150;  // frames before the partner gets up again
-constexpr int kTitleButtons = 3;
+constexpr int kTitleButtons = 5;  // duel, training, music, sounds, language
+
+void play(Sfx sfx) { stubn::audio::playEffect(static_cast<int>(sfx)); }
 
 bool inside(const Rect& r, gfx::Point p) {
     return p.x >= r.x && p.y >= r.y && p.x < r.right() && p.y < r.bottom();
@@ -42,6 +45,44 @@ void drawArrow(Canvas& c, const Rect& r, bool right, gfx::Color color) {
 App::App() : stage_(static_cast<std::size_t>(kW * kH)), fight_(oetziArt, 0, laurinArt, 0) {
     Canvas c(stage_.data(), kW, kH);
     drawRosengarten(c);
+    stubn::audio::setCueEffects(static_cast<int>(Sfx::Move), static_cast<int>(Sfx::Confirm),
+                                static_cast<int>(Sfx::Back));
+    updateMusic();
+}
+
+void App::updateMusic() {
+    if (screen_ == Screen::Title)
+        stubn::audio::playMusic(static_cast<int>(Music::Menu));
+    else
+        stubn::audio::playMusic(static_cast<int>(Music::Fight1) + fightTrack_, false);
+}
+
+void App::enterArena(Screen mode) {
+    duel_ = {};
+    fightTrack_ = fightTrack_ + 1 == kFightTracks ? 0 : fightTrack_ + 1;
+    startRound(mode);
+    updateMusic();
+}
+
+void App::sounds(const Fight::Events& events) {
+    for (int i = 0; i < 2; ++i) {
+        const Fighter& f = fight_.fighter(i);
+        if (isAttack(f.move) && f.moveTick == 0) play(Sfx::Whoosh);
+        const Move by = fight_.fighter(1 - i).move;
+        switch (events.toFighter[i]) {
+            case HitResult::Hit:
+                play(by == Move::Kick || by == Move::LowKick ? Sfx::HeavyHit : Sfx::Hit);
+                break;
+            case HitResult::Blocked:
+                play(Sfx::Block);
+                break;
+            case HitResult::KnockOut:
+                play(Sfx::Ko);
+                break;
+            case HitResult::None:
+                break;
+        }
+    }
 }
 
 Rect App::padRect(Pad p) {
@@ -72,7 +113,7 @@ Rect App::padRect(Pad p) {
 }
 
 Rect App::titleButton(int i) {
-    return {43, 61 + i * 36, 170, 30};
+    return {43, 37 + i * 27, 170, 25};
 }
 
 void App::startRound(Screen mode) {
@@ -82,6 +123,7 @@ void App::startRound(Screen mode) {
     padHeld_ = 0;
     screen_ = mode;
     duel_.nextRound();
+    play(Sfx::Round);
 }
 
 Redraw App::update(const InputFrame& in) {
@@ -93,6 +135,7 @@ Redraw App::updateTitle(const InputFrame& in) {
     if (in.isRepeated(stubn::ui::kButtonUp | stubn::ui::kButtonDown)) {
         focus_ = (focus_ + (in.isRepeated(stubn::ui::kButtonUp) ? kTitleButtons - 1 : 1)) %
                  kTitleButtons;
+        stubn::audio::cue(stubn::audio::Cue::Move);
         return {false, true};
     }
     if (in.isPressed(stubn::ui::kButtonA)) activate = focus_;
@@ -100,12 +143,21 @@ Redraw App::updateTitle(const InputFrame& in) {
         for (int i = 0; i < kTitleButtons; ++i)
             if (inside(titleButton(i), in.touch)) activate = focus_ = i;
     }
+    if (activate >= 0) stubn::audio::cue(stubn::audio::Cue::Confirm);
     if (activate == 0 || activate == 1) {
-        duel_ = {};
-        startRound(activate == 0 ? Screen::Duel : Screen::Training);
+        enterArena(activate == 0 ? Screen::Duel : Screen::Training);
         return {true, true};
     }
     if (activate == 2) {
+        stubn::audio::setMusicEnabled(!stubn::audio::musicEnabled());
+        return {false, true};
+    }
+    if (activate == 3) {
+        stubn::audio::setEffectsEnabled(!stubn::audio::effectsEnabled());
+        stubn::audio::cue(stubn::audio::Cue::Confirm);  // heard only when switched on
+        return {false, true};
+    }
+    if (activate == 4) {
         lang_ = static_cast<Language>((static_cast<int>(lang_) + 1) %
                                       static_cast<int>(Language::Count));
         return {true, true};
@@ -123,16 +175,26 @@ Redraw App::updateArena(const InputFrame& in) {
     auto pad = [&](Pad p) { return (touchPads >> static_cast<int>(p)) & 1u; };
     if (in.isPressed(stubn::ui::kButtonStart | stubn::ui::kButtonSelect) ||
         (in.touchPressed && pad(Pad::Back))) {
+        stubn::audio::cue(stubn::audio::Cue::Back);
         screen_ = Screen::Title;
+        updateMusic();
         return {true, true};
+    }
+    // Fight tracks end after a few minutes; the next one follows.
+    if (stubn::audio::musicFinished()) {
+        fightTrack_ = fightTrack_ + 1 == kFightTracks ? 0 : fightTrack_ + 1;
+        updateMusic();
     }
 
     if (screen_ == Screen::Duel && duel_.roundOver) {
         for (int i = 0; i < 2; ++i) fight_.fighter(i).advanceFrame();
         if (in.isPressed(stubn::ui::kButtonA) ||
-            (in.touchPressed && inside(titleButton(1), in.touch))) {
-            if (duel_.complete()) duel_ = {};
-            startRound(Screen::Duel);
+            (in.touchPressed && inside(continueButton(), in.touch))) {
+            stubn::audio::cue(stubn::audio::Cue::Confirm);
+            if (duel_.complete())
+                enterArena(Screen::Duel);
+            else
+                startRound(Screen::Duel);
             return {true, true};
         }
         return {true, false};
@@ -157,6 +219,7 @@ Redraw App::updateArena(const InputFrame& in) {
 
     const Intent opponent = screen_ == Screen::Duel ? duel_.opponent(fight_) : Intent{};
     const Fight::Events events = fight_.update(p0, opponent);
+    sounds(events);
     if (impactTicks_ > 0) --impactTicks_;
     for (int i = 0; i < 2; ++i) {
         if (events.toFighter[i] == HitResult::None) continue;
@@ -169,7 +232,10 @@ Redraw App::updateArena(const InputFrame& in) {
     }
     if (screen_ == Screen::Duel) {
         duel_.judge(fight_.fighter(0).health, fight_.fighter(1).health);
-        if (duel_.roundOver) return {true, true};
+        if (duel_.roundOver) {
+            if (duel_.complete()) play(duel_.winner == 0 ? Sfx::Victory : Sfx::Defeat);
+            return {true, true};
+        }
     } else if (fight_.fighter(1).knockedOut() && ++koTimer_ >= kKoPause) {
         Fighter& partner = fight_.fighter(1);
         partner.health = kMaxHealth;
@@ -219,15 +285,23 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
     bottom.clear(gfx::hex(0x382F40));
     bottom.fillRect({0, 0, kW, 33}, gfx::hex(0x2A2431));
     bottom.hline(0, 32, kW, gfx::hex(0x8B6B66));
-    gfx::drawTextIn(bottom, font, "Raafn DS", {0, 19, kW, 24}, col::paper, gfx::Align::Center, 2);
+    gfx::drawTextIn(bottom, font, "Raafn DS", {0, 2, kW, 30}, col::paper, gfx::Align::Center, 2);
     const std::string language = std::string(tr(lang_, Text::LanguageLabel)) + ": " +
                                  std::string(tr(lang_, Text::LanguageName));
     stubn::ui::drawButton(bottom, titleButton(0), tr(lang_, Text::DuelMode), ButtonVariant::Primary,
                           {focus_ == 0, false});
     stubn::ui::drawButton(bottom, titleButton(1), tr(lang_, Text::Training),
                           ButtonVariant::Secondary, {focus_ == 1, false});
-    stubn::ui::drawButton(bottom, titleButton(2), language, ButtonVariant::Secondary,
-                          {focus_ == 2, false});
+    auto toggle = [&](Text name, bool on) {
+        return std::string(tr(lang_, name)) + ": " + std::string(tr(lang_, on ? Text::On : Text::Off));
+    };
+    stubn::ui::drawButton(bottom, titleButton(2), toggle(Text::Music, stubn::audio::musicEnabled()),
+                          ButtonVariant::Secondary, {focus_ == 2, false});
+    stubn::ui::drawButton(bottom, titleButton(3),
+                          toggle(Text::Sound, stubn::audio::effectsEnabled()),
+                          ButtonVariant::Secondary, {focus_ == 3, false});
+    stubn::ui::drawButton(bottom, titleButton(4), language, ButtonVariant::Secondary,
+                          {focus_ == 4, false});
     stubn::ui::drawButtonHint(bottom, 8, kH - 18, "A", tr(lang_, Text::Select), col::paper,
                               col::paper, col::woodDeep);
 }
@@ -298,7 +372,7 @@ void App::drawArenaBottom(Canvas& bottom) {
         if (duel_.winner == 1) result = duel_.complete() ? Text::Defeat : Text::LostRound;
         gfx::drawTextIn(bottom, font, tr(lang_, result), {0, 49, kW, 32}, col::brass,
                         gfx::Align::Center, 2);
-        stubn::ui::drawButton(bottom, titleButton(1),
+        stubn::ui::drawButton(bottom, continueButton(),
                               tr(lang_, duel_.complete() ? Text::Rematch : Text::Continue),
                               ButtonVariant::Primary, {true, false});
         stubn::ui::drawButtonHint(bottom, 8, 171, "A", tr(lang_, Text::Select), col::paper,

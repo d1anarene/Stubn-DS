@@ -35,6 +35,10 @@ enum class Text {
     Continue,
     Rematch,
     FirstToTwo,
+    Music,
+    Sound,
+    On,
+    Off,
     Count,
 };
 

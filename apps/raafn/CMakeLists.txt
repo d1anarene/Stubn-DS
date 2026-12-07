@@ -9,14 +9,31 @@ add_library(raafn_core STATIC
     src/strings.cpp
 )
 target_include_directories(raafn_core PUBLIC src)
-target_link_libraries(raafn_core PUBLIC stubn::ui stubn::gfx stubn::options)
+target_link_libraries(raafn_core PUBLIC stubn::audio stubn::ui stubn::gfx stubn::options)
 
 if(NINTENDO_DS)
-    add_executable(raafn src/nds/main.cpp)
-    target_link_libraries(raafn PRIVATE raafn_core stubn::nds)
+    # Sound bank: mmutil packs the WAVs (SFX_<NAME>) and music modules
+    # (MOD_<NAME>), bin2c embeds the bank.
+    file(GLOB RAAFN_SOUNDS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/assets/sfx-raafn/*.wav"
+        "${PROJECT_SOURCE_DIR}/assets/music/raafn/*.xm")
+    set(SB_DIR "${CMAKE_CURRENT_BINARY_DIR}/soundbank")
+    add_custom_command(
+        OUTPUT "${SB_DIR}/soundbank.h" "${SB_DIR}/soundbank_bin.c" "${SB_DIR}/soundbank_bin.h"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${SB_DIR}"
+        COMMAND "${BLOCKSDS}/tools/mmutil/mmutil" ${RAAFN_SOUNDS} -d -o${SB_DIR}/soundbank.bin -h${SB_DIR}/soundbank.h
+        COMMAND "${BLOCKSDS}/tools/bin2c/bin2c" "${SB_DIR}/soundbank.bin" "${SB_DIR}"
+        DEPENDS ${RAAFN_SOUNDS}
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+        COMMENT "Building Raafn sound bank"
+        VERBATIM
+    )
+
+    add_executable(raafn src/nds/main.cpp src/nds/sound_nds.cpp "${SB_DIR}/soundbank_bin.c")
+    target_include_directories(raafn PRIVATE "${SB_DIR}")
+    target_link_libraries(raafn PRIVATE raafn_core stubn::nds mm9)
     nds_create_rom(raafn
-        # No wireless or sound yet: the minimal ARM7 core is enough.
-        ARM7 "${BLOCKSDS}/sys/arm7/main_core/arm7_minimal.elf"
+        # No wireless yet: the ARM7 core with Maxmod (sound) is enough.
+        ARM7 "${BLOCKSDS}/sys/arm7/main_core/arm7_maxmod.elf"
         NAME "Raafn DS"
         SUBTITLE "Südtiroler Sagen raufen"
         AUTHOR "Stubn DS"

@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "app.hpp"
+#include "nds/sound_nds.hpp"
 #include "stubn/nds/display.hpp"
 #include "stubn/nds/input.hpp"
 
@@ -32,6 +33,7 @@ int main() {
 
     stubn::nds::Display display;
     stubn::nds::InputReader input;
+    raafn::initNdsSound();
     raafn::App app;
 
     app.draw(display.top(), display.bottom(), {true, true});
