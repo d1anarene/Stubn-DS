@@ -10,6 +10,7 @@
 
 #include "app.hpp"
 #include "examples.hpp"
+#include "help.hpp"
 #include "stubn/gfx/png.hpp"
 #include "stubn/ui/input.hpp"
 
@@ -87,6 +88,16 @@ int main(int argc, char** argv) {
         e.frames(i == 5 ? 10 : 120);
         if (i == 5) e.frames(40, ui::kButtonRight), e.frames(30, ui::kButtonUp);
         ok &= e.save(dir + "/code-run-" + names[i] + ".png", scale);
+    }
+    // Help chapters.
+    Console help;
+    help.frame(0, true, scode::App::helpButton().center());
+    help.frame(0, false, scode::App::helpButton().center());
+    ok &= help.save(dir + "/code-help.png", scale);
+    for (int p = 1; p < scode::kHelpPages; ++p) {
+        help.frame(ui::kButtonR);
+        help.frame(0);
+        ok &= help.save(dir + "/code-help-" + std::to_string(p + 1) + ".png", scale);
     }
     // A typo: the editor marks the line.
     Console t;

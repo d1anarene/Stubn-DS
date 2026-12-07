@@ -11,7 +11,7 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 | --- | --- |
 | **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Wattn with CPU players, an interactive lesson (*Watten lernen*), beginner help, and up to four consoles over local wireless |
 | **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Pick Ötzi or König Laurin: two specials each, an ultimate that charges while you fight, combos, a timed duel against the CPU and a training room |
-| **Stubn Code** — write and run small programs ([guide](docs/apps/stubn-code.md)) | A code editor with its own tiny language (Zirbl): type on the touchscreen, press START, print, draw and read the buttons |
+| **Stubn Code** — write and run small programs ([guide](docs/apps/stubn-code.md), [language](docs/apps/zirbl.md)) | A code editor with its own tiny language (Zirbl): type on the touchscreen, press START, print, draw and read the buttons; built-in help with examples in four languages |
 
 Both games have an original chiptune soundtrack (menu and game tunes, made
 with the tools in `tools/audio`), interface sounds, and separate volumes for
@@ -28,6 +28,7 @@ music and effects.
 <img src="docs/images/raafn-select.png" width="256" alt="Raafn DS: character select with each legend's specials">
 <img src="docs/images/raafn-blizzard.png" width="256" alt="Raafn DS: Ötzi's ultimate freezes the opponent">
 <img src="docs/images/code-editor.png" width="256" alt="Stubn Code: the editor with the code keyboard">
+<img src="docs/images/code-help.png" width="256" alt="Stubn Code: built-in help with an example to try">
 <img src="docs/images/code-run-mountains.png" width="256" alt="Stubn Code: a program drew mountains">
 <img src="docs/images/settings.png" width="256" alt="House rules">
 </p>

@@ -19,5 +19,7 @@ foreach(source IN LISTS STUBN_TEST_SOURCES)
     endif()
     # The app core brings the packages (ui, gfx, audio, ...) with it.
     target_link_libraries(${target} PRIVATE ${app_core})
+    # Lets tests read files from the repository, e.g. code examples in docs.
+    target_compile_definitions(${target} PRIVATE STUBN_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     add_test(NAME "${group}.${name}" COMMAND ${target})
 endforeach()

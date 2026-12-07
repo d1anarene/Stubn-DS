@@ -154,6 +154,8 @@ Guide: `docs/apps/stubn-code.md`; language decision D20.
 - ✅ Editor with code keyboard, syntax colours, auto-indent; buttons and touch
 - ✅ Run screen (stop at any time), menu with six examples, undo, language;
   program saved on the card
+- ✅ Built-in help: eight chapters in four languages with examples to try;
+  language reference `docs/apps/zirbl.md` (its examples run in the tests)
 - ⏳ melonDS/hardware check (HW-17)
 - ⏳ Several named files, `input`, sound, strings/arrays/functions, sharing
   over local wireless

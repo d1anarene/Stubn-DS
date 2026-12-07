@@ -180,6 +180,9 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    (`/data/stubn-code/` on the card).
 6. `while 1` with nothing else inside: the console stays responsive and
    START stops it at once.
+7. *Hilfe*: leaf through all eight chapters (touch, D-pad, L / R) in every
+   language; texts and examples fit; *Ausprobieren* loads and runs the
+   example, *Rückgängig* in the menu brings the own program back.
 - Result: _not yet tested_
 
 ### HW-6 — Original DS / DS Lite (when available)

@@ -25,7 +25,7 @@ struct Redraw {
 
 class App {
 public:
-    enum class Screen { Edit, Run, Menu };
+    enum class Screen { Edit, Run, Menu, Help };
 
     /// `dataDir`: folder for the program and settings (empty: nothing is
     /// saved, e.g. in tests and previews).
@@ -43,15 +43,24 @@ public:
     const Diagnostic& lastProblem() const { return problem_; }
 
     // Layout (bottom screen), for touch and tests.
-    static gfx::Rect runButton() { return {4, 2, 122, 28}; }
-    static gfx::Rect menuButton() { return {130, 2, 122, 28}; }
+    static gfx::Rect runButton() { return {4, 2, 96, 28}; }
+    static gfx::Rect helpButton() { return {104, 2, 72, 28}; }
+    static gfx::Rect menuButton() { return {180, 2, 72, 28}; }
     static gfx::Rect keyboardArea() { return {2, 34, 252, 155}; }
     static gfx::Rect stopButton() { return {4, 152, 248, 34}; }
     static gfx::Rect backButton() { return {4, 152, 120, 34}; }
     static gfx::Rect againButton() { return {132, 152, 120, 34}; }
-    /// Menu: 0..5 examples, 6 new, 7 undo, 8 language, 9 back.
+    /// Menu: 0..5 examples, 6 new, 7 undo, 8 language, 9 back, 10 help.
     static gfx::Rect menuItem(int i);
-    static constexpr int kMenuItems = 10;
+    static constexpr int kMenuItems = 11;
+    static constexpr int kMenuHelp = 10;
+    /// Help: chapter buttons, back and "try it".
+    static gfx::Rect helpChapter(int i) {
+        return {i % 2 == 0 ? 4 : 130, 30 + (i / 2) * 30, 122, 28};
+    }
+    static gfx::Rect helpBack() { return {4, 152, 120, 34}; }
+    static gfx::Rect helpTry() { return {132, 152, 120, 34}; }
+    int helpPage() const { return helpPage_; }
 
     /// Steps the program may run per frame.
     static constexpr int kStepsPerFrame = 3000;
@@ -64,6 +73,9 @@ private:
     Redraw updateEdit(const stubn::ui::InputFrame& in);
     Redraw updateRun(const stubn::ui::InputFrame& in);
     Redraw updateMenu(const stubn::ui::InputFrame& in);
+    Redraw updateHelp(const stubn::ui::InputFrame& in);
+    void openHelp();
+    void drawHelp(gfx::Canvas& top, gfx::Canvas& bottom);
     Redraw applyKey(const CodeKeys::Result& key);
     void chooseMenu(int item);
     void loadSource(const std::string& source, bool keepUndo);
@@ -87,6 +99,8 @@ private:
     std::string dataDir_;
     int scroll_ = 0;  ///< First code line shown.
     int menuFocus_ = 0;
+    int helpPage_ = 0;
+    int helpFocus_ = 0;  ///< 0..7 chapters, 8 back, 9 try it.
     std::uint32_t tick_ = 0;
     int unsaved_ = 0;  ///< Frames since an unsaved edit (0: saved).
     bool cursorOn_ = true;

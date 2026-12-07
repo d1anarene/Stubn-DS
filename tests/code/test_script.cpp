@@ -1,6 +1,8 @@
 // Zirbl: the tiny language of Stubn Code.
 
 #include <climits>
+#include <fstream>
+#include <sstream>
 #include <string>
 
 #include "examples.hpp"
@@ -209,6 +211,45 @@ TEST(examples_compile_and_run) {
             CHECK(m.state() != Machine::State::Failed);
         }
     }
+}
+
+TEST(language_reference_examples_run) {
+    // Every code block in docs/apps/zirbl.md except the grammar must compile
+    // and run without an error, so the reference cannot drift from the
+    // interpreter.
+    std::ifstream file(std::string(STUBN_SOURCE_DIR) + "/docs/apps/zirbl.md");
+    CHECK(file.good());
+    std::stringstream all;
+    all << file.rdbuf();
+    const std::string doc = all.str();
+    int blocks = 0;
+    std::size_t pos = 0;
+    while ((pos = doc.find("```\n", pos)) != std::string::npos) {
+        const std::size_t start = pos + 4;
+        const std::size_t end = doc.find("```", start);
+        if (end == std::string::npos) break;
+        const std::string code = doc.substr(start, end - start);
+        pos = end + 4;
+        if (code.find("program    =") != std::string::npos) continue;  // grammar
+        if (code.find("condition") != std::string::npos) continue;     // block templates
+        Machine m;
+        const Diagnostic d = m.load(code);
+        if (!d.ok()) std::printf("  doc block fails at line %d:\n%s\n", d.line, code.c_str());
+        CHECK(d.ok());
+        for (int f = 0; f < 60; ++f) m.run(3000, stubn::ui::kButtonA);
+        CHECK(m.state() != Machine::State::Failed);
+        ++blocks;
+    }
+    CHECK(blocks >= 6);
+}
+
+TEST(division_rounds_toward_zero) {
+    Machine m;
+    run(m, "a = -7 / 2\nb = -7 % 3\nc = 7 % 3\nx = 3\nif x > 2 then\n  d = 1\nend");
+    CHECK_EQ(m.variable("a"), -3);
+    CHECK_EQ(m.variable("b"), -1);
+    CHECK_EQ(m.variable("c"), 1);
+    CHECK_EQ(m.variable("d"), 1);
 }
 
 TEST_MAIN()

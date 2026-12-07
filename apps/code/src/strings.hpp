@@ -37,6 +37,8 @@ enum class Text {
     HelloGreeting,
     SteerHint,
     KeyHelp,
+    Help,
+    TryIt,
     Count,
 };
 

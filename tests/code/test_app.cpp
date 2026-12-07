@@ -7,6 +7,7 @@
 
 #include "app.hpp"
 #include "examples.hpp"
+#include "help.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/gfx/utf8.hpp"
 #include "stubn/ui/widgets.hpp"
@@ -215,6 +216,88 @@ TEST(program_and_language_are_saved) {
     std::remove((dir + "/program.zb").c_str());
     std::remove((dir + "/settings.dat").c_str());
     std::remove(dir.c_str());
+}
+
+TEST(help_opens_from_toolbar_and_menu_and_loads_examples) {
+    Harness h;
+    h.app.buffer().setText("mein programm");
+    h.tap(App::helpButton());
+    CHECK_EQ(h.app.screen(), App::Screen::Help);
+    CHECK_EQ(h.app.helpPage(), 0);
+    h.press(ui::kButtonR);  // next chapter
+    h.press(ui::kButtonR);
+    CHECK_EQ(h.app.helpPage(), 2);
+    h.press(ui::kButtonL);
+    CHECK_EQ(h.app.helpPage(), 1);
+    h.tap(App::helpChapter(4));
+    CHECK_EQ(h.app.helpPage(), 4);
+    h.tap(App::helpTry());
+    CHECK_EQ(h.app.screen(), App::Screen::Edit);
+    CHECK_EQ(h.app.buffer().text(), std::string(helpCode(4)));
+    // Buttons only: SELECT, up from the first item reaches "Hilfe".
+    h.press(ui::kButtonSelect);
+    h.tap(App::menuItem(App::kMenuHelp));
+    CHECK_EQ(h.app.screen(), App::Screen::Help);
+    CHECK_EQ(h.app.helpPage(), 4);  // remembers the chapter
+    h.press(ui::kButtonDown);       // chapter 6
+    CHECK_EQ(h.app.helpPage(), 6);
+    h.press(ui::kButtonA);  // A on a chapter: try its example
+    CHECK_EQ(h.app.screen(), App::Screen::Edit);
+    h.press(ui::kButtonSelect);
+    h.press(ui::kButtonDown);  // from "Hilfe" (tapped before) down wraps to "Hallo Welt"
+    h.press(ui::kButtonUp);    // and up wraps back to "Hilfe"
+    h.press(ui::kButtonA);
+    CHECK_EQ(h.app.screen(), App::Screen::Help);
+    h.press(ui::kButtonB);
+    CHECK_EQ(h.app.screen(), App::Screen::Edit);
+    // Undo brings the own program back.
+    h.press(ui::kButtonSelect);
+    h.tap(App::menuItem(7));
+    h.press(ui::kButtonSelect);
+    h.tap(App::menuItem(7));
+    CHECK(h.app.buffer().text() != std::string("mein programm"));
+}
+
+TEST(help_examples_run_and_pages_fit) {
+    const auto& font = gfx::fonts::stubnSans();
+    for (int p = 0; p < kHelpPages; ++p) {
+        Machine m;
+        const Diagnostic d = m.load(helpCode(p));
+        if (p == kHelpMistakesPage) {
+            CHECK_EQ(d.problem, Problem::MissingEnd);
+            continue;
+        }
+        CHECK(d.ok());
+        for (int f = 0; f < 30; ++f) m.run(3000, 0);
+        CHECK(m.state() != Machine::State::Failed);
+        TextBuffer b;
+        b.setText(helpCode(p));
+        CHECK_EQ(b.text(), std::string(helpCode(p)));  // lines fit the editor
+    }
+    for (int l = 0; l < static_cast<int>(Language::Count); ++l) {
+        const Language lang = static_cast<Language>(l);
+        for (int p = 0; p < kHelpPages; ++p) {
+            for (std::string_view s : {helpTitle(lang, p), helpBody(lang, p)}) {
+                for (std::size_t pos = 0; pos < s.size();) {
+                    const char32_t cp = gfx::decodeUtf8(s, pos);
+                    CHECK(cp == U' ' || font.find(cp) != nullptr);
+                }
+            }
+            CHECK(gfx::measureText(font, helpTitle(lang, p)) <= App::helpChapter(0).w - 8);
+            // Body above the code box (drawn from y 18, 12 px per line).
+            const std::string_view code = helpCode(p);
+            const int codeLines = gfx::countLines(code) - 1;
+            const int boxTop = 192 - 4 - codeLines * 12 - 6;
+            const int bodyLines = gfx::countLines(gfx::wrapText(font, helpBody(lang, p), 248));
+            if (18 + bodyLines * 12 > boxTop - 2) {
+                std::printf("  page %d lang %d: %d body lines, box at %d\n", p, l, bodyLines,
+                            boxTop);
+            }
+            CHECK(18 + bodyLines * 12 <= boxTop - 2);
+        }
+        CHECK(gfx::measureText(font, tr(lang, Text::TryIt)) <= App::helpTry().w - 8);
+        CHECK(gfx::measureText(font, tr(lang, Text::Help)) <= App::helpButton().w - 8);
+    }
 }
 
 TEST(strings_have_glyphs_and_fit) {

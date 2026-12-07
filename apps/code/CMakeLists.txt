@@ -4,6 +4,7 @@ add_library(code_core STATIC
     src/app.cpp
     src/editor.cpp
     src/examples.cpp
+    src/help.cpp
     src/keys.cpp
     src/script.cpp
     src/strings.cpp

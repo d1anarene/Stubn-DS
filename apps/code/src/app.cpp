@@ -3,6 +3,7 @@
 #include <array>
 
 #include "examples.hpp"
+#include "help.hpp"
 #include "stubn/gfx/font.hpp"
 #include "stubn/storage/file.hpp"
 #include "stubn/ui/theme.hpp"
@@ -16,6 +17,7 @@ namespace c = stubn::ui::tokens::color;
 namespace ui = stubn::ui;
 using gfx::Canvas;
 using gfx::Rect;
+using ui::ButtonState;
 using ui::ButtonVariant;
 
 constexpr int kW = gfx::kScreenWidth;
@@ -130,7 +132,14 @@ void App::saveNow() {
 }
 
 Rect App::menuItem(int i) {
-    return {i % 2 == 0 ? 4 : 130, 32 + (i / 2) * 32, 122, 28};
+    if (i == kMenuHelp) return {4, 30 + 5 * 27, 248, 26};
+    return {i % 2 == 0 ? 4 : 130, 30 + (i / 2) * 27, 122, 26};
+}
+
+void App::openHelp() {
+    saveNow();
+    helpFocus_ = helpPage_;
+    screen_ = Screen::Help;
 }
 
 void App::edited() {
@@ -181,6 +190,8 @@ Redraw App::update(const ui::InputFrame& in) {
             return updateRun(in);
         case Screen::Menu:
             return updateMenu(in);
+        case Screen::Help:
+            return updateHelp(in);
     }
     return {};
 }
@@ -263,6 +274,10 @@ Redraw App::updateEdit(const ui::InputFrame& in) {
         if (contains(menuButton(), in.touch)) {
             saveNow();
             screen_ = Screen::Menu;
+            return {true, true};
+        }
+        if (contains(helpButton(), in.touch)) {
+            openHelp();
             return {true, true};
         }
     }
@@ -348,6 +363,8 @@ void App::chooseMenu(int item) {
         lang_ = static_cast<Language>((static_cast<int>(lang_) + 1) %
                                       static_cast<int>(Language::Count));
         saveSettings();
+    } else if (item == kMenuHelp) {
+        openHelp();
     } else {
         screen_ = Screen::Edit;
     }
@@ -355,9 +372,12 @@ void App::chooseMenu(int item) {
 
 Redraw App::updateMenu(const ui::InputFrame& in) {
     int f = menuFocus_;
-    if (in.isRepeated(ui::kButtonLeft) || in.isRepeated(ui::kButtonRight)) f ^= 1;
-    if (in.isRepeated(ui::kButtonUp)) f = f >= 2 ? f - 2 : f + kMenuItems - 2;
-    if (in.isRepeated(ui::kButtonDown)) f = f + 2 < kMenuItems ? f + 2 : f % 2;
+    // Two columns of 0..9, then "Hilfe" across the whole width.
+    if ((in.isRepeated(ui::kButtonLeft) || in.isRepeated(ui::kButtonRight)) && f != kMenuHelp)
+        f ^= 1;
+    if (in.isRepeated(ui::kButtonUp)) f = f == kMenuHelp ? 8 : (f >= 2 ? f - 2 : kMenuHelp);
+    if (in.isRepeated(ui::kButtonDown))
+        f = f == kMenuHelp ? 0 : (f + 2 < kMenuHelp ? f + 2 : kMenuHelp);
     Redraw r;
     if (f != menuFocus_) {
         menuFocus_ = f;
@@ -435,6 +455,7 @@ void App::drawCode(Canvas& top) {
 void App::drawEditBottom(Canvas& bottom) {
     bottom.clear(kBackdrop);
     ui::drawButton(bottom, runButton(), tr(lang_, Text::Run), ButtonVariant::Primary, {});
+    ui::drawButton(bottom, helpButton(), tr(lang_, Text::Help), ButtonVariant::Secondary, {});
     ui::drawButton(bottom, menuButton(), tr(lang_, Text::Menu), ButtonVariant::Secondary, {});
     keys_.draw(bottom);
 }
@@ -507,8 +528,8 @@ void App::drawMenu(Canvas& top, Canvas& bottom) {
     }
 
     bottom.clear(kBackdrop);
-    bottom.fillRect({0, 0, kW, 28}, gfx::hex(0x1F1A24));
-    gfx::drawTextIn(bottom, f, tr(lang_, Text::Menu), {0, 0, kW, 28}, c::paper);
+    bottom.fillRect({0, 0, kW, 26}, gfx::hex(0x1F1A24));
+    gfx::drawTextIn(bottom, f, tr(lang_, Text::Menu), {0, 0, kW, 26}, c::paper);
     for (int i = 0; i < kMenuItems; ++i) {
         std::string label;
         if (i < kExamples) {
@@ -519,12 +540,92 @@ void App::drawMenu(Canvas& top, Canvas& bottom) {
             label = tr(lang_, Text::Undo);
         } else if (i == 8) {
             label = tr(lang_, Text::LanguageName);
+        } else if (i == kMenuHelp) {
+            label = tr(lang_, Text::Help);
         } else {
             label = tr(lang_, Text::Back);
         }
         const ButtonVariant v = i == 9 ? ButtonVariant::Primary : ButtonVariant::Secondary;
         ui::drawButton(bottom, menuItem(i), label, v, {i == menuFocus_, false});
     }
+}
+
+Redraw App::updateHelp(const ui::InputFrame& in) {
+    constexpr int kItems = kHelpPages + 2;  // chapters, back, try it
+    int f = helpFocus_;
+    if (in.isRepeated(ui::kButtonLeft) || in.isRepeated(ui::kButtonRight)) f ^= 1;
+    if (in.isRepeated(ui::kButtonUp)) f = f >= 2 ? f - 2 : f + kItems - 2;
+    if (in.isRepeated(ui::kButtonDown)) f = f + 2 < kItems ? f + 2 : f % 2;
+    // L / R leaf through the chapters.
+    if (in.isRepeated(ui::kButtonL)) f = (helpPage_ + kHelpPages - 1) % kHelpPages;
+    if (in.isRepeated(ui::kButtonR)) f = (helpPage_ + 1) % kHelpPages;
+    int chosen = -1;
+    if (in.touchPressed) {
+        for (int i = 0; i < kHelpPages; ++i) {
+            if (contains(helpChapter(i), in.touch)) f = i;
+        }
+        if (contains(helpBack(), in.touch)) chosen = kHelpPages;
+        if (contains(helpTry(), in.touch)) chosen = kHelpPages + 1;
+    }
+    if (in.isPressed(ui::kButtonA)) chosen = f < kHelpPages ? kHelpPages + 1 : f;
+    if (in.isPressed(ui::kButtonB)) chosen = kHelpPages;
+    Redraw r;
+    if (f != helpFocus_) {
+        helpFocus_ = f;
+        r.bottom = true;
+        if (f < kHelpPages && f != helpPage_) {
+            helpPage_ = f;
+            r.top = true;
+        }
+    }
+    if (chosen == kHelpPages) {
+        screen_ = Screen::Edit;
+        return {true, true};
+    }
+    if (chosen == kHelpPages + 1) {
+        loadSource(std::string(helpCode(helpPage_)), true);
+        screen_ = Screen::Edit;
+        return {true, true};
+    }
+    return r;
+}
+
+void App::drawHelp(Canvas& top, Canvas& bottom) {
+    const gfx::Font& f = font();
+    top.clear(c::paper);
+    top.fillRect({0, 0, kW, 14}, c::woodDeep);
+    gfx::drawText(top, f, helpTitle(lang_, helpPage_), 4, 2, c::brass);
+    gfx::drawTextIn(top, f, std::to_string(helpPage_ + 1) + " / " + std::to_string(kHelpPages),
+                    {0, 0, kW - 4, 14}, c::paper, gfx::Align::Right);
+    gfx::drawText(top, f, gfx::wrapText(f, helpBody(lang_, helpPage_), kW - 8), 4, 18, c::ink);
+    // The example in a code box at the bottom.
+    const std::string_view code = helpCode(helpPage_);
+    const int lines = gfx::countLines(code) - (code.ends_with('\n') ? 1 : 0);
+    const Rect box{2, kH - 4 - lines * kRowHeight - 6, kW - 4, lines * kRowHeight + 6};
+    top.fillRect(box, c::white);
+    top.strokeRect(box, c::paperShade);
+    int y = box.y + 4;
+    std::size_t start = 0;
+    while (start < code.size()) {
+        std::size_t end = code.find('\n', start);
+        if (end == std::string_view::npos) end = code.size();
+        drawCodeLine(top, code.substr(start, end - start), 8, y);
+        y += kRowHeight;
+        start = end + 1;
+    }
+
+    bottom.clear(kBackdrop);
+    bottom.fillRect({0, 0, kW, 26}, gfx::hex(0x1F1A24));
+    gfx::drawTextIn(bottom, f, tr(lang_, Text::Help), {0, 0, kW, 26}, c::paper);
+    for (int i = 0; i < kHelpPages; ++i) {
+        const ButtonState state{i == helpFocus_, i == helpPage_};
+        ui::drawButton(bottom, helpChapter(i), helpTitle(lang_, i), ButtonVariant::Secondary,
+                       state);
+    }
+    ui::drawButton(bottom, helpBack(), tr(lang_, Text::Back), ButtonVariant::Secondary,
+                   {helpFocus_ == kHelpPages, false});
+    ui::drawButton(bottom, helpTry(), tr(lang_, Text::TryIt), ButtonVariant::Primary,
+                   {helpFocus_ == kHelpPages + 1, false});
 }
 
 void App::draw(Canvas& top, Canvas& bottom, Redraw what) {
@@ -539,6 +640,9 @@ void App::draw(Canvas& top, Canvas& bottom, Redraw what) {
             break;
         case Screen::Menu:
             if (what.any()) drawMenu(top, bottom);
+            break;
+        case Screen::Help:
+            if (what.any()) drawHelp(top, bottom);
             break;
     }
 }

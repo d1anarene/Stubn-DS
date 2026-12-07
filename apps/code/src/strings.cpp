@@ -41,6 +41,8 @@ constexpr std::array<Row, static_cast<std::size_t>(Text::Count)> kTexts{{
      "key(): 1 sinistra, 2 destra, 3 su, 4 giù, 5 A, 6 B, 7 X, 8 Y",
      "key(): 1 left, 2 right, 3 up, 4 down, 5 A, 6 B, 7 X, 8 Y",
      "key(): 1 links, 2 rechts, 3 au, 4 o, 5 A, 6 B, 7 X, 8 Y"},
+    {"Hilfe", "Aiuto", "Help", "Hilfe"},
+    {"Ausprobieren", "Prova", "Try it", "Probiern"},
 }};
 
 constexpr std::array<Row, static_cast<std::size_t>(Problem::Count)> kProblems{{

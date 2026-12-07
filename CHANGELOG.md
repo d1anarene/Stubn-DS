@@ -32,6 +32,8 @@ hardware checks in `HARDWARE_TESTS.md` before 1.0.
   read the buttons; errors name the line in four languages.
 - Six examples (hello, times table, colours, mountains, stars, steering),
   undo, and the program is kept on the card.
+- Built-in help ("Hilfe"): eight short chapters in four languages, each with
+  an example to try; full language reference in `docs/apps/zirbl.md`.
 
 ### Known limitations
 - Special moves reuse the punch and kick poses with simple drawn effects
