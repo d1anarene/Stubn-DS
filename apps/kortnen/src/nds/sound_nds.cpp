@@ -13,7 +13,7 @@ namespace {
 constexpr unsigned kEffects[] = {SFX_CARD, SFX_COLLECT, SFX_CLICK, SFX_KNOCK, SFX_TURN,
                                  SFX_WIN,  SFX_LOSE,    SFX_MOVE,  SFX_BACK};
 static_assert(sizeof(kEffects) / sizeof(kEffects[0]) == static_cast<int>(Sfx::Count), "one sample per Sfx");
-constexpr unsigned kModules[] = {MOD_MENU, MOD_GAME1, MOD_GAME2, MOD_GAME3};
+constexpr unsigned kModules[] = {MOD_MENU, MOD_GAME1, MOD_GAME2, MOD_GAME3, MOD_GAME4};
 static_assert(sizeof(kModules) / sizeof(kModules[0]) == static_cast<int>(Music::Count), "one module per track");
 
 stubn::nds::MaxmodAudio gAudio;

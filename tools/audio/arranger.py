@@ -20,7 +20,7 @@ DEFAULT_VOLUME = {"lead": 64, "echo": 20, "arp": 24, "bass": 50, "comp": 30, "ex
                   "second": 42}
 MAJOR_SCALE = (0, 2, 4, 5, 7, 9, 11)
 DRUM = {"k": ("kick", 64), "s": ("snare", 50), "n": ("noise", 40)}
-HAT = {"h": ("hat", 34), "o": ("openhat", 30)}
+HAT = {"h": ("hat", 34), "o": ("openhat", 30), "x": ("cymbal", 40)}
 
 
 def parse_chord(symbol):

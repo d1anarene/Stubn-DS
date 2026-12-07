@@ -168,6 +168,16 @@ class Instrument:
         return inst + sample + bytes(delta)
 
 
+def blend(a, b, mix):
+    """`mix` of waveform a plus the rest of b: a pulse rounded off by a triangle."""
+    return [mix * x + (1 - mix) * y for x, y in zip(a, b)]
+
+
+def swell():
+    """Horn attack: a short breath in, then a steady tone."""
+    return ([(0, 34), (3, 64), (8, 54), (9, 54)], 3)
+
+
 def plucked(sustain_level, decay_ticks):
     return ([(0, 64), (2, 56), (decay_ticks, sustain_level)], None)
 
@@ -201,6 +211,18 @@ def standard_instruments():
         "openhat": Instrument("open hat", hat(0.22), loop=False, volume=30),
         "noise": Instrument("noise", lfsr_noise(1024, seed=0x51), envelope=plucked(0, 18),
                             volume=34),
+        # Brass band ("Blasmusik"): soft-attack horns, a short tuba, off-beat
+        # chords and a cymbal.
+        "flugel": Instrument("flugelhorn", blend(pulse(0.25), triangle(), 0.55),
+                             envelope=swell(), fadeout=1600, vibrato=(0, 64, 3, 5), volume=60),
+        "tenorhorn": Instrument("tenor horn", blend(pulse(0.5), triangle(), 0.45),
+                                envelope=swell(), fadeout=1600, vibrato=(0, 64, 2, 5),
+                                volume=58),
+        "tuba": Instrument("tuba", triangle(), envelope=([(0, 64), (4, 58), (22, 34)], None),
+                           fadeout=2600),
+        "offbeat": Instrument("off-beat horn", blend(pulse(0.5), triangle(), 0.5),
+                              envelope=([(0, 50), (2, 62), (6, 40), (11, 0)], None), volume=50),
+        "cymbal": Instrument("cymbal", hat(0.45), loop=False, volume=22),
     }
 
 

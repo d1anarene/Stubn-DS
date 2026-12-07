@@ -185,3 +185,9 @@ and effects (a setting in both games), shared navigation cues, and a backend
 interface so tests can check which sounds a game asks for. Kortnen saves the
 switches with its settings; Raafn has no save file yet, so its switches last
 until the console is turned off. Raafn now uses the `arm7_maxmod` core.
+
+Covers: only of pieces in the public domain (composer dead for more than
+70 years), with the melody taken from published notation. Popular modern
+Blasmusik (e.g. "Böhmischer Traum", "Bozner Bergsteiger", "Rosamunde") is
+under copyright and stays out unless the rights holder licenses it; the
+brass-band style is written as original pieces instead ("Gartenfest").

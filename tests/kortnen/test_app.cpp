@@ -351,7 +351,7 @@ TEST(menus_and_matches_have_their_own_music) {
     CHECK_EQ(rec.playing, static_cast<int>(Music::Menu));
     h.startGame();
     const int first = rec.playing;
-    CHECK(first >= static_cast<int>(Music::Game1) && first <= static_cast<int>(Music::Game3));
+    CHECK(first >= static_cast<int>(Music::Game1) && first <= static_cast<int>(Music::Game4));
     CHECK(rec.loop);
     h.finishMatch(WattnScreen::kRematch);  // a rematch brings the next tune
     h.settle();

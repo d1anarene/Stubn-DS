@@ -5,6 +5,7 @@ Kortnen DS (card game, loops): alpine dance forms in chip sound.
     kortnen/game1  "Kortnrunde"   2/4 polka, G major with a C major trio
     kortnen/game2  "Schneid"      4/4 minor groove, D minor, keygen arps
     kortnen/game3  "Törggelen"    6/8 jig, D major / B minor
+    kortnen/game4  "Gartenfest"   Böhmische polka for village band, Bb with an Eb trio
 
 Raafn DS (fighting game): menu loops, fight tracks end after ~2½ minutes.
     raafn/menu     "Raafn!"       heroic E minor anthem
@@ -156,6 +157,58 @@ s.play("a")
 s.play("b")
 s.play("a", echo=True, lead_inst="thin")
 s.play("b", echo=True, lead_inst="bell")
+
+# --- "Gartenfest": a Böhmische polka, as the village band plays it. --------
+# Flugelhorns in thirds, tuba on the beat, horns on the off-beat; a soft trio
+# a fifth lower, then the trio again with cymbals ("Grandioso").
+s = song("kortnen/game4", "Gartenfest", bpm=116, rows_per_bar=8)
+TUBA = "1...5..."
+OFF_THIRD = "..3...3."
+OFF_FIFTH = "..5...5."
+BAND_DRUMS = "k...k..."
+BAND_FILL = "k...s.ss"
+BAND_HATS = "..h...h."
+BAND_CYMBAL = "..x...x."
+BAND = dict(bass=TUBA, bass_inst="tuba", comp=OFF_THIRD, comp_inst="offbeat", extra=OFF_FIFTH,
+            extra_inst="offbeat", extra_octave=4, drums=BAND_DRUMS, fill=BAND_FILL,
+            hats=BAND_HATS, volumes={"bass": 58, "comp": 24, "extra": 22, "lead": 58,
+                                     "second": 40})
+s.section("intro", bars=4, chords="Bb F7 F7 Bb", lead_inst="flugel",
+          lead="F5:2 F5:1 F5:1 Bb5:2 D6:2 | C6:2 C6:1 C6:1 A5:2 F5:2 |"
+               "G5:2 A5:2 Bb5:2 C6:2 | D6:2 Bb5:2 F5:2 r:2", **BAND)
+s.section("a", bars=16, chords="Bb Bb F7 F7 F7 F7 Bb Bb Bb Bb7 Eb Eb Bb F7 Bb Bb",
+          lead_inst="flugel", second="3", key="Bb",
+          lead="F5:2 D5:1 Eb5:1 F5:2 Bb5:2 | D6:2 C6:1 Bb5:1 F5:4 |"
+               "Eb5:2 C5:1 D5:1 Eb5:2 A5:2 | C6:2 Bb5:1 A5:1 F5:4 |"
+               "G5:2 A5:2 Bb5:2 C6:2 | Eb6:2 D6:1 C6:1 A5:2 F5:2 |"
+               "Bb5:2 D6:2 C6:2 Bb5:2 | F5:4 r:4 |"
+               "F5:2 D5:1 Eb5:1 F5:2 Bb5:2 | D6:2 C6:1 Bb5:1 Ab5:4 |"
+               "G5:2 Bb5:2 Eb6:2 G5:2 | C6:2 Bb5:1 G5:1 Eb5:4 |"
+               "D5:2 F5:2 Bb5:2 D6:2 | C6:2 A5:1 Bb5:1 C6:2 Eb6:2 |"
+               "D6:2 Bb5:2 F5:2 D5:2 | Bb4:4 r:4", **BAND)
+s.section("b", bars=16, chords="F7 F7 Bb Bb F7 F7 Bb Bb Eb Eb Bb Gm C7 F7 Bb Bb",
+          lead_inst="tenorhorn", second="3", key="Bb",
+          lead="A4:2 C5:2 Eb5:2 F5:2 | G5:2 F5:2 Eb5:2 C5:2 | D5:2 F5:2 Bb5:4 |"
+               "Bb5:2 A5:1 Bb5:1 F5:4 | A4:2 C5:2 Eb5:2 F5:2 | A5:2 G5:2 F5:2 Eb5:2 |"
+               "D5:2 Eb5:2 F5:2 D5:2 | Bb4:4 r:4 | G5:4 Eb5:2 G5:2 | Bb5:4 G5:4 |"
+               "F5:2 D5:2 F5:2 Bb5:2 | D6:4 Bb5:4 | C6:2 Bb5:2 G5:2 E5:2 |"
+               "F5:2 A5:2 C6:2 Eb6:2 | D6:2 F5:2 Bb5:2 A5:2 | Bb5:4 r:4", **BAND)
+s.section("trio", bars=16, chords="Eb Eb Bb7 Bb7 Bb7 Bb7 Eb Eb Eb Eb7 Ab Ab Eb Bb7 Eb Eb",
+          lead_inst="flugel", second="3", key="Eb",
+          lead="G5:6 F5:1 G5:1 | Bb5:4 G5:4 | F5:6 Eb5:1 F5:1 | Ab5:4 F5:4 |"
+               "D5:2 F5:2 Ab5:2 Bb5:2 | D6:4 C6:2 Ab5:2 | G5:4 Bb5:2 G5:2 | Eb5:4 r:4 |"
+               "G5:6 F5:1 G5:1 | Bb5:4 Db6:4 | C6:6 Bb5:1 Ab5:1 | Eb5:4 C6:4 |"
+               "Bb5:4 G5:2 Eb5:2 | F5:2 Ab5:2 D6:2 C6:2 | Bb5:4 G5:2 F5:2 | Eb5:4 r:4", **BAND)
+s.play("intro")
+s.loop_here()
+s.play("a")
+s.play("a", second="6")
+s.play("b")
+s.play("b", lead_inst="flugel")
+s.play("a")
+s.play("trio")
+s.play("trio", hats=BAND_CYMBAL, lead_octave=1, second="6")
+s.play("trio", hats=BAND_CYMBAL)
 
 # ===========================================================================
 # Raafn DS
