@@ -1,0 +1,41 @@
+. 000000
+w BF8550
+k 2A211C
+b E8B64C
+r C8352E
+g 3E8A63
+p F4EAD5
+c FFFBF2
+
+................................
+................................
+................................
+..wwwwwwwwwwwwwwwwwwwwwwwwwwww..
+.wwwwwwwwwwwwwwwwwwwwwwwwwwwwww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkbbkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkbbkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkkbbkkkrrrrrrrrrrkkkkkkkww.
+.wwkkkkkbbkkrrrrrrrrrrkkkkkkkww.
+.wwkkkkbbkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkbbkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkbbkkkkkggggggkppppppkkkkww.
+.wwkkkkkkkkkggggggkppppppkkkkww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkkrrrrrrrrkgggggggggkkkkww.
+.wwkkkkrrrrrrrrkgggggggggkkkkww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkkpppppkcckkkkkkkkkkkkkkww.
+.wwkkkkpppppkcckkkkkkkkkkkkkkww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwkkkkkkkkkkkkkkkkkkkkkkkkkkww.
+.wwwwwwwwwwwwwwwwwwwwwwwwwwwwww.
+..wwwwwwwwwwwwwwwwwwwwwwwwwwww..
+................................
+................................
+................................

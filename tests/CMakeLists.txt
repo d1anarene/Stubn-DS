@@ -12,6 +12,8 @@ foreach(source IN LISTS STUBN_TEST_SOURCES)
     # Each app's tests link only that app (both have e.g. an app.hpp).
     if(group STREQUAL "raafn")
         set(app_core raafn_core)
+    elseif(group STREQUAL "code")
+        set(app_core code_core)
     else()
         set(app_core kortnen_core)
     endif()

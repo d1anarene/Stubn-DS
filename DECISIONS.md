@@ -191,3 +191,17 @@ Covers: only of pieces in the public domain (composer dead for more than
 Blasmusik (e.g. "Böhmischer Traum", "Bozner Bergsteiger", "Rosamunde") is
 under copyright and stays out unless the rights holder licenses it; the
 brass-band style is written as original pieces instead ("Gartenfest").
+
+## D20 — Stubn Code runs its own tiny language, Zirbl (2026-12-07)
+
+The "code on the DS" app needs an interpreter. Embedding Lua (or MicroPython)
+would be a large third-party dependency (C, heap-heavy, error handling via
+longjmp) for a prototype whose programs are a few dozen lines. Zirbl is
+written for the job instead (`apps/code/src/script.cpp`, about 800 lines):
+integers only, one statement per line, `if`/`while`/`for` blocks with `end`,
+print and simple drawing, `key()` for the buttons. It compiles to statements
+with reverse-Polish expressions and runs a bounded number of steps per frame,
+so it follows the project rules (no exceptions, no floats, no per-step heap)
+and can never freeze the console. Keywords are English in all four languages,
+as in every other programming language; all app texts are translated.
+If programs outgrow it (strings, functions, arrays), revisit Lua then.

@@ -11,6 +11,7 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 | --- | --- |
 | **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Wattn with CPU players, an interactive lesson (*Watten lernen*), beginner help, and up to four consoles over local wireless |
 | **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Pick Ötzi or König Laurin: two specials each, an ultimate that charges while you fight, combos, a timed duel against the CPU and a training room |
+| **Stubn Code** — write and run small programs ([guide](docs/apps/stubn-code.md)) | A code editor with its own tiny language (Zirbl): type on the touchscreen, press START, print, draw and read the buttons |
 
 Both games have an original chiptune soundtrack (menu and game tunes, made
 with the tools in `tools/audio`), interface sounds, and separate volumes for
@@ -26,6 +27,8 @@ music and effects.
 <img src="docs/images/raafn-duel.png" width="256" alt="Raafn DS: Ötzi faces König Laurin on the Rosengarten">
 <img src="docs/images/raafn-select.png" width="256" alt="Raafn DS: character select with each legend's specials">
 <img src="docs/images/raafn-blizzard.png" width="256" alt="Raafn DS: Ötzi's ultimate freezes the opponent">
+<img src="docs/images/code-editor.png" width="256" alt="Stubn Code: the editor with the code keyboard">
+<img src="docs/images/code-run-mountains.png" width="256" alt="Stubn Code: a program drew mountains">
 <img src="docs/images/settings.png" width="256" alt="House rules">
 </p>
 
@@ -40,7 +43,7 @@ make preview       # render screens to build/preview/*.png
 make ds-docker     # build the ROM in the pinned BlocksDS Docker image
 ```
 
-The ROMs land in `build/ds-docker/apps/{kortnen,raafn}/*.nds` (or `build/ds/…` with a native toolchain via `make ds`); `make dist` copies them to `dist/`. Open it in
+The ROMs land in `build/ds-docker/apps/{kortnen,raafn,code}/*.nds` (or `build/ds/…` with a native toolchain via `make ds`); `make dist` copies them to `dist/`. Open it in
 [melonDS](https://melonds.kuribo64.net) or copy it to your flashcart.
 
 Full setup (macOS on Apple Silicon, native or Docker): [docs/build.md](docs/build.md).
@@ -49,7 +52,7 @@ Testing in emulators and on real consoles: [docs/testing.md](docs/testing.md).
 ## Repository layout
 
 ```
-apps/        Independently buildable DS applications (apps/kortnen, apps/raafn)
+apps/        Independently buildable DS applications (apps/kortnen, apps/raafn, apps/code)
 packages/    Shared C++ libraries
   gfx/         Colors, software canvas, pixel font, PNG export (host+DS)
   ui/          Design tokens, input model, buttons, focus navigation (host+DS)

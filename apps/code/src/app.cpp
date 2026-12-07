@@ -1,0 +1,546 @@
+#include "app.hpp"
+
+#include <array>
+
+#include "examples.hpp"
+#include "stubn/gfx/font.hpp"
+#include "stubn/storage/file.hpp"
+#include "stubn/ui/theme.hpp"
+#include "stubn/ui/widgets.hpp"
+
+namespace scode {
+
+namespace {
+
+namespace c = stubn::ui::tokens::color;
+namespace ui = stubn::ui;
+using gfx::Canvas;
+using gfx::Rect;
+using ui::ButtonVariant;
+
+constexpr int kW = gfx::kScreenWidth;
+constexpr int kH = gfx::kScreenHeight;
+constexpr int kCell = 6;     ///< Monospace cell width of the code view.
+constexpr int kGutter = 22;  ///< Line numbers.
+constexpr int kCodeTop = 16;
+constexpr int kRowHeight = 12;
+constexpr int kAutosaveFrames = 300;
+constexpr int kBlinkFrames = 32;
+
+constexpr gfx::Color kBackdrop = gfx::hex(0x2A2431);
+constexpr gfx::Color kLineBand = gfx::hex(0xF7DCD5);
+
+const gfx::Font& font() {
+    return gfx::fonts::stubnSans();
+}
+
+bool contains(const Rect& r, gfx::Point p) {
+    return p.x >= r.x && p.x < r.right() && p.y >= r.y && p.y < r.bottom();
+}
+
+bool wordChar(char ch) {
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
+           ch == '_';
+}
+
+/// Draws one line of code in monospace cells with syntax colours.
+void drawCodeLine(Canvas& cv, std::string_view line, int x, int y) {
+    const gfx::Font& f = font();
+    bool inText = false;
+    bool comment = false;
+    int col = 0;
+    std::size_t i = 0;
+    while (i < line.size()) {
+        // Colour of the token starting here.
+        gfx::Color color = c::ink;
+        std::size_t len = 1;
+        const char ch = line[i];
+        if (comment) {
+            color = c::inkSoft;
+        } else if (inText || ch == '"') {
+            color = c::felt;
+            if (ch == '"') inText = !inText;
+        } else if (ch == '#') {
+            comment = true;
+            color = c::inkSoft;
+        } else if (wordChar(ch)) {
+            while (i + len < line.size() && wordChar(line[i + len])) ++len;
+            const std::string_view word = line.substr(i, len);
+            if (ch >= '0' && ch <= '9') {
+                color = c::brassDark;
+            } else if (isKeyword(word)) {
+                color = c::red;
+            }
+        }
+        // Draw `len` characters (UTF-8 aware) of that colour.
+        for (std::size_t k = 0; k < len && i < line.size(); ++k) {
+            std::size_t n = 1;
+            while (i + n < line.size() && (static_cast<unsigned char>(line[i + n]) & 0xC0) == 0x80)
+                ++n;
+            const std::string_view glyph = line.substr(i, n);
+            const int gw = gfx::measureText(f, glyph);
+            gfx::drawText(cv, f, glyph, x + col * kCell + (kCell - 1 - gw + 1) / 2, y, color);
+            ++col;
+            i += n;
+        }
+    }
+}
+
+}  // namespace
+
+App::App(std::string dataDir) : dataDir_(std::move(dataDir)) {
+    std::string source;
+    if (!dataDir_.empty()) {
+        const std::vector<std::uint8_t> s = stubn::storage::readFile(settingsPath());
+        if (s.size() == 7 && s[0] == 'S' && s[1] == 'C' && s[2] == 'D' && s[3] == 1 &&
+            stubn::storage::checksum16(std::span(s).subspan(0, 5)) ==
+                static_cast<std::uint16_t>(s[5] | (s[6] << 8)) &&
+            s[4] < static_cast<std::uint8_t>(Language::Count)) {
+            lang_ = static_cast<Language>(s[4]);
+        }
+        const std::vector<std::uint8_t> p = stubn::storage::readFile(programPath());
+        source.assign(p.begin(), p.end());
+    }
+    if (source.empty()) source = exampleSource(0, lang_);
+    buffer_.setText(source);
+}
+
+std::string App::programPath() const {
+    return dataDir_ + "/program.zb";
+}
+std::string App::settingsPath() const {
+    return dataDir_ + "/settings.dat";
+}
+
+void App::saveSettings() const {
+    if (dataDir_.empty()) return;
+    std::vector<std::uint8_t> out{'S', 'C', 'D', 1, static_cast<std::uint8_t>(lang_)};
+    const std::uint16_t sum = stubn::storage::checksum16(out);
+    out.push_back(static_cast<std::uint8_t>(sum));
+    out.push_back(static_cast<std::uint8_t>(sum >> 8));
+    stubn::storage::writeFile(settingsPath(), out);
+}
+
+void App::saveNow() {
+    unsaved_ = 0;
+    if (dataDir_.empty()) return;
+    const std::string text = buffer_.text();
+    stubn::storage::writeFile(
+        programPath(), std::span(reinterpret_cast<const std::uint8_t*>(text.data()), text.size()));
+}
+
+Rect App::menuItem(int i) {
+    return {i % 2 == 0 ? 4 : 130, 32 + (i / 2) * 32, 122, 28};
+}
+
+void App::edited() {
+    if (unsaved_ == 0) unsaved_ = 1;
+    problem_ = {};
+    cursorOn_ = true;
+    tick_ = 0;
+    keepCursorVisible();
+}
+
+void App::keepCursorVisible() {
+    const int row = buffer_.row();
+    if (row < scroll_) scroll_ = row;
+    if (row >= scroll_ + kCodeRows) scroll_ = row - kCodeRows + 1;
+}
+
+void App::loadSource(const std::string& source, bool keepUndo) {
+    if (keepUndo) undo_ = buffer_.text();
+    buffer_.setText(source);
+    scroll_ = 0;
+    problem_ = {};
+    saveNow();
+}
+
+void App::startProgram() {
+    saveNow();
+    machine_.load(buffer_.text());
+    if (machine_.state() == Machine::State::Failed) {
+        // Compile error: stay in the editor, cursor on the line.
+        problem_ = machine_.diagnostic();
+        buffer_.moveTo(problem_.line - 1, 0);
+        buffer_.end();
+        keepCursorVisible();
+        screen_ = Screen::Edit;
+        return;
+    }
+    problem_ = {};
+    stopped_ = false;
+    screen_ = Screen::Run;
+}
+
+Redraw App::update(const ui::InputFrame& in) {
+    ++tick_;
+    switch (screen_) {
+        case Screen::Edit:
+            return updateEdit(in);
+        case Screen::Run:
+            return updateRun(in);
+        case Screen::Menu:
+            return updateMenu(in);
+    }
+    return {};
+}
+
+Redraw App::applyKey(const CodeKeys::Result& key) {
+    Redraw r;
+    r.bottom = key.redraw;
+    bool changed = true;
+    switch (key.action) {
+        case CodeKeys::Action::None:
+            changed = false;
+            break;
+        case CodeKeys::Action::Type:
+            buffer_.insert(key.text);
+            if (keys_.shifted()) keys_.typed();
+            break;
+        case CodeKeys::Action::Shift:
+            keys_.setShift(!keys_.shifted());
+            changed = false;
+            break;
+        case CodeKeys::Action::Space:
+            buffer_.insert(" ");
+            break;
+        case CodeKeys::Action::Enter:
+            buffer_.newline();
+            break;
+        case CodeKeys::Action::Delete:
+            buffer_.backspace();
+            break;
+        case CodeKeys::Action::Left:
+            buffer_.left();
+            break;
+        case CodeKeys::Action::Right:
+            buffer_.right();
+            break;
+        case CodeKeys::Action::Up:
+            buffer_.up();
+            break;
+        case CodeKeys::Action::Down:
+            buffer_.down();
+            break;
+    }
+    if (changed) {
+        const bool moveOnly =
+            key.action == CodeKeys::Action::Left || key.action == CodeKeys::Action::Right ||
+            key.action == CodeKeys::Action::Up || key.action == CodeKeys::Action::Down;
+        if (moveOnly) {
+            cursorOn_ = true;
+            tick_ = 0;
+            keepCursorVisible();
+        } else {
+            edited();
+        }
+        r.top = true;
+    }
+    return r;
+}
+
+Redraw App::updateEdit(const ui::InputFrame& in) {
+    Redraw r;
+    if (unsaved_ > 0 && ++unsaved_ > kAutosaveFrames) saveNow();
+    if (tick_ % kBlinkFrames == 0) {
+        cursorOn_ = !cursorOn_;
+        r.top = true;
+    }
+    if (in.isPressed(ui::kButtonStart)) {
+        startProgram();
+        return {true, true};
+    }
+    if (in.isPressed(ui::kButtonSelect)) {
+        saveNow();
+        screen_ = Screen::Menu;
+        return {true, true};
+    }
+    if (in.touchPressed) {
+        if (contains(runButton(), in.touch)) {
+            startProgram();
+            return {true, true};
+        }
+        if (contains(menuButton(), in.touch)) {
+            saveNow();
+            screen_ = Screen::Menu;
+            return {true, true};
+        }
+    }
+    // L or R held: the D-pad moves the text cursor instead of the key focus.
+    const bool cursorMode = in.isHeld(ui::kButtonL | ui::kButtonR);
+    if (cursorMode) {
+        CodeKeys::Result move;
+        if (in.isRepeated(ui::kButtonLeft)) move.action = CodeKeys::Action::Left;
+        if (in.isRepeated(ui::kButtonRight)) move.action = CodeKeys::Action::Right;
+        if (in.isRepeated(ui::kButtonUp)) move.action = CodeKeys::Action::Up;
+        if (in.isRepeated(ui::kButtonDown)) move.action = CodeKeys::Action::Down;
+        const Redraw m = applyKey(move);
+        r.top |= m.top;
+    }
+    const Redraw k = applyKey(keys_.update(in, !cursorMode));
+    r.top |= k.top;
+    r.bottom |= k.bottom;
+    CodeKeys::Result shortcut;
+    if (in.isRepeated(ui::kButtonB)) shortcut.action = CodeKeys::Action::Delete;
+    if (in.isRepeated(ui::kButtonY)) shortcut.action = CodeKeys::Action::Enter;
+    if (in.isPressed(ui::kButtonX)) shortcut.action = CodeKeys::Action::Shift;
+    shortcut.redraw = shortcut.action != CodeKeys::Action::None;
+    const Redraw s = applyKey(shortcut);
+    r.top |= s.top;
+    r.bottom |= s.bottom;
+    return r;
+}
+
+Redraw App::updateRun(const ui::InputFrame& in) {
+    Redraw r;
+    const Machine::State before = machine_.state();
+    const bool active = before == Machine::State::Running || before == Machine::State::Waiting;
+    if (active) {
+        if (in.isPressed(ui::kButtonStart) ||
+            (in.touchPressed && contains(stopButton(), in.touch))) {
+            machine_.stop();
+            stopped_ = true;
+        } else {
+            machine_.run(kStepsPerFrame, in.held);
+        }
+    } else {
+        const bool back = in.isPressed(ui::kButtonStart | ui::kButtonB) ||
+                          (in.touchPressed && contains(backButton(), in.touch));
+        const bool again =
+            in.isPressed(ui::kButtonA) || (in.touchPressed && contains(againButton(), in.touch));
+        if (back) {
+            if (machine_.state() == Machine::State::Failed) {
+                problem_ = machine_.diagnostic();
+                buffer_.moveTo(problem_.line - 1, 0);
+                buffer_.end();
+                keepCursorVisible();
+            }
+            screen_ = Screen::Edit;
+            return {true, true};
+        }
+        if (again) {
+            startProgram();
+            return {true, true};
+        }
+    }
+    r.top = machine_.takeDirty();
+    r.bottom = machine_.state() != before;
+    return r;
+}
+
+void App::chooseMenu(int item) {
+    if (item < kExamples) {
+        loadSource(exampleSource(item, lang_), true);
+        screen_ = Screen::Edit;
+    } else if (item == 6) {
+        loadSource("", true);
+        screen_ = Screen::Edit;
+    } else if (item == 7) {
+        if (!undo_.empty()) {
+            const std::string current = buffer_.text();
+            buffer_.setText(undo_);
+            undo_ = current;
+            scroll_ = 0;
+            saveNow();
+        }
+        screen_ = Screen::Edit;
+    } else if (item == 8) {
+        lang_ = static_cast<Language>((static_cast<int>(lang_) + 1) %
+                                      static_cast<int>(Language::Count));
+        saveSettings();
+    } else {
+        screen_ = Screen::Edit;
+    }
+}
+
+Redraw App::updateMenu(const ui::InputFrame& in) {
+    int f = menuFocus_;
+    if (in.isRepeated(ui::kButtonLeft) || in.isRepeated(ui::kButtonRight)) f ^= 1;
+    if (in.isRepeated(ui::kButtonUp)) f = f >= 2 ? f - 2 : f + kMenuItems - 2;
+    if (in.isRepeated(ui::kButtonDown)) f = f + 2 < kMenuItems ? f + 2 : f % 2;
+    Redraw r;
+    if (f != menuFocus_) {
+        menuFocus_ = f;
+        r.bottom = true;
+    }
+    int chosen = -1;
+    if (in.isPressed(ui::kButtonA)) chosen = menuFocus_;
+    if (in.isPressed(ui::kButtonB | ui::kButtonSelect)) chosen = 9;
+    if (in.touchPressed) {
+        for (int i = 0; i < kMenuItems; ++i) {
+            if (contains(menuItem(i), in.touch)) {
+                chosen = i;
+                menuFocus_ = i;
+            }
+        }
+    }
+    if (chosen >= 0) {
+        chooseMenu(chosen);
+        return {true, true};
+    }
+    return r;
+}
+
+// ---------------------------------------------------------------- drawing
+
+void App::drawCode(Canvas& top) {
+    const gfx::Font& f = font();
+    top.clear(c::paper);
+    top.fillRect({0, 0, kW, 14}, c::woodDeep);
+    gfx::drawText(top, f, "Stubn Code", 4, 2, c::brass);
+    const std::string where = std::string(tr(lang_, Text::HintLine)) + " " +
+                              std::to_string(buffer_.row() + 1) + ":" +
+                              std::to_string(buffer_.column() + 1);
+    gfx::drawTextIn(top, f, where, {0, 0, kW - 4, 14}, c::paper, gfx::Align::Right);
+    top.fillRect({0, 14, kGutter - 2, kCodeTop - 14 + kCodeRows * kRowHeight}, c::paperShade);
+
+    const auto& lines = buffer_.lines();
+    for (int i = 0; i < kCodeRows; ++i) {
+        const int line = scroll_ + i;
+        if (line >= static_cast<int>(lines.size())) break;
+        const int y = kCodeTop + i * kRowHeight;
+        if (!problem_.ok() && problem_.line == line + 1) {
+            top.fillRect({kGutter - 2, y - 1, kW - kGutter + 2, kRowHeight}, kLineBand);
+        }
+        gfx::drawTextIn(top, f, std::to_string(line + 1), {0, y, kGutter - 5, 11},
+                        line == buffer_.row() ? c::ink : c::inkSoft, gfx::Align::Right);
+        drawCodeLine(top, lines[static_cast<std::size_t>(line)], kGutter, y);
+        if (line == buffer_.row() && cursorOn_) {
+            top.fillRect({kGutter + buffer_.column() * kCell - 1, y - 1, 1, 12}, c::red);
+        }
+    }
+
+    // Bottom strip: the problem of the last run, or the button hints.
+    const Rect strip{0, kH - 18, kW, 18};
+    if (!problem_.ok()) {
+        top.fillRect(strip, c::red);
+        const std::string msg = std::string(tr(lang_, Text::ErrorInLine)) + " " +
+                                std::to_string(problem_.line) + ": " +
+                                std::string(problemText(lang_, problem_.problem));
+        gfx::drawTextIn(top, f, msg, strip.inset(4, 0), c::white, gfx::Align::Left);
+    } else {
+        top.fillRect(strip, c::woodDeep);
+        int x = 4;
+        x = ui::drawButtonHint(top, x, kH - 15, "A", tr(lang_, Text::HintKey), c::paper, c::paper,
+                               c::ink);
+        x = ui::drawButtonHint(top, x + 6, kH - 15, "B", tr(lang_, Text::HintDelete), c::paper,
+                               c::paper, c::ink);
+        x = ui::drawButtonHint(top, x + 6, kH - 15, "Y", tr(lang_, Text::HintLine), c::paper,
+                               c::paper, c::ink);
+        ui::drawButtonHint(top, x + 6, kH - 15, "L", tr(lang_, Text::HintCursor), c::paper,
+                           c::paper, c::ink);
+    }
+}
+
+void App::drawEditBottom(Canvas& bottom) {
+    bottom.clear(kBackdrop);
+    ui::drawButton(bottom, runButton(), tr(lang_, Text::Run), ButtonVariant::Primary, {});
+    ui::drawButton(bottom, menuButton(), tr(lang_, Text::Menu), ButtonVariant::Secondary, {});
+    keys_.draw(bottom);
+}
+
+void App::drawRunBottom(Canvas& bottom) {
+    const gfx::Font& f = font();
+    bottom.clear(kBackdrop);
+    bottom.fillRect({0, 0, kW, 33}, gfx::hex(0x1F1A24));
+    gfx::drawTextIn(bottom, f, "Stubn Code", {0, 2, kW, 30}, c::brass, gfx::Align::Center, 2);
+    const Machine::State st = machine_.state();
+    std::string status;
+    gfx::Color color = c::paper;
+    switch (st) {
+        case Machine::State::Running:
+        case Machine::State::Waiting:
+            status = tr(lang_, Text::Running);
+            break;
+        case Machine::State::Done:
+            status = tr(lang_, stopped_ ? Text::Stopped : Text::Finished);
+            break;
+        case Machine::State::Failed:
+            status = std::string(tr(lang_, Text::ErrorInLine)) + " " +
+                     std::to_string(machine_.diagnostic().line) + ":\n" +
+                     std::string(problemText(lang_, machine_.diagnostic().problem));
+            color = kLineBand;
+            break;
+        case Machine::State::Idle:
+            break;
+    }
+    gfx::drawTextIn(bottom, f, gfx::wrapText(f, status, kW - 24), {12, 48, kW - 24, 60}, color,
+                    gfx::Align::Center);
+    const bool active = st == Machine::State::Running || st == Machine::State::Waiting;
+    if (active) {
+        ui::drawButton(bottom, stopButton(), tr(lang_, Text::Stop), ButtonVariant::Primary, {});
+        ui::drawButtonHint(bottom, 8, 128, "START", tr(lang_, Text::Stop), c::paper, c::paper,
+                           c::ink);
+    } else {
+        ui::drawButton(bottom, backButton(), tr(lang_, Text::Back), ButtonVariant::Secondary, {});
+        ui::drawButton(bottom, againButton(), tr(lang_, Text::Again), ButtonVariant::Primary, {});
+    }
+}
+
+void App::drawMenu(Canvas& top, Canvas& bottom) {
+    const gfx::Font& f = font();
+    // Top: a small reference card.
+    top.clear(c::paper);
+    top.fillRect({0, 0, kW, 14}, c::woodDeep);
+    gfx::drawText(top, f, tr(lang_, Text::Reference), 4, 2, c::brass);
+    static constexpr std::string_view kRef[] = {
+        "print x, \"Text\"   # ...",     "x = (1 + 2) * 3 % 4 / 5",
+        "if x > 2 ... else ... end",     "while x <> 9 ... end",
+        "for i = 1 to 9 step 2 ... end", "and or not  = <> < > <= >=",
+        "cls c  color c  plot x,y,c",    "rect x,y,w,h,c  line x,y,x2,y2,c",
+        "wait n  rnd(n)  abs(n)  key()",
+    };
+    int y = 17;
+    for (std::string_view line : kRef) {
+        drawCodeLine(top, line, 4, y);
+        y += 13;
+    }
+    const std::string help = gfx::wrapText(f, tr(lang_, Text::KeyHelp), kW - 8);
+    gfx::drawText(top, f, help, 4, y + 1, c::inkSoft);
+    // Colour swatches 0..15.
+    for (int i = 0; i < scode::Screen::kColors; ++i) {
+        const Rect sw{4 + i * 15, kH - 20, 14, 18};
+        top.fillRect(sw, scode::Screen::color(i));
+        top.strokeRect(sw, c::inkSoft);
+        gfx::drawTextIn(top, f, std::to_string(i), sw,
+                        (i == 0 || i == 3 || i == 4 || i == 8 || i == 13) ? c::white : c::ink);
+    }
+
+    bottom.clear(kBackdrop);
+    bottom.fillRect({0, 0, kW, 28}, gfx::hex(0x1F1A24));
+    gfx::drawTextIn(bottom, f, tr(lang_, Text::Menu), {0, 0, kW, 28}, c::paper);
+    for (int i = 0; i < kMenuItems; ++i) {
+        std::string label;
+        if (i < kExamples) {
+            label = tr(lang_, exampleName(i));
+        } else if (i == 6) {
+            label = tr(lang_, Text::New);
+        } else if (i == 7) {
+            label = tr(lang_, Text::Undo);
+        } else if (i == 8) {
+            label = tr(lang_, Text::LanguageName);
+        } else {
+            label = tr(lang_, Text::Back);
+        }
+        const ButtonVariant v = i == 9 ? ButtonVariant::Primary : ButtonVariant::Secondary;
+        ui::drawButton(bottom, menuItem(i), label, v, {i == menuFocus_, false});
+    }
+}
+
+void App::draw(Canvas& top, Canvas& bottom, Redraw what) {
+    switch (screen_) {
+        case Screen::Edit:
+            if (what.top) drawCode(top);
+            if (what.bottom) drawEditBottom(bottom);
+            break;
+        case Screen::Run:
+            if (what.top) machine_.screen().blit(top);
+            if (what.bottom) drawRunBottom(bottom);
+            break;
+        case Screen::Menu:
+            if (what.any()) drawMenu(top, bottom);
+            break;
+    }
+}
+
+}  // namespace scode

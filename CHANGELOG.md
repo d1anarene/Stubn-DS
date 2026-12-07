@@ -25,6 +25,14 @@ hardware checks in `HARDWARE_TESTS.md` before 1.0.
 - Menu tune and three fight tunes that end and hand over; fight sounds.
 - Remembers language, volumes and the last legend.
 
+### Stubn Code (new, prototype)
+- A small code editor for the DS with its own language, Zirbl: type on the
+  touchscreen or with the buttons, START runs the program.
+- Programs print, draw (pixels, rectangles, lines, 16 colours), wait and
+  read the buttons; errors name the line in four languages.
+- Six examples (hello, times table, colours, mountains, stars, steering),
+  undo, and the program is kept on the card.
+
 ### Known limitations
 - Special moves reuse the punch and kick poses with simple drawn effects
   until they get their own art.

@@ -166,6 +166,22 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 5. Switch a guest off mid-match: the others still finish and confirm.
 - Result: _not yet tested_
 
+### HW-17 — Stubn Code (melonDS is enough to start)
+1. `code.nds` boots into the editor with "Hallo Welt"; the banner shows the
+   code icon and "Stubn Code".
+2. Type a line by touch and with the D-pad + A; B deletes, Y starts a new
+   line (indented after `for`), X / *Aa* gives capitals and `! ? # …`,
+   L or R + D-pad moves the cursor.
+3. START runs the program; every example in the menu runs (Sterne and
+   Steuern until START stops them; Steuern draws with the D-pad).
+4. A typo (`prnt`) marks the line red with the message; `print 1 / 0`
+   shows the error after the run and *Zurück* jumps to the line.
+5. Switch off and on: the program and the language are still there
+   (`/data/stubn-code/` on the card).
+6. `while 1` with nothing else inside: the console stays responsive and
+   START stops it at once.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

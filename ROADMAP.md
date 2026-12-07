@@ -145,6 +145,19 @@ Design: `docs/design/fair-play.md` (verify results, not builds).
 - ⏳ Raafn: lockstep inputs with state checksums (with its wireless mode)
 - ⏳ Signed checkpoints against leaving to dodge a loss
 
+## M11 — Stubn Code: write and run code on the DS 🔄
+
+Guide: `docs/apps/stubn-code.md`; language decision D20.
+
+- ✅ Zirbl interpreter: integers, if/else/while/for, print, cls/color,
+  plot/rect/line, wait, rnd/abs/key; errors with line numbers in four languages
+- ✅ Editor with code keyboard, syntax colours, auto-indent; buttons and touch
+- ✅ Run screen (stop at any time), menu with six examples, undo, language;
+  program saved on the card
+- ⏳ melonDS/hardware check (HW-17)
+- ⏳ Several named files, `input`, sound, strings/arrays/functions, sharing
+  over local wireless
+
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)
