@@ -6,8 +6,8 @@ namespace {
 
 struct State {
     Backend* backend = nullptr;
-    bool music = true;
-    bool effects = true;
+    int music = kMaxVolume;
+    int effects = kMaxVolume;
     int track = -1;
     bool loop = true;
     bool started = false;  ///< The backend is (or was) playing `track`.
@@ -16,10 +16,19 @@ struct State {
 
 State gState;
 
+int clampLevel(int v) {
+    return v < 0 ? 0 : (v > kMaxVolume ? kMaxVolume : v);
+}
+
+void applyVolumes() {
+    const State& s = gState;
+    if (s.backend) s.backend->setVolumes(s.music, s.effects);
+}
+
 void start() {
     State& s = gState;
     s.started = false;
-    if (!s.backend || !s.music || s.track < 0) return;
+    if (!s.backend || s.music == 0 || s.track < 0) return;
     s.backend->startMusic(s.track, s.loop);
     s.started = true;
 }
@@ -29,28 +38,34 @@ void start() {
 void setBackend(Backend* backend) {
     if (gState.backend && gState.started) gState.backend->stopMusic();
     gState.backend = backend;
+    applyVolumes();
     start();
 }
 
-void setMusicEnabled(bool enabled) {
-    if (enabled == gState.music) return;
-    gState.music = enabled;
-    if (enabled) {
+void setMusicVolume(int level) {
+    level = clampLevel(level);
+    const bool was = gState.music > 0;
+    gState.music = level;
+    applyVolumes();
+    if (level > 0 && !was) {
         start();
-    } else if (gState.backend && gState.started) {
+    } else if (level == 0 && was && gState.backend && gState.started) {
         gState.backend->stopMusic();
         gState.started = false;
     }
 }
 
-bool musicEnabled() { return gState.music; }
+int musicVolume() { return gState.music; }
 
-void setEffectsEnabled(bool enabled) { gState.effects = enabled; }
+void setEffectsVolume(int level) {
+    gState.effects = clampLevel(level);
+    applyVolumes();
+}
 
-bool effectsEnabled() { return gState.effects; }
+int effectsVolume() { return gState.effects; }
 
 void playEffect(int id) {
-    if (gState.backend && gState.effects && id >= 0) gState.backend->playEffect(id);
+    if (gState.backend && gState.effects > 0 && id >= 0) gState.backend->playEffect(id);
 }
 
 void playMusic(int track, bool loop) {

@@ -84,8 +84,10 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 2. Moving through menus with the D-pad clicks; B to go back plays a lower
    blip. Sounds and music together never crackle or drop notes (Maxmod
    channels: music uses 8, effects get the rest).
-3. Settings → "Musik: aus" stops the music at once and it stays off after a
-   restart; "Geräusche: aus" silences effects only. Turn both on again.
+3. Settings → Musik and Geräusche go from "aus" to 10 / 10 in steps
+   (left/right, A, or tapping the left/right half). Each step is audibly
+   quieter or louder; "aus" stops the music at once; the levels stay after a
+   restart. Raafn's title has the same with "-" and "+" on the buttons.
 4. Raafn: the menu tune loops on the title; a duel starts a fight tune, which
    ends after about two minutes and the next one follows; each duel starts
    with a different tune. Hits, kicks, blocks, K.O., round start and the

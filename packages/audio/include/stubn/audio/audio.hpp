@@ -3,7 +3,7 @@
 // Sound for all Stubn DS games. Screens ask for music and effects by the
 // app's own numbers; the platform installs a Backend that plays them (Maxmod
 // on the DS). Without a backend (desktop, tests) every call is a no-op.
-// Music and effects can be switched off separately (player settings).
+// Music and effects have separate volumes (player settings); 0 is off.
 
 namespace stubn::audio {
 
@@ -16,15 +16,28 @@ public:
     virtual void stopMusic() = 0;
     /// False once a track started without looping has reached its end.
     virtual bool musicPlaying() const = 0;
+    /// Volumes, 0..kMaxVolume each (0: the effects or music are off).
+    virtual void setVolumes(int music, int effects) {
+        (void)music;
+        (void)effects;
+    }
 };
+
+inline constexpr int kMaxVolume = 10;
 
 /// Installs the platform's backend (null: silence). It must outlive its use.
 void setBackend(Backend* backend);
 
-void setMusicEnabled(bool enabled);
-bool musicEnabled();
-void setEffectsEnabled(bool enabled);
-bool effectsEnabled();
+/// Volume levels 0 (off) .. kMaxVolume.
+void setMusicVolume(int level);
+int musicVolume();
+void setEffectsVolume(int level);
+int effectsVolume();
+inline bool musicEnabled() { return musicVolume() > 0; }
+inline bool effectsEnabled() { return effectsVolume() > 0; }
+/// Off, or back on at full volume.
+inline void setMusicEnabled(bool on) { setMusicVolume(on ? kMaxVolume : 0); }
+inline void setEffectsEnabled(bool on) { setEffectsVolume(on ? kMaxVolume : 0); }
 
 void playEffect(int id);
 

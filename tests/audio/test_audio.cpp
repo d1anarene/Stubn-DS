@@ -61,4 +61,31 @@ TEST(cues_use_the_apps_effects) {
     CHECK_EQ(rec.effects[1], 12);
 }
 
+TEST(volumes_reach_the_backend_and_zero_is_off) {
+    AudioRecorder rec;
+    CHECK_EQ(rec.musicLevel, audio::kMaxVolume);
+    audio::stopMusic();
+    audio::playMusic(2);
+    const std::size_t starts = rec.started.size();
+    audio::setMusicVolume(4);
+    audio::setEffectsVolume(7);
+    CHECK_EQ(rec.musicLevel, 4);
+    CHECK_EQ(rec.effectsLevel, 7);
+    CHECK_EQ(rec.playing, 2);  // a quieter tune keeps playing
+    CHECK_EQ(rec.started.size(), starts);
+    audio::setMusicVolume(0);
+    CHECK_EQ(rec.playing, -1);
+    CHECK(!audio::musicEnabled());
+    audio::setMusicVolume(3);
+    CHECK_EQ(rec.playing, 2);
+    audio::setEffectsVolume(0);
+    audio::playEffect(1);
+    CHECK(rec.effects.empty());
+    audio::setMusicVolume(99);
+    CHECK_EQ(audio::musicVolume(), audio::kMaxVolume);
+    audio::setEffectsVolume(-3);
+    CHECK_EQ(audio::effectsVolume(), 0);
+    audio::setEffectsVolume(audio::kMaxVolume);
+}
+
 TEST_MAIN()

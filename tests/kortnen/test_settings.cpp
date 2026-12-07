@@ -15,7 +15,8 @@ TEST(settings_round_trip_with_every_field) {
     s.deckTheme = 1;
     s.backTheme = 2;
     s.tableTheme = 1;
-    s.sound = false;
+    s.sound = 0;
+    s.music = 6;
     s.animations = false;
     s.cardFigures = false;
     s.difficulty = wattn::Difficulty::Hard;
@@ -241,6 +242,28 @@ TEST(broken_save_is_reported_and_removed) {
     CHECK(app.screen() == ScreenId::WattnMenu);  // stays in the menu with a notice
     CHECK(!app.context().hasSave);
     CHECK(!save.exists());
+}
+
+TEST(volumes_are_saved_and_old_on_off_files_still_load) {
+    Settings s;
+    s.music = 3;
+    s.sound = 7;
+    auto d = decodeSettings(encodeSettings(s));
+    CHECK(d && d->music == 3 && d->sound == 7);
+    // A 0.x file only knew on/off: drop the volume entries (tag, 2, lo, hi)
+    // and fix the checksum the way an old build wrote it.
+    s.music = 0;
+    s.sound = 10;
+    std::vector<std::uint8_t> old = encodeSettings(s);
+    old.resize(old.size() - 2 - 8);
+    std::uint16_t c = 0x5A5A;
+    for (std::uint8_t b : old) c = static_cast<std::uint16_t>((c << 1 | c >> 15) ^ b);
+    old.push_back(static_cast<std::uint8_t>(c));
+    old.push_back(static_cast<std::uint8_t>(c >> 8));
+    d = decodeSettings(old);
+    CHECK(d.has_value());
+    CHECK_EQ(d->music, 0);
+    CHECK_EQ(d->sound, 10);
 }
 
 TEST_MAIN()

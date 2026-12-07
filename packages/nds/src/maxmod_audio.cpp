@@ -38,6 +38,12 @@ void MaxmodAudio::stopMusic() {
     grace_ = 0;
 }
 
+void MaxmodAudio::setVolumes(int music, int effects) {
+    if (!ready_) return;
+    mmSetModuleVolume(static_cast<mm_word>(kMusicVolume * music / audio::kMaxVolume));
+    mmSetEffectsVolume(static_cast<mm_word>(1024 * effects / audio::kMaxVolume));
+}
+
 bool MaxmodAudio::musicPlaying() const {
     if (!ready_) return false;
     if (grace_ > 0) {

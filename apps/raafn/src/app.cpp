@@ -199,23 +199,39 @@ Redraw App::updateTitle(const InputFrame& in) {
         return {false, true};
     }
     if (in.isPressed(stubn::ui::kButtonA)) activate = focus_;
-    if (in.touchPressed) {
-        for (int i = 0; i < kTitleButtons; ++i)
-            if (inside(titleButton(i), in.touch)) activate = focus_ = i;
+    int step = 0;  // volume buttons: -1 / +1, 0 = one up, wrapping to off
+    if ((focus_ == 2 || focus_ == 3) && in.isRepeated(stubn::ui::kButtonLeft | stubn::ui::kButtonRight)) {
+        activate = focus_;
+        step = in.isRepeated(stubn::ui::kButtonLeft) ? -1 : 1;
     }
-    if (activate >= 0) stubn::audio::cue(stubn::audio::Cue::Confirm);
+    if (in.touchPressed) {
+        for (int i = 0; i < kTitleButtons; ++i) {
+            const Rect r = titleButton(i);
+            if (!inside(r, in.touch)) continue;
+            activate = focus_ = i;
+            // The ends of a volume button are "-" and "+".
+            if (in.touch.x < r.x + 40) step = -1;
+            if (in.touch.x >= r.right() - 40) step = 1;
+        }
+    }
+    auto adjust = [&](int level) {
+        if (step == 0) return level >= stubn::audio::kMaxVolume ? 0 : level + 1;
+        const int v = level + step;
+        return v < 0 ? 0 : (v > stubn::audio::kMaxVolume ? stubn::audio::kMaxVolume : v);
+    };
+    if (activate >= 0 && activate != 3) stubn::audio::cue(stubn::audio::Cue::Confirm);
     if (activate == 0 || activate == 1) {
         mode_ = activate == 0 ? Screen::Duel : Screen::Training;
         screen_ = Screen::Select;
         return {true, true};
     }
     if (activate == 2) {
-        stubn::audio::setMusicEnabled(!stubn::audio::musicEnabled());
+        stubn::audio::setMusicVolume(adjust(stubn::audio::musicVolume()));
         return {false, true};
     }
     if (activate == 3) {
-        stubn::audio::setEffectsEnabled(!stubn::audio::effectsEnabled());
-        stubn::audio::cue(stubn::audio::Cue::Confirm);  // heard only when switched on
+        stubn::audio::setEffectsVolume(adjust(stubn::audio::effectsVolume()));
+        stubn::audio::cue(stubn::audio::Cue::Confirm);  // a sample at the new volume
         return {false, true};
     }
     if (activate == 4) {
@@ -381,14 +397,23 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
                           {focus_ == 0, false});
     stubn::ui::drawButton(bottom, titleButton(1), tr(lang_, Text::Training),
                           ButtonVariant::Secondary, {focus_ == 1, false});
-    auto toggle = [&](Text name, bool on) {
-        return std::string(tr(lang_, name)) + ": " + std::string(tr(lang_, on ? Text::On : Text::Off));
+    auto volume = [&](Text name, int level) {
+        return std::string(tr(lang_, name)) + ": " +
+               (level > 0 ? std::to_string(level) : std::string(tr(lang_, Text::Off)));
     };
-    stubn::ui::drawButton(bottom, titleButton(2), toggle(Text::Music, stubn::audio::musicEnabled()),
-                          ButtonVariant::Secondary, {focus_ == 2, false});
-    stubn::ui::drawButton(bottom, titleButton(3),
-                          toggle(Text::Sound, stubn::audio::effectsEnabled()),
-                          ButtonVariant::Secondary, {focus_ == 3, false});
+    for (int i : {2, 3}) {
+        const Rect r = titleButton(i);
+        const bool music = i == 2;
+        stubn::ui::drawButton(
+            bottom, r,
+            volume(music ? Text::Music : Text::Sound,
+                   music ? stubn::audio::musicVolume() : stubn::audio::effectsVolume()),
+            ButtonVariant::Secondary, {focus_ == i, false});
+        const int cy = r.y + (r.h - tok::size::buttonDepth) / 2;
+        bottom.fillRect({r.x + 10, cy - 1, 9, 3}, col::ink);  // "-"
+        bottom.fillRect({r.right() - 19, cy - 1, 9, 3}, col::ink);  // "+"
+        bottom.fillRect({r.right() - 16, cy - 4, 3, 9}, col::ink);
+    }
     stubn::ui::drawButton(bottom, titleButton(4), language, ButtonVariant::Secondary,
                           {focus_ == 4, false});
     stubn::ui::drawButtonHint(bottom, 8, kH - 18, "A", tr(lang_, Text::Select), col::paper,

@@ -13,6 +13,8 @@ struct AudioRecorder final : stubn::audio::Backend {
     int playing = -1;
     bool loop = true;
     bool ended = false;  ///< Set by a test: the current one-shot track has finished.
+    int musicLevel = -1;
+    int effectsLevel = -1;
 
     AudioRecorder() {
         stubn::audio::setMusicEnabled(true);
@@ -30,6 +32,10 @@ struct AudioRecorder final : stubn::audio::Backend {
     }
     void stopMusic() override { playing = -1; }
     bool musicPlaying() const override { return playing >= 0 && !ended; }
+    void setVolumes(int musicVolume, int effectsVolume) override {
+        musicLevel = musicVolume;
+        effectsLevel = effectsVolume;
+    }
 
     int count(int effect) const {
         int n = 0;

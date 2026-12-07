@@ -18,6 +18,7 @@ public:
     void startMusic(int track, bool loop) override;
     void stopMusic() override;
     bool musicPlaying() const override;
+    void setVolumes(int music, int effects) override;
 
 private:
     std::span<const unsigned> effects_;

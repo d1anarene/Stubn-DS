@@ -37,8 +37,8 @@ void App::updateMusic() {
 
 void App::applyPersonalSettings() {
     themes::select(ctx_.settings.deckTheme, ctx_.settings.backTheme, ctx_.settings.tableTheme);
-    stubn::audio::setMusicEnabled(ctx_.settings.music);
-    stubn::audio::setEffectsEnabled(ctx_.settings.sound);
+    stubn::audio::setMusicVolume(ctx_.settings.music);
+    stubn::audio::setEffectsVolume(ctx_.settings.sound);
     art::setCardFigures(ctx_.settings.cardFigures);
 }
 

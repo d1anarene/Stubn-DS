@@ -381,6 +381,13 @@ TEST(music_and_effects_switch_off_separately) {
     h.press(kButtonUp);
     h.press(kButtonA);  // music on again: the menu tune is back
     CHECK_EQ(rec.playing, static_cast<int>(Music::Menu));
+    CHECK_EQ(h.app.context().settings.music, 1);  // back at the lowest step
+    h.press(kButtonRight);
+    h.press(kButtonRight);
+    CHECK_EQ(h.app.context().settings.music, 3);
+    CHECK_EQ(rec.musicLevel, 3);
+    h.press(kButtonLeft);
+    CHECK_EQ(rec.musicLevel, 2);
     stubn::audio::setEffectsEnabled(true);
     stubn::audio::setMusicEnabled(true);
 }

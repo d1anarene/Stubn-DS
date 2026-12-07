@@ -48,7 +48,8 @@ Milestones are internal checkpoints; work continues across them.
 - ✅ Sound effects (Maxmod): synthesized originals, card/collect/knock/turn/win/lose/click
 - ✅ Chiptune music: menu tune and four table tunes (a new one each match), one of
   them a Böhmische polka in brass-band style;
-  separate Musik / Geräusche switches; sounds for D-pad navigation and going back
+  separate Musik / Geräusche volumes (off, 1–10, saved); sounds for D-pad
+  navigation and going back
 - ✅ Settings page with house rules (target 11/15/18, Trumpfzwang scope, Guater), saved; hosts share theirs
 - ✅ Statistics (matches played/won), saved with the settings (v3, older files upgrade)
 - ⏳ CPU difficulty levels

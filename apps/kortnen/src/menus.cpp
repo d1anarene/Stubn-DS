@@ -393,13 +393,18 @@ std::vector<OptionRow> AppearanceScreen::optionRows(const Context& ctx) const {
     const Language l = ctx.settings.language;
     const Settings& s = ctx.settings;
     auto onOff = [&](bool v) { return str(l, v ? Text::On : Text::Off); };
+    // Volume: "aus" or "7 / 10".
+    auto volume = [&](int v) {
+        if (v <= 0) return str(l, Text::Off);
+        return std::to_string(v) + " / 10";
+    };
     return {
         {str(l, Text::LanguageLabel), str(l, Text::LanguageName)},
         {str(l, Text::CardDeck), std::string(themes::deckName(s.deckTheme, l))},
         {str(l, Text::CardBack), std::string(themes::backName(s.backTheme, l))},
         {str(l, Text::TableTheme), std::string(themes::tableName(s.tableTheme, l))},
-        {str(l, Text::Music), onOff(s.music)},
-        {str(l, Text::Sound), onOff(s.sound)},
+        {str(l, Text::Music), volume(s.music)},
+        {str(l, Text::Sound), volume(s.sound)},
         {str(l, Text::Animations), onOff(s.animations)},
         {str(l, Text::CardFigures), onOff(s.cardFigures)},
         {str(l, Text::Back), ""},
@@ -423,8 +428,9 @@ MenuOutcome AppearanceScreen::update(const InputFrame& input, Context& ctx) {
         case Row::Deck: s.deckTheme = wrap(s.deckTheme, d, themes::deckCount()); break;
         case Row::Back: s.backTheme = wrap(s.backTheme, d, themes::backCount()); break;
         case Row::Table: s.tableTheme = wrap(s.tableTheme, d, themes::tableCount()); break;
-        case Row::Music: s.music = !s.music; break;
-        case Row::Sound: s.sound = !s.sound; break;
+        // Volumes 0 (off) .. 10; one step per press, wrapping (10 -> off).
+        case Row::Music: s.music = wrap(s.music, d, 11); break;
+        case Row::Sound: s.sound = wrap(s.sound, d, 11); break;
         case Row::Animations: s.animations = !s.animations; break;
         case Row::CardFigures: s.cardFigures = !s.cardFigures; break;
         case Row::Done:
@@ -434,8 +440,8 @@ MenuOutcome AppearanceScreen::update(const InputFrame& input, Context& ctx) {
     }
     themes::select(s.deckTheme, s.backTheme, s.tableTheme);
     art::setCardFigures(s.cardFigures);
-    stubn::audio::setMusicEnabled(s.music);
-    stubn::audio::setEffectsEnabled(s.sound);
+    stubn::audio::setMusicVolume(s.music);
+    stubn::audio::setEffectsVolume(s.sound);
     playSfx(Sfx::Click);
     out.settingsChanged = true;
     out.redraw = {true, true};

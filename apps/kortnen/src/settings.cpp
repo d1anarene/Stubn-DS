@@ -31,6 +31,8 @@ enum Tag : std::uint8_t {
     kWon,
     kCardFigures,
     kMusic,
+    kSoundVolume,  // since 1.0: volumes; kSound/kMusic stay as on/off for older builds
+    kMusicVolume,
 };
 
 std::uint16_t sum16(std::span<const std::uint8_t> d) {
@@ -104,10 +106,12 @@ std::vector<std::uint8_t> encodeSettings(const Settings& s) {
     put(out, kDeck, s.deckTheme);
     put(out, kBack, s.backTheme);
     put(out, kTable, s.tableTheme);
-    put(out, kSound, s.sound);
+    put(out, kSound, s.sound > 0);
     put(out, kAnimations, s.animations);
     put(out, kCardFigures, s.cardFigures);
-    put(out, kMusic, s.music);
+    put(out, kMusic, s.music > 0);
+    put(out, kSoundVolume, s.sound);
+    put(out, kMusicVolume, s.music);
     put(out, kDifficulty, static_cast<int>(s.difficulty));
     put(out, kSpeed, static_cast<int>(s.speed));
     put(out, kManualTricks, s.manualTricks);
@@ -146,10 +150,12 @@ std::optional<Settings> decodeSettings(std::span<const std::uint8_t> d) {
             case kDeck: s.deckTheme = num; break;
             case kBack: s.backTheme = num; break;
             case kTable: s.tableTheme = num; break;
-            case kSound: s.sound = num != 0; break;
+            case kSound: s.sound = num != 0 ? 10 : 0; break;
+            case kSoundVolume: s.sound = num < 0 ? 0 : (num > 10 ? 10 : num); break;
+            case kMusicVolume: s.music = num < 0 ? 0 : (num > 10 ? 10 : num); break;
             case kAnimations: s.animations = num != 0; break;
             case kCardFigures: s.cardFigures = num != 0; break;
-            case kMusic: s.music = num != 0; break;
+            case kMusic: s.music = num != 0 ? 10 : 0; break;
             case kDifficulty: s.difficulty = pick(num, wattn::Difficulty::Hard, wattn::Difficulty::Normal); break;
             case kSpeed: s.speed = pick(num, Speed::Instant, Speed::Normal); break;
             case kManualTricks: s.manualTricks = num != 0; break;

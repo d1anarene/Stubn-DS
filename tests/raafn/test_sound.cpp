@@ -122,6 +122,22 @@ TEST(music_and_effects_switch_off_separately_by_buttons_and_touch) {
     tap(app, t, App::titleButton(3));
     CHECK(stubn::audio::effectsEnabled());
     CHECK(app.screen() == App::Screen::Title);
+    // Volume steps: the "+" and "-" ends by touch, left/right on buttons.
+    const auto r = App::titleButton(2);
+    app.update(t.next(0, true, {r.right() - 8, r.y + 10}));
+    app.update(t.next(0, false));
+    app.update(t.next(0, true, {r.right() - 8, r.y + 10}));
+    app.update(t.next(0, false));
+    CHECK_EQ(stubn::audio::musicVolume(), 3);
+    app.update(t.next(0, true, {r.x + 8, r.y + 10}));
+    app.update(t.next(0, false));
+    CHECK_EQ(stubn::audio::musicVolume(), 2);
+    app.update(t.next(ui::kButtonLeft, false));
+    app.update(t.next(0, false));
+    CHECK_EQ(stubn::audio::musicVolume(), 1);
+    CHECK_EQ(audio.musicLevel, 1);
+    stubn::audio::setMusicEnabled(true);
+    stubn::audio::setEffectsEnabled(true);
 }
 
 TEST_MAIN()
