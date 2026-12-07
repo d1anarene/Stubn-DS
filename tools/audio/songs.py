@@ -126,7 +126,7 @@ s.play("a", echo=True)
 s.play("break")
 
 # --- "Törggelen": an autumn jig (new wine and chestnuts). ------------------
-s = song("kortnen/game3", "Toerggelen", bpm=150, rows_per_bar=12)
+s = song("kortnen/game3", "Törggelen", bpm=150, rows_per_bar=12)
 JIG_BASS = "1.....5....."
 JIG_COMP = "..c.c...c.c."
 JIG_DRUMS = "k.....k....."

@@ -9,7 +9,7 @@ modules with synthesized chip instruments. Maxmod plays them on the DS
 
 Usage:
     python3 tools/audio/make_music.py assets/music            # write all .xm
-    python3 tools/audio/make_music.py assets/music --mp3 DIR  # + previews (ffmpeg)
+    python3 tools/audio/make_music.py assets/music --mp3 DIR  # + titled MP3 previews
 
 Notation
     melody   "E5:4 G5:2 r:2 ~:4"   note:rows, r = rest, ~ = hold longer
@@ -27,11 +27,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from songs import SONGS  # noqa: E402
 
 
-def render_mp3(xm_path, mp3_path, seconds=None):
-    cmd = ["ffmpeg", "-loglevel", "error", "-y", "-i", xm_path]
-    if seconds:
-        cmd += ["-t", str(seconds)]
-    cmd += ["-ac", "2", "-b:a", "160k", mp3_path]
+GAMES = {"kortnen": "Kortnen DS", "raafn": "Raafn DS"}
+
+
+def render_mp3(xm_path, mp3_path, title, album, track):
+    cmd = ["ffmpeg", "-loglevel", "error", "-y", "-i", xm_path, "-ac", "2", "-b:a", "160k",
+           "-metadata", f"title={title}", "-metadata", f"album={album}",
+           "-metadata", "artist=Stubn DS", "-metadata", f"track={track}", mp3_path]
     subprocess.run(cmd, check=True)
 
 
@@ -41,6 +43,7 @@ def main(argv):
         return 1
     out_dir = argv[1]
     mp3_dir = argv[argv.index("--mp3") + 1] if "--mp3" in argv else None
+    tracks = {}
     for song in SONGS:
         path = os.path.join(out_dir, song.file + ".xm")
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -50,8 +53,12 @@ def main(argv):
         print(f"wrote {path} ({len(data)} bytes)")
         if mp3_dir:
             os.makedirs(mp3_dir, exist_ok=True)
-            mp3 = os.path.join(mp3_dir, song.file.replace("/", "-") + ".mp3")
-            render_mp3(path, mp3)
+            game = song.file.split("/")[0]
+            tracks[game] = tracks.get(game, 0) + 1
+            album = GAMES.get(game, game)
+            name = f"{album} - {tracks[game]:02d} {song.title}"
+            mp3 = os.path.join(mp3_dir, name + ".mp3")
+            render_mp3(path, mp3, song.title, album, tracks[game])
             print(f"rendered {mp3}")
     return 0
 

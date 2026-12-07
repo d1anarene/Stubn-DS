@@ -16,7 +16,9 @@ QUALITIES = {  # name -> (third, fifth, seventh) in semitones above the root
 }
 ARP_PARAM = {"": 0x47, "m": 0x37, "7": 0x4A, "m7": 0x3A, "maj7": 0x4B, "dim": 0x36,
              "sus4": 0x57, "5": 0x7C}
-DEFAULT_VOLUME = {"lead": 64, "echo": 20, "arp": 24, "bass": 50, "comp": 30, "extra": 34}
+DEFAULT_VOLUME = {"lead": 64, "echo": 20, "arp": 24, "bass": 50, "comp": 30, "extra": 34,
+                  "second": 42}
+MAJOR_SCALE = (0, 2, 4, 5, 7, 9, 11)
 DRUM = {"k": ("kick", 64), "s": ("snare", 50), "n": ("noise", 40)}
 HAT = {"h": ("hat", 34), "o": ("openhat", 30)}
 
@@ -54,6 +56,32 @@ def in_range(semitone, low):
     return n
 
 
+def harmony_below(n, interval, key, chord):
+    """The second voice under melody note `n`: a diatonic third ("3") or sixth
+    ("6") below in `key`, as brass bands play their melodies. Notes outside
+    the key take the nearest chord tone in that range instead."""
+    tonic = parse_chord(key)[0]
+    scale = [(tonic + d) % 12 for d in MAJOR_SCALE]
+    steps, low, high = {"3": (2, 3, 5), "6": (5, 8, 9)}[interval]
+    if n % 12 in [(x + 1) % 12 for x in scale]:  # note numbers start at C = 1
+        degree = scale.index((n - 1) % 12)
+        below = degree - steps
+        octave = 0
+        while below < 0:
+            below += 7
+            octave += 1
+        pc = scale[below]
+        m = n - ((n - 1 - pc) % 12)
+        return m if n - m >= low else m - 12
+    root, q = chord
+    third, fifth, seventh = QUALITIES[q]
+    tones = {(root + t) % 12 for t in (0, third, fifth, seventh if "7" in q else 0)}
+    for d in range(low, high + 1):
+        if (n - 1 - d) % 12 in tones:
+            return n - d
+    return n - low
+
+
 def parse_melody(text, total_rows, where):
     """Melody tokens -> list per row of None / note number / 'off' / 'hold'."""
     rows = []
@@ -73,11 +101,20 @@ def parse_melody(text, total_rows, where):
     return rows
 
 
+def ascii_title(title):
+    """Module names are plain ASCII: "Törggelen" -> "Toerggelen"."""
+    for k, v in {"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue",
+                 "ß": "ss"}.items():
+        title = title.replace(k, v)
+    return title.encode("ascii", "replace").decode()
+
+
 class Section:
     def __init__(self, bars, chords, lead=None, lead_inst="lead", echo=False, arp=None,
                  bass=None, bass_inst="bass", comp=None, comp_inst="pluck", extra=None,
                  extra_inst="bell", extra_octave=5, drums=None, fill=None, hats=None,
-                 counter=None, counter_inst="thin", volumes=None):
+                 counter=None, counter_inst="thin", second=None, second_inst=None, key=None,
+                 volumes=None):
         self.bars = bars
         self.chords = chords
         self.lead = lead
@@ -96,6 +133,9 @@ class Section:
         self.hats = hats
         self.counter = counter  # second melody, played on the echo channel
         self.counter_inst = counter_inst
+        self.second = second  # "3" / "6": melody in thirds or sixths (echo channel)
+        self.second_inst = second_inst
+        self.key = key
         self.volumes = dict(DEFAULT_VOLUME, **(volumes or {}))
 
 
@@ -125,7 +165,7 @@ class Song:
         inst_names = list(xm.standard_instruments())
         palette = xm.standard_instruments()
         index = {name: i + 1 for i, name in enumerate(inst_names)}
-        mod = xm.Module(self.title, len(CHANNELS), self.speed, self.bpm)
+        mod = xm.Module(ascii_title(self.title), len(CHANNELS), self.speed, self.bpm)
         mod.instruments = [palette[n] for n in inst_names]
         seen = {}
         for pos, (name, opt) in enumerate(self.arrangement):
@@ -183,7 +223,18 @@ class Song:
                         put("echo", r + delay, xm.KEY_OFF)
                     elif n is not None:
                         put("echo", r + delay, shifted(n) + octave, lead_inst, vol["echo"])
-        if sec.counter and not opt.get("echo", sec.echo):
+        second = opt.get("second", sec.second)
+        if sec.lead and second and not opt.get("echo", sec.echo):
+            if not sec.key:
+                raise ValueError(f"{where}: a second voice needs the section's key")
+            inst = opt.get("second_inst", sec.second_inst) or lead_inst
+            for r, n in enumerate(parse_melody(sec.lead, rows, where)):
+                if n == "off":
+                    put("echo", r, xm.KEY_OFF)
+                elif n is not None:
+                    m = harmony_below(n, second, sec.key, chords[r])
+                    put("echo", r, shifted(m) + octave, inst, vol["second"])
+        elif sec.counter and not opt.get("echo", sec.echo):
             for r, n in enumerate(parse_melody(sec.counter, rows, where + " counter")):
                 if n == "off":
                     put("echo", r, xm.KEY_OFF)
@@ -211,11 +262,11 @@ class Song:
         def line(channel, pattern, inst, low, volume):
             if not pattern:
                 return
-            if len(pattern) != rpb:
+            if len(pattern) % rpb:  # one bar, or several bars that repeat
                 raise ValueError(f"{where}: {channel} pattern is {len(pattern)} rows, "
                                  f"bar has {rpb}")
             for r in range(rows):
-                ch = pattern[r % rpb]
+                ch = pattern[r % len(pattern)]
                 root, q = chords[r]
                 if ch == "-":
                     put(channel, r, xm.KEY_OFF)
