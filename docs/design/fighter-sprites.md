@@ -1,145 +1,108 @@
-# Raafn DS — brief for the fighter sprites
+# Raafn DS — generating the fighter sprites with Astra
 
-This brief is for whoever draws the real Raafn fighters (Astra). The game
-runs today with placeholder art: Ötzi and König Laurin were drawn by hand,
-and the nine newer legends reuse Ötzi's body with their own head, torso and
-colours. Everything below can be replaced one legend at a time; the game
-picks up new art without code changes, unless a point says otherwise.
+The Raafn fighters are meant to be redrawn with Astra, the image model.
+This page has the prompts to paste and the rules the results need to meet
+before they can become DS sprites.
 
-References in the repository:
+Image models do not draw on an exact pixel grid: their "pixel art" has
+blurred edges, pixels of uneven size and too many colours, and the same
+character changes a little from pose to pose. So the pictures are a
+starting point. A converter (`tools/fighters/import_sheet.py`, still to be
+written) snaps each sheet to a pixel grid, reduces the colours to the
+legend's palette and cuts the frames. After that the frames get a manual
+touch-up where poses don't match.
 
-- `docs/images/oetzi-moves.gif`: every move of the current Ötzi
-- `docs/images/raafn-duel.png`, `raafn-select.png`: how the fighters look in the game
-- `assets/fighters/oetzi/`: the current art as text files (one character per pixel)
-- `docs/games/raafn.md`: who the legends are and what their specials do
+## How to ask
 
-## Where the sprites appear
+Ask for one legend at a time and use two steps for each:
 
-- **Top screen of the DS, 256 × 192 pixels**, two fighters facing each
-  other on a stage that scrolls sideways. The top 31 pixels hold health
-  bars; the ground line is at y = 182.
-- On screen a fighter is about **65 × 90 pixels** (standing, without a hat).
-  The two fighters are at most 180 pixels apart, so both always fit.
-- The background is a sunset mountain scene in mauve, rose and green-grey.
-  A dark outline around the figure keeps it readable against it.
-- **Select screen:** the bottom screen shows a 58 × 46 crop of each
-  legend's standing pose (head and shoulders). The top screen shows the
-  full figure.
+1. **Reference:** the general block plus the legend's description, asking
+   for *one* standing sprite. Repeat until the look is right.
+2. **Sheet:** attach the reference picture and ask for the sheet of all
+   poses ("same character as in the attached image"). If the poses drift
+   too much, ask for the sheet in two halves (rows 1–2, then rows 3–5).
 
-## Size: one decision first
+Don't name existing games or their characters in the prompts (the project
+makes original art only; see `CLAUDE.md`).
 
-| | Option A: keep the current size | Option B: draw at screen size (recommended) |
-| --- | --- | --- |
-| Canvas per frame | 65 × 60 | about 96 × 96 |
-| On screen | scaled 1.5× | 1:1, exactly as drawn |
-| Look | pixel columns alternate 1 and 2 pixels wide; fine detail turns uneven | crisp pixel art |
-| Work | fewer pixels per frame | more than twice the pixels per frame |
-| Memory | fits as it is | needs compression in the game (I add it) |
+## General block (paste first, every time)
 
-With option B, every pixel Astra draws is one pixel on the DS. All frames
-of one legend use the same canvas size; a wider canvas is fine for the
-Tatzelwurm or for big hats.
+```text
+Pixel-art sprite for a 2D fighting game on the Nintendo DS.
+Strict pixel art: the character is about 64 pixels tall, every pixel is a
+clean square block of the same size (each block 8x8 image pixels), no
+anti-aliasing, no blur, no gradients, no dithering, flat colours only, at
+most 24 colours, a dark 1-pixel outline around the whole figure.
+Side view, the character faces RIGHT, full body, feet visible.
+Plain solid magenta background (#FF00FF) everywhere, no ground, no shadow,
+no text, no labels, no frame, no watermark.
+Warm, slightly humorous storybook style from South Tyrol (Alps), readable
+silhouette, strong colours that stand out against a mauve-and-green
+mountain sunset.
+```
 
-## Technical rules
+## Sheet block (step 2, after the reference)
 
-1. **Draw facing right.** The game mirrors the sprite when the fighter faces
-   left. Anything held in one hand (sabre, whistle, rod) switches hands then.
-   That is normal in 2D fighting games.
-2. **Same canvas and baseline for every frame.** The soles sit on the same
-   row in every standing frame. Mark the x of the point between the feet
-   (the "anchor"). The game places that point on the fighter's position.
-   For a jump, draw the pose only: the game moves the fighter up.
-3. **Transparent background** (PNG with alpha, or one colour named as
-   transparent).
-4. **Colours:** up to **32 per legend**. The DS has 15-bit colour, so
-   values snap to steps of 8 (e.g. #F8C098 instead of #FDC39A). Plain
-   colours, no soft gradients.
-5. **Second costume:** in a mirror match (both players pick the same legend)
-   player 2 is recoloured. Name which colours change (usually the clothes)
-   and give their alternatives, e.g. "red vest → blue vest".
-6. **File format:** a PNG sheet per legend with one frame per cell in a
-   fixed grid, plus a list of frame names in order. An Aseprite file is
-   welcome too. I convert either into the game's format; she does not need
-   to touch code or text files.
-7. **Original art only:** no traced or borrowed sprites (repository rule).
+```text
+Same character as in the attached image, same size, same colours and
+proportions in every cell. A sprite sheet: a grid of 4 columns and 5 rows of
+equal cells, one pose per cell, the character always facing right, the feet
+on the same height in each cell, nothing crossing the cell borders,
+magenta background (#FF00FF).
+Row 1: fighting stance; same stance slightly lower (breathing); walking step
+with legs apart; walking step with legs passing.
+Row 2: winding up a punch; punch fully extended; pulling the punch back;
+knee raised before a kick.
+Row 3: high kick fully extended; recoiling from a hit; guarding with arms up;
+crouching low.
+Row 4: punching low from the crouch; low sweeping kick along the ground;
+tucked in the air mid-jump; falling backwards.
+Row 5: lying on the back knocked out; three empty cells.
+```
 
-## What one legend needs
+## The legends (add after the general block)
 
-Seventeen poses. The game combines them into eleven moves. The timings are
-today's values and can change if the animation needs it.
-
-| Pose | What it shows |
+| Legend | Description to paste |
 | --- | --- |
-| `stand`, `breathe` | fighting stance, and the same slightly lower (idle loop) |
-| `stride`, `pass` | walking: legs apart, legs passing |
-| `coil` | winding up before a punch or kick (also the recovery after a hit) |
-| `strike`, `recover` | punch fully out, and pulling back |
-| `chamber`, `kick` | knee raised, and the kick out |
-| `hit` | recoiling from a hit |
-| `block` | arms up guarding |
-| `crouch` | ducking low (also the crouch guard) |
-| `jab-low` | punch from the crouch |
-| `sweep` | low kick along the ground |
-| `jump` | tucked in the air |
-| `fall`, `ko` | falling over, and lying knocked out (wider than tall) |
+| Ötzi | `A Stone Age iceman from the glacier: wiry, grey hair and beard, fur cape and leather leggings, a copper axe at the belt, bare arms.` |
+| König Laurin | `A small, proud dwarf king of the Rosengarten: golden crown, white beard, purple cape, orange tunic with roses.` |
+| Andreas Hofer | `A Tyrolean innkeeper and folk hero around 1809: broad black felt hat, big black beard, red vest, green braces, white shirt, leather breeches, white stockings, a sabre.` |
+| Krampus | `The Alpine Krampus: shaggy dark-brown fur, curved goat horns, wooden-mask-like face with yellow eyes and a long red tongue, cowbells on the belt, a chain and a birch rod.` |
+| Schlernhexe | `The witch of the Schlern mountain: pale green-grey skin, long grey hair, tall crooked black-purple pointed hat, dark purple dress, a broom.` |
+| Yeti | `A huge friendly-scary yeti: white shaggy fur all over, blue-grey face and hands, big feet, stooped heavy build.` |
+| Dolasilla | `Dolasilla, warrior princess of the Ladin Fanes saga: silver helmet and armour, long golden braid, red skirt, a silver bow and a round shield.` |
+| Pfeifer Huisele | `A sly sorcerer from Merano folklore: long dark coat, black hat with a red feather, black goatee, a small silver whistle.` |
+| Salvan | `Salvan, the wild man of the Dolomite woods: huge brown mane and beard with leaves in it, bare chest, a loincloth of leaves and fur, very muscular.` |
+| Sommerfrischler | `A clumsy summer tourist in the Alps: beige bucket hat, sunglasses, sunburnt pink skin, turquoise shirt with yellow flowers, beige shorts, white socks in sandals, two walking poles.` |
+| Tatzelwurm | `The Tatzelwurm, an Alpine dragon-worm: long green scaly body with two clawed front paws, cat-like head with a snout, small horns, yellow eyes, fiery breath; it stands upright on its body and tail.` |
 
-| Move | Frames (milliseconds) | Hits on |
-| --- | --- | --- |
-| idle | stand 520, breathe 420 (loop) | |
-| walk | stride 85, stand 65, pass 85, breathe 65 (loop) | |
-| punch | coil 50, strike 65, recover 65, stand 50 | strike |
-| kick | coil 65, chamber 85, kick 85, chamber 85, stand 85 | kick |
-| low punch | crouch 50, jab-low 65, crouch 100 | jab-low |
-| low kick | crouch 65, coil 65, sweep 85, crouch 135 | sweep |
-| jump | crouch 50, jump 100, chamber 180, jump 150, crouch 50 | |
-| hit | hit 70, coil 65 | |
-| K.O. | hit 100, fall 140, ko 900 | |
-| block, crouch | one pose held | |
+**Second costume:** in a mirror match player 2 is recoloured (usually the
+clothes). Note which colours to swap, e.g. "red vest → blue vest", or ask
+Astra for the same reference in a second colour scheme.
 
-How far the fist or foot reaches in `strike`, `kick`, `jab-low` and `sweep`
-sets the reach in the game. I measure it from her frames.
+## What the converter needs
 
-**Optional, later:** the specials reuse the punch and kick poses, with the
-effects (icicles, hail, lashes, shields, storms) drawn by the game as simple
-shapes. If Astra wants poses of their own (Salvan's throw, the Yeti's roar,
-Dolasilla's shield, Huisele whistling), up to three extra poses per legend
-are welcome. I add the code for them when they arrive. The same goes for
-effect sprites (icicle, snowball, arrow, hail cloud, about 16 × 16) and for
-a dedicated select-screen portrait.
+- One PNG per sheet, the grid of 4 × 5 equal cells, magenta background.
+- A note of which legend it is (and the colour swap for the second costume).
+- Pixel blocks of even size help most. If they come out uneven, the
+  converter still samples each block at its centre, but detail gets lost.
 
-## The legends
+## On the DS (for reference)
 
-| Legend | Style | Look (open to her ideas) |
-| --- | --- | --- |
-| Ötzi | balanced | Iceman: grey beard, fur and leather, ice axe |
-| König Laurin | trickster | dwarf king: crown, purple cape, rose motifs |
-| Andreas Hofer | strong, slow | black broad hat, big black beard, red vest, green braces, sabre |
-| Krampus | fast | dark fur, horns, long red tongue, chains, bells, birch rod |
-| Schlernhexe | zoner | witch of the Schlern: pointed hat, grey hair, broom |
-| Yeti | heavyweight | white fur, blue-grey face, huge |
-| Dolasilla | quick | Fanes warrior princess: silver armour, golden braid, bow, shield |
-| Pfeifer Huisele | sorcerer | dark coat, hat with a red feather, goatee, whistle |
-| Salvan | grappler | wild man of the woods: mane, beard, leaves, tree trunk |
-| Sommerfrischler | comic relief | summer tourist: bucket hat, sunglasses, sunburn, flowery shirt, walking poles |
-| Tatzelwurm | final boss | dragon-like worm with front paws, green scales, fire; does not have to stand like a person |
+- Top screen 256 × 192; health bars in the top 31 rows; ground at y = 182.
+- On screen a fighter is about 65 × 90 pixels; the converted frames are
+  about 64–96 pixels square. They are drawn 1:1, or the current 65 × 60
+  canvas is kept and scaled 1.5× (decision when the first sheet arrives;
+  1:1 looks crisper and needs compression, see D21/D22).
+- The game mirrors a fighter that faces left; the animation timings and the
+  reach of punches and kicks are set in `assets/fighters/<id>/fighter.txt`.
+- The specials reuse the punch and kick poses with effects drawn by the
+  game. Extra poses for specials (Salvan's throw, the Yeti's roar,
+  Dolasilla's shield) can come later and need a little code.
 
-Characters come from legends, not real people. Humour should not mock any
-group (see the principles in `docs/games/raafn.md`).
+## Licence
 
-## Suggested order
-
-1. **One legend completely** (e.g. Andreas Hofer), so the whole path from
-   her file to the DS is tried once before the bulk of the work.
-2. Ötzi and König Laurin (on the title screen and the first to be seen).
-3. The others in any order; the Tatzelwurm last, since it needs the most
-   special treatment.
-
-## To agree before starting
-
-- Option A or B (size).
-- **Credit and licence for her art.** The code is MIT; the art's licence
-  is not settled. Agree on one (e.g. "all rights reserved, used in Stubn DS"
-  or a Creative Commons licence) and how she is credited in the game and
-  the README.
-- Whether she wants to see and approve the converted sprites on the DS
-  (melonDS) before they are committed.
+Check that the image service's terms let the generated pictures be
+published in this public repository, and record it in `DECISIONS.md` and
+the README's Legal section with the first sheet. The README currently says
+all artwork is original.
