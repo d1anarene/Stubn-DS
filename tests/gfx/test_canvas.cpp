@@ -171,4 +171,28 @@ TEST(origin_shifts_drawing_but_not_the_clip) {
     CHECK_EQ(b.canvas.clip().x, 0);
 }
 
+TEST(fill_circle_is_round_and_symmetric) {
+    std::vector<Color> px(20 * 20, 0);
+    Canvas c(px.data(), 20, 20);
+    c.fillCircle({2, 2}, 16, 1);
+    auto at = [&](int x, int y) { return px[static_cast<std::size_t>(y * 20 + x)]; };
+    // Centre and the middle of each edge are filled; corners are not.
+    CHECK_EQ(at(10, 10), 1);
+    CHECK_EQ(at(2, 9), 1);
+    CHECK_EQ(at(17, 9), 1);
+    CHECK_EQ(at(9, 2), 1);
+    CHECK_EQ(at(9, 17), 1);
+    CHECK_EQ(at(2, 2), 0);
+    CHECK_EQ(at(17, 17), 0);
+    CHECK_EQ(at(1, 9), 0);
+    CHECK_EQ(at(18, 9), 0);
+    // Mirror symmetric both ways.
+    for (int y = 0; y < 20; ++y) {
+        for (int x = 0; x < 20; ++x) {
+            CHECK_EQ(at(x, y), at(19 - x, y));
+            CHECK_EQ(at(x, y), at(x, 19 - y));
+        }
+    }
+}
+
 TEST_MAIN()

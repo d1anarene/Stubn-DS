@@ -67,6 +67,8 @@ public:
 
     /// Rectangle with pixel-art rounded corners (radius 0..8).
     void fillRoundRect(const Rect& r, int radius, Color c);
+    /// Filled disc of `diameter` pixels whose bounding box starts at `topLeft`.
+    void fillCircle(Point topLeft, int diameter, Color c);
 
     /// Draws the set bits of `mask` at (x, y), each scaled to `scale` pixels.
     void drawMask(const Mask16& mask, int x, int y, Color c, int scale = 1);

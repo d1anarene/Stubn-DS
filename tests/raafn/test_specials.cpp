@@ -179,9 +179,8 @@ TEST(punch_kick_special_chain_into_a_combo) {
     int maxCombo = 0;
     for (int i = 0; i < 40; ++i) {
         // Press kick as soon as the punch landed (a real player mashes).
-        const Intent in = fight.fighter(0).connected && fight.fighter(0).move == Move::Punch
-                              ? kick
-                              : Intent{};
+        const Intent in =
+            fight.fighter(0).connected && fight.fighter(0).move == Move::Punch ? kick : Intent{};
         const auto ev = fight.update(in, Intent{});
         if (ev.toFighter[1] == HitResult::Hit) ++hits;
         if (fight.fighter(1).combo > maxCombo) maxCombo = fight.fighter(1).combo;
@@ -325,7 +324,14 @@ TEST(new_labels_fit) {
         const Language lang = static_cast<Language>(l);
         const int pad = App::padRect(Pad::Special).w - 8;
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::Special)) <= pad);
-        CHECK(stubn::gfx::measureText(font, tr(lang, Text::Super)) <= pad);
+        CHECK(stubn::gfx::measureText(font, tr(lang, Text::Super)) <= pad - 14);  // badge
+        CHECK(stubn::gfx::measureText(font, tr(lang, Text::Special)) <= pad - 14);
+        for (Text t : {Text::LowPunch, Text::LowKick, Text::Jump, Text::Crouch}) {
+            const Pad where = t == Text::Jump     ? Pad::Jump
+                              : t == Text::Crouch ? Pad::Crouch
+                                                  : Pad::LowPunch;
+            CHECK(stubn::gfx::measureText(font, tr(lang, t)) <= App::padRect(where).w - 6);
+        }
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::ChooseFighter)) <= 160);
         for (int s = 1; s < kSpecialCount; ++s) {
             const auto name = specialName(lang, static_cast<Special>(s));

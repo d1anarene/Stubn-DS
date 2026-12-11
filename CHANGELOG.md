@@ -30,6 +30,8 @@ hardware checks in `HARDWARE_TESTS.md` before 1.0.
 - Fight steps stay at 60 per second even when drawing is slow.
 - Menu tune and three fight tunes that end and hand over; fight sounds.
 - Remembers language, volumes and the last legend.
+- New touch controller on the bottom screen: a D-pad cross, round punch
+  and kick buttons, a Super button that fills with the meter.
 
 ### Stubn Code (new, prototype)
 - A small code editor for the DS with its own language, Zirbl: type on the
@@ -38,6 +40,7 @@ hardware checks in `HARDWARE_TESTS.md` before 1.0.
   read the buttons; errors name the line in four languages.
 - Six examples (hello, times table, colours, mountains, stars, steering),
   undo, and the program is kept on the card.
+- Dark editor in the evening palette with syntax colours.
 - Built-in help ("Hilfe"): eight short chapters in four languages, each with
   an example to try; full language reference in `docs/apps/zirbl.md`.
 

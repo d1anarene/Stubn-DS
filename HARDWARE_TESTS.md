@@ -207,6 +207,16 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 5. The 1.2 MB ROM loads from the card on DS Lite and DSi without delay.
 - Result: _not yet tested_
 
+### HW-21 — Raafn touch controller
+1. In a duel, play only with the stylus: the D-pad cross (jump, crouch,
+   walk), the round Schlag and Tritt buttons, the low attacks, Spezial,
+   Super and Block all react at once and sink while held.
+2. Super fills from left to right as the meter charges and turns gold with
+   "Super!" when full; Spezial dims while it recharges.
+3. With a fingertip instead of the stylus, neighbouring buttons are not
+   hit by mistake (note which ones are too close).
+- Result: _not yet tested_
+
 ### HW-20 — Stubn Home against a real home
 Needs a Home Assistant with a long-lived token and, if possible, a Shelly
 Gen2 relay; `home.cfg` as in `docs/apps/stubn-home.md`.

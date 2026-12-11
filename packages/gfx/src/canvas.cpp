@@ -28,7 +28,11 @@ int cornerInset(int radius, int row) {
 }  // namespace
 
 Canvas::Canvas(Color* pixels, int width, int height, int stride)
-    : pixels_(pixels), width_(width), height_(height), stride_(stride), clip_{0, 0, width, height} {}
+    : pixels_(pixels),
+      width_(width),
+      height_(height),
+      stride_(stride),
+      clip_{0, 0, width, height} {}
 
 Color Canvas::pixel(int x, int y) const {
     if (x < 0 || y < 0 || x >= width_ || y >= height_) return 0;
@@ -42,11 +46,17 @@ void Canvas::setPixel(int x, int y, Color c) {
     pixels_[y * stride_ + x] = c;
 }
 
-void Canvas::setClip(const Rect& r) { clip_ = r.intersect(bounds()); }
+void Canvas::setClip(const Rect& r) {
+    clip_ = r.intersect(bounds());
+}
 
-void Canvas::resetClip() { clip_ = bounds(); }
+void Canvas::resetClip() {
+    clip_ = bounds();
+}
 
-void Canvas::clear(Color c) { fillRect(bounds(), c); }
+void Canvas::clear(Color c) {
+    fillRect(bounds(), c);
+}
 
 void Canvas::fillRect(const Rect& r, Color c) {
     Rect a = Rect{r.x - origin_.x, r.y - origin_.y, r.w, r.h}.intersect(clip_);
@@ -64,9 +74,13 @@ void Canvas::strokeRect(const Rect& r, Color c, int t) {
     fillRect({r.right() - t, r.y + t, t, r.h - 2 * t}, c);
 }
 
-void Canvas::hline(int x, int y, int w, Color c) { fillRect({x, y, w, 1}, c); }
+void Canvas::hline(int x, int y, int w, Color c) {
+    fillRect({x, y, w, 1}, c);
+}
 
-void Canvas::vline(int x, int y, int h, Color c) { fillRect({x, y, 1, h}, c); }
+void Canvas::vline(int x, int y, int h, Color c) {
+    fillRect({x, y, 1, h}, c);
+}
 
 void Canvas::fillRoundRect(const Rect& r, int radius, Color c) {
     radius = std::min({radius, r.w / 2, r.h / 2});
@@ -74,6 +88,20 @@ void Canvas::fillRoundRect(const Rect& r, int radius, Color c) {
         int fromEdge = std::min(row, r.h - 1 - row);
         int inset = fromEdge < radius ? cornerInset(radius, fromEdge) : 0;
         hline(r.x + inset, r.y + row, r.w - 2 * inset, c);
+    }
+}
+
+void Canvas::fillCircle(Point topLeft, int diameter, Color c) {
+    // Work in half pixels so even diameters are centred between pixels:
+    // a row's span is every x with (2x+1-d)^2 + (2y+1-d)^2 <= d^2.
+    const int d = diameter;
+    for (int y = 0; y < d; ++y) {
+        const int dy = 2 * y + 1 - d;
+        // Widest span of the same parity as d that stays inside.
+        int w = d;
+        while (w > 0 && (w - 1) * (w - 1) + dy * dy > d * d) w -= 2;
+        if (w <= 0) continue;
+        hline(topLeft.x + (d - w) / 2, topLeft.y + y, w, c);
     }
 }
 
@@ -92,11 +120,12 @@ void Canvas::drawMask(const Mask16& mask, int x, int y, Color c, int scale) {
 }
 
 void Canvas::drawSprite(const Sprite& sprite, int x, int y, int scale) {
-    drawIndexed(sprite.pixels, sprite.width, sprite.height, sprite.width, sprite.palette, x, y, scale);
+    drawIndexed(sprite.pixels, sprite.width, sprite.height, sprite.width, sprite.palette, x, y,
+                scale);
 }
 
-void Canvas::drawIndexed(const std::uint8_t* pixels, int width, int height, int stride, const Color* palette, int x,
-                         int y, int scale, bool flipX) {
+void Canvas::drawIndexed(const std::uint8_t* pixels, int width, int height, int stride,
+                         const Color* palette, int x, int y, int scale, bool flipX) {
     for (int sy = 0; sy < height; ++sy) {
         const std::uint8_t* px = pixels + sy * stride;
         for (int sx = 0; sx < width; ++sx) {

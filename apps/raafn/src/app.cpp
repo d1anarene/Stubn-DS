@@ -6,8 +6,8 @@
 
 #include "stage.hpp"
 #include "stubn/audio/audio.hpp"
-#include "stubn/storage/file.hpp"
 #include "stubn/gfx/font.hpp"
+#include "stubn/storage/file.hpp"
 #include "stubn/ui/theme.hpp"
 #include "stubn/ui/widgets.hpp"
 
@@ -29,21 +29,15 @@ namespace {
 
 constexpr int kW = gfx::kScreenWidth;
 constexpr int kH = gfx::kScreenHeight;
-constexpr int kKoPause = 150;  // frames before the partner gets up again
+constexpr int kKoPause = 150;     // frames before the partner gets up again
 constexpr int kTitleButtons = 5;  // duel, training, music, sounds, language
 
-void play(Sfx sfx) { stubn::audio::playEffect(static_cast<int>(sfx)); }
+void play(Sfx sfx) {
+    stubn::audio::playEffect(static_cast<int>(sfx));
+}
 
 bool inside(const Rect& r, gfx::Point p) {
     return p.x >= r.x && p.y >= r.y && p.x < r.right() && p.y < r.bottom();
-}
-
-void drawArrow(Canvas& c, const Rect& r, bool right, gfx::Color color) {
-    const int cx = r.x + r.w / 2, cy = r.y + (r.h - tok::size::buttonDepth) / 2;
-    for (int i = 0; i < 8; ++i) {
-        const int x = right ? cx - 4 + i : cx + 3 - i;
-        c.vline(x, cy - 7 + i, 15 - 2 * i, color);
-    }
 }
 
 }  // namespace
@@ -136,31 +130,33 @@ void App::sounds(const Fight::Events& events) {
 }
 
 Rect App::padRect(Pad p) {
+    // Left: a D-pad cross with wide up/down arms (their labels are long).
+    // Right: round punch and kick, then low attacks, specials and block.
     switch (p) {
         case Pad::Jump:
-            return {6, 48, 76, 31};
-        case Pad::Punch:
-            return {90, 48, 76, 31};
-        case Pad::Kick:
-            return {174, 48, 76, 31};
+            return {20, 38, 68, 40};
         case Pad::Crouch:
-            return {6, 98, 76, 31};
-        case Pad::LowPunch:
-            return {90, 98, 76, 31};
-        case Pad::LowKick:
-            return {174, 98, 76, 31};
+            return {20, 126, 68, 40};
         case Pad::Left:
-            return {6, 148, 76, 34};
+            return {2, 80, 38, 44};
         case Pad::Right:
-            return {90, 148, 76, 34};
-        case Pad::Block:
-            return {174, 148, 76, 34};
-        case Pad::Back:
-            return {6, 4, 76, 25};
+            return {68, 80, 38, 44};
+        case Pad::Punch:
+            return {115, 36, 56, 56};
+        case Pad::Kick:
+            return {189, 36, 56, 56};
+        case Pad::LowPunch:
+            return {108, 98, 70, 26};
+        case Pad::LowKick:
+            return {182, 98, 70, 26};
         case Pad::Special:
-            return {90, 4, 76, 25};
+            return {108, 130, 70, 28};
         case Pad::Super:
-            return {174, 4, 76, 25};
+            return {182, 130, 70, 28};
+        case Pad::Block:
+            return {108, 164, 144, 26};
+        case Pad::Back:
+            return {4, 3, 60, 26};
         default:
             return {};
     }
@@ -243,7 +239,8 @@ Redraw App::updateTitle(const InputFrame& in) {
     }
     if (in.isPressed(stubn::ui::kButtonA)) activate = focus_;
     int step = 0;  // volume buttons: -1 / +1, 0 = one up, wrapping to off
-    if ((focus_ == 2 || focus_ == 3) && in.isRepeated(stubn::ui::kButtonLeft | stubn::ui::kButtonRight)) {
+    if ((focus_ == 2 || focus_ == 3) &&
+        in.isRepeated(stubn::ui::kButtonLeft | stubn::ui::kButtonRight)) {
         activate = focus_;
         step = in.isRepeated(stubn::ui::kButtonLeft) ? -1 : 1;
     }
@@ -318,8 +315,7 @@ Redraw App::updateArena(const InputFrame& in) {
                 // A win brings the next legend; a defeat the rematch.
                 if (duel_.winner == 0) rival_ = (rival() + 1) % kFighters;
                 enterArena(Screen::Duel);
-            }
-            else
+            } else
                 startRound(Screen::Duel);
             return {true, true};
         }
@@ -472,7 +468,7 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
                    music ? stubn::audio::musicVolume() : stubn::audio::effectsVolume()),
             ButtonVariant::Secondary, {focus_ == i, false});
         const int cy = r.y + (r.h - tok::size::buttonDepth) / 2;
-        bottom.fillRect({r.x + 10, cy - 1, 9, 3}, col::ink);  // "-"
+        bottom.fillRect({r.x + 10, cy - 1, 9, 3}, col::ink);        // "-"
         bottom.fillRect({r.right() - 19, cy - 1, 9, 3}, col::ink);  // "+"
         bottom.fillRect({r.right() - 16, cy - 4, 3, 9}, col::ink);
     }
@@ -480,8 +476,8 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
                           {focus_ == 4, false});
     stubn::ui::drawButtonHint(bottom, 8, kH - 18, "A", tr(lang_, Text::Select), col::paper,
                               col::paper, col::woodDeep);
-    gfx::drawTextIn(bottom, font, "v" RAAFN_VERSION, {kW - 80, kH - 18, 74, 14},
-                    gfx::hex(0x8B7F96), gfx::Align::Right);
+    gfx::drawTextIn(bottom, font, "v" RAAFN_VERSION, {kW - 80, kH - 18, 74, 14}, gfx::hex(0x8B7F96),
+                    gfx::Align::Right);
 }
 
 void App::drawSelect(Canvas& top, Canvas& bottom) {
@@ -506,15 +502,15 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
         Special move;
     };
     const std::string low = std::string(tr(lang_, Text::Crouch)) + " + X";
-    const Line lines[] = {{"X", moves.special}, {low.c_str(), moves.lowSpecial},
-                          {"Y", moves.ultimate}};
+    const Line lines[] = {
+        {"X", moves.special}, {low.c_str(), moves.lowSpecial}, {"Y", moves.ultimate}};
     for (int i = 0; i < 3; ++i) {
         const int y = 60 + i * 22;
-        gfx::drawTextIn(top, font, lines[i].key, {panel.x + 6, y, panel.w - 12, 10}, col::paperShade,
-                        gfx::Align::Left);
+        gfx::drawTextIn(top, font, lines[i].key, {panel.x + 6, y, panel.w - 12, 10},
+                        col::paperShade, gfx::Align::Left);
         gfx::drawTextIn(top, font, specialName(lang_, lines[i].move),
-                        {panel.x + 6, y + 9, panel.w - 12, 12},
-                        i == 2 ? col::brass : col::paper, gfx::Align::Left);
+                        {panel.x + 6, y + 9, panel.w - 12, 12}, i == 2 ? col::brass : col::paper,
+                        gfx::Align::Left);
     }
     // Duel: who the CPU sends; the last legend is the final boss.
     std::string footer;
@@ -537,15 +533,15 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
         const bool on = i == pick_;
         bottom.fillRoundRect(r, tok::radius::md, on ? col::brass : gfx::hex(0x2A2431));
         const Rect inner{r.x + 3, r.y + 3, r.w - 6, r.h - 6};
-        bottom.fillRoundRect(inner, tok::radius::md,
-                             i == kFighters - 1 ? gfx::hex(0x4A2E36)
-                                                : gfx::hex(on ? 0x5A4E68 : 0x30293C));
+        bottom.fillRoundRect(
+            inner, tok::radius::md,
+            i == kFighters - 1 ? gfx::hex(0x4A2E36) : gfx::hex(on ? 0x5A4E68 : 0x30293C));
         // Portrait: head and shoulders of the idle pose at 1x.
         const FighterArt& legend = rosterArt(i);
         const gfx::AnimFrame& fr = legend.move(Move::Idle).clip.frames[0];
         bottom.setClip(inner);
-        bottom.drawIndexed(fr.pixels, legend.width, legend.height, legend.width,
-                           legend.palettes[0], r.x + r.w / 2 - 26, r.y + 2);
+        bottom.drawIndexed(fr.pixels, legend.width, legend.height, legend.width, legend.palettes[0],
+                           r.x + r.w / 2 - 26, r.y + 2);
         bottom.resetClip();
     }
 }
@@ -623,14 +619,63 @@ void App::drawArenaTop(Canvas& top) {
     }
 }
 
+namespace {
+
+// The fight controller: a dark arcade panel.
+constexpr gfx::Color kPanel = gfx::hex(0x211B29);
+constexpr gfx::Color kPanelLine = gfx::hex(0x3A3046);
+constexpr gfx::Color kKey = gfx::hex(0x4A3F58);  ///< D-pad arms, block
+constexpr gfx::Color kKeyHeld = gfx::hex(0x6A5A7E);
+constexpr gfx::Color kKeyShade = gfx::hex(0x17131D);
+constexpr gfx::Color kIce = gfx::hex(0x6FD0F0);  ///< Ultimate meter
+
+/// A flat key with a 2 px shadow that disappears while held.
+void drawKey(Canvas& c, Rect r, gfx::Color face, bool held) {
+    c.fillRoundRect({r.x, r.y + 2, r.w, r.h - 2}, 6, kKeyShade);
+    if (!held)
+        r.h -= 2;
+    else
+        r.y += 2, r.h -= 2;
+    c.fillRoundRect(r, 6, face);
+}
+
+/// A round arcade button with a rim, a highlight and its key badge.
+void drawRound(Canvas& c, const Rect& r, gfx::Color face, gfx::Color rim, std::string_view label,
+               gfx::Color text, std::string_view badge, bool held) {
+    const int d = r.w;
+    const int sink = held ? 2 : 0;
+    c.fillCircle({r.x, r.y + 3}, d - 1, kKeyShade);
+    c.fillCircle({r.x, r.y + sink}, d - 1, rim);
+    c.fillCircle({r.x + 3, r.y + 3 + sink}, d - 7, face);
+    if (!held)
+        c.fillRoundRect({r.x + d / 2 - 9, r.y + 8, 10, 4}, 2, gfx::mix(face, col::white, 60));
+    gfx::drawTextIn(c, stubnSans(), label, {r.x, r.y + sink + 2, d, d - 4}, text);
+    stubn::ui::drawButtonHint(c, r.x + d / 2 - 4, r.y + d - 14 + sink, badge, "", text,
+                              gfx::mix(face, kKeyShade, 50), col::white);
+}
+
+/// A filled triangle pointing in (dx, dy), 7 px long, centred on `m`.
+void drawTriangle(Canvas& c, gfx::Point m, int dx, int dy, gfx::Color color) {
+    for (int i = 0; i < 7; ++i) {
+        if (dx != 0) {
+            c.vline(m.x + dx * (3 - i), m.y - i, 2 * i + 1, color);
+        } else {
+            c.hline(m.x - i, m.y + dy * (3 - i), 2 * i + 1, color);
+        }
+    }
+}
+
+}  // namespace
+
 void App::drawArenaBottom(Canvas& bottom) {
     const auto& font = stubnSans();
-    bottom.clear(gfx::hex(0x382F40));
-    bottom.fillRect({0, 0, kW, 33}, gfx::hex(0x2A2431));
-    bottom.hline(0, 32, kW, gfx::hex(0x8B6B66));
+    bottom.clear(kPanel);
     auto held = [&](Pad p) { return ((padHeld_ >> static_cast<int>(p)) & 1u) != 0; };
-    stubn::ui::drawButton(bottom, padRect(Pad::Back), tr(lang_, Text::Back),
-                          ButtonVariant::Secondary, {});
+    {
+        const Rect r = padRect(Pad::Back);
+        drawKey(bottom, r, kKey, false);
+        gfx::drawTextIn(bottom, font, tr(lang_, Text::Back), {r.x, r.y, r.w, r.h - 2}, col::paper);
+    }
     if (duel_.roundOver) {
         gfx::drawTextIn(bottom, font, tr(lang_, Text::FirstToTwo), {88, 4, 160, 25}, col::paper,
                         gfx::Align::Right);
@@ -639,59 +684,113 @@ void App::drawArenaBottom(Canvas& bottom) {
         if (duel_.winner == 1) result = duel_.complete() ? Text::Defeat : Text::LostRound;
         gfx::drawTextIn(bottom, font, tr(lang_, result), {0, 49, kW, 32}, col::brass,
                         gfx::Align::Center, 2);
-        stubn::ui::drawButton(bottom, continueButton(),
-                              tr(lang_, !duel_.complete()  ? Text::Continue
-                                        : duel_.winner == 0 ? Text::NextRival
-                                                            : Text::Rematch),
-                              ButtonVariant::Primary, {true, false});
-        stubn::ui::drawButtonHint(bottom, 8, 171, "A", tr(lang_, Text::Select), col::paper,
-                                  col::paper, col::woodDeep);
+        stubn::ui::drawPill(bottom, continueButton(),
+                            tr(lang_, !duel_.complete()   ? Text::Continue
+                                      : duel_.winner == 0 ? Text::NextRival
+                                                          : Text::Rematch),
+                            stubn::ui::PillVariant::Primary, {true, false});
+        stubn::ui::drawButtonHint(bottom, 8, 171, "A", tr(lang_, Text::Select), col::paper, kKey,
+                                  col::white);
         return;
     }
-    struct Control {
-        Pad pad;
-        Text label;
-        const char* key;
-    };
-    static constexpr Control controls[] = {{Pad::Jump, Text::Jump, ""},
-                                           {Pad::Punch, Text::Punch, "A"},
-                                           {Pad::Kick, Text::Kick, "B"},
-                                           {Pad::Crouch, Text::Crouch, ""},
-                                           {Pad::LowPunch, Text::LowPunch, "+ A"},
-                                           {Pad::LowKick, Text::LowKick, "+ B"},
-                                           {Pad::Block, Text::Block, "R / L"}};
-    for (auto c : controls) {
-        const Rect r = padRect(c.pad);
-        const bool low = c.pad == Pad::LowPunch || c.pad == Pad::LowKick;
-        if (low || c.pad == Pad::Jump || c.pad == Pad::Crouch) {
-            const int cx = r.x + r.w / 2 - (low ? 12 : 0);
-            for (int i = 0; i < 4; ++i)
-                bottom.hline(cx - i, r.y - (c.pad == Pad::Jump ? 11 - i : 6 + i), i * 2 + 1,
-                             col::paper);
-        }
-        gfx::drawTextIn(bottom, font, c.key, {r.x + (low ? 6 : 0), r.y - 14, r.w, 12}, col::paper);
-        stubn::ui::drawButton(bottom, r, tr(lang_, c.label),
-                              (c.pad == Pad::Punch || c.pad == Pad::Kick)
-                                  ? ButtonVariant::Primary
-                                  : ButtonVariant::Secondary,
-                              {false, held(c.pad)});
-    }
-    gfx::drawTextIn(bottom, font, tr(lang_, Text::Move), {6, 134, 160, 12}, col::paper);
+
+    // The mode, in the header.
     const Fighter& me = fight_.fighter(0);
-    const bool full = me.meter >= kMaxMeter;
-    stubn::ui::drawButton(bottom, padRect(Pad::Special), tr(lang_, Text::Special),
-                          ButtonVariant::Secondary, {false, held(Pad::Special)});
-    stubn::ui::drawButton(bottom, padRect(Pad::Super), tr(lang_, Text::Super),
-                          full ? ButtonVariant::Primary : ButtonVariant::Secondary,
-                          {false, held(Pad::Super)});
-    const Rect sr = padRect(Pad::Super);
-    bottom.fillRect({sr.x + 4, 30, sr.w - 8, 2}, col::inkSoft);
-    bottom.fillRect({sr.x + 4, 30, (sr.w - 8) * me.meter / kMaxMeter, 2}, gfx::hex(0x6FD0F0));
-    for (Pad p : {Pad::Left, Pad::Right}) {
-        Rect r = padRect(p);
-        stubn::ui::drawButton(bottom, r, "", ButtonVariant::Secondary, {false, held(p)});
-        if (held(p)) r.y += tok::size::buttonDepth;
-        drawArrow(bottom, r, p == Pad::Right, col::ink);
+    gfx::drawTextIn(bottom, font,
+                    tr(lang_, screen_ == Screen::Duel ? Text::FirstToTwo : Text::Training),
+                    {70, 3, 180, 26}, gfx::mix(col::paper, kPanel, 55), gfx::Align::Right);
+    bottom.hline(0, 32, kW, kPanelLine);
+
+    // D-pad: arms, the hub, arrows and labels.
+    const Rect up = padRect(Pad::Jump), down = padRect(Pad::Crouch);
+    const Rect left = padRect(Pad::Left), right = padRect(Pad::Right);
+    bottom.fillRoundRect({left.right(), left.y, right.x - left.right(), left.h}, 2, kKey);
+    for (Pad p : {Pad::Jump, Pad::Crouch, Pad::Left, Pad::Right}) {
+        drawKey(bottom, padRect(p), held(p) ? kKeyHeld : kKey, held(p));
+    }
+    bottom.fillCircle({left.right() + 4, left.y + 12}, 20, kKeyShade);
+    const int s = 2;
+    drawTriangle(bottom, {up.x + up.w / 2, up.y + 11 + (held(Pad::Jump) ? s : 0)}, 0, -1,
+                 col::paper);
+    gfx::drawTextIn(bottom, font, tr(lang_, Text::Jump),
+                    {up.x, up.y + 20 + (held(Pad::Jump) ? s : 0), up.w, 14}, col::paper);
+    drawTriangle(bottom, {down.x + down.w / 2, down.y + 25 + (held(Pad::Crouch) ? s : 0)}, 0, 1,
+                 col::paper);
+    gfx::drawTextIn(bottom, font, tr(lang_, Text::Crouch),
+                    {down.x, down.y + 3 + (held(Pad::Crouch) ? s : 0), down.w, 14}, col::paper);
+    drawTriangle(bottom, {left.x + left.w / 2, left.y + 20 + (held(Pad::Left) ? s : 0)}, -1, 0,
+                 col::paper);
+    drawTriangle(bottom, {right.x + right.w / 2, right.y + 20 + (held(Pad::Right) ? s : 0)}, 1, 0,
+                 col::paper);
+    gfx::drawTextIn(bottom, font, tr(lang_, Text::Move), {2, 172, 104, 14},
+                    gfx::mix(col::paper, kPanel, 55));
+
+    // Punch and kick: the big round buttons.
+    drawRound(bottom, padRect(Pad::Punch), col::red, col::redDark, tr(lang_, Text::Punch),
+              col::white, "A", held(Pad::Punch));
+    drawRound(bottom, padRect(Pad::Kick), col::brass, col::brassDark, tr(lang_, Text::Kick),
+              col::ink, "B", held(Pad::Kick));
+
+    // Low attacks: the same colours, darker.
+    for (Pad p : {Pad::LowPunch, Pad::LowKick}) {
+        const bool punch = p == Pad::LowPunch;
+        const Rect r = padRect(p);
+        drawKey(bottom, r,
+                held(p) ? kKeyHeld : gfx::mix(punch ? col::redDark : col::brassDark, kKey, 40),
+                held(p));
+        const int y = r.y + (held(p) ? 2 : 0);
+        const std::string_view label = tr(lang_, punch ? Text::LowPunch : Text::LowKick);
+        // The "low" arrow only where the label leaves room for it.
+        const bool arrow = gfx::measureText(font, label) <= r.w - 20;
+        if (arrow) {
+            drawTriangle(bottom, {r.x + 9, y + 10}, 0, 1,
+                         punch ? gfx::mix(col::red, col::white, 40) : col::brass);
+        }
+        const int tx = arrow ? r.x + 16 : r.x;
+        gfx::drawTextIn(bottom, font, label, {tx, y, r.right() - tx, r.h - 2}, col::paper);
+    }
+
+    // Special (X): ice blue, dim while it recharges.
+    {
+        const Rect r = padRect(Pad::Special);
+        const bool ready = me.cooldown == 0;
+        drawKey(bottom, r, ready ? gfx::hex(0x3A8FC0) : kKey, held(Pad::Special));
+        const int y = r.y + (held(Pad::Special) ? 2 : 0);
+        gfx::drawTextIn(bottom, font, tr(lang_, Text::Special), {r.x + 14, y, r.w - 16, r.h - 2},
+                        ready ? col::white : gfx::mix(col::paper, kKey, 50));
+        stubn::ui::drawButtonHint(bottom, r.x + 4, y + 8, "X", "", col::paper, kKeyShade,
+                                  col::white);
+    }
+    // Super (Y): the button fills up with the meter and glows when full.
+    {
+        const Rect r = padRect(Pad::Super);
+        const bool full = me.meter >= kMaxMeter;
+        drawKey(bottom, r, kKey, held(Pad::Super));
+        const int y = r.y + (held(Pad::Super) ? 2 : 0);
+        const Rect face{r.x, y, r.w, r.h - 2};
+        const int fill = full ? face.w : face.w * me.meter / kMaxMeter;
+        if (fill > 0) {
+            bottom.setClip({face.x, face.y, fill, face.h});
+            bottom.fillRoundRect(face, 6, full ? col::brass : gfx::mix(kIce, kKey, 45));
+            bottom.resetClip();
+        }
+        gfx::drawTextIn(
+            bottom, font,
+            full ? std::string(tr(lang_, Text::Super)) + "!" : std::string(tr(lang_, Text::Super)),
+            {face.x + 14, face.y, face.w - 16, face.h}, full ? col::ink : col::paper);
+        stubn::ui::drawButtonHint(bottom, r.x + 4, y + 8, "Y", "", col::paper, kKeyShade,
+                                  col::white);
+    }
+    // Block (R / L), wide.
+    {
+        const Rect r = padRect(Pad::Block);
+        drawKey(bottom, r, held(Pad::Block) ? kKeyHeld : kKey, held(Pad::Block));
+        const int y = r.y + (held(Pad::Block) ? 2 : 0);
+        gfx::drawTextIn(bottom, font, tr(lang_, Text::Block), {r.x, y, r.w, r.h - 2}, col::paper);
+        stubn::ui::drawButtonHint(bottom, r.x + 6, y + 7, "L", "", col::paper, kKeyShade,
+                                  col::white);
+        stubn::ui::drawButtonHint(bottom, r.right() - 15, y + 7, "R", "", col::paper, kKeyShade,
+                                  col::white);
     }
 }
 
