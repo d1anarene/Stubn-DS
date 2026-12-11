@@ -1,10 +1,10 @@
-# Raafn DS — generating the fighter sprites with Astra
+# Raafn DS — generating the fighter sprites with GPT 6.2 Sol
 
-The Raafn fighters are meant to be redrawn with Astra, the image model.
+The Raafn fighters are meant to be redrawn with GPT 6.2 Sol.
 This page has the prompts to paste and the rules the results need to meet
 before they can become DS sprites.
 
-Image models do not draw on an exact pixel grid: their "pixel art" has
+AI-generated images do not draw on an exact pixel grid: their "pixel art" has
 blurred edges, pixels of uneven size and too many colours, and the same
 character changes a little from pose to pose. So the pictures are a
 starting point. A converter (`tools/fighters/import_sheet.py`, still to be
@@ -78,7 +78,7 @@ Row 5: lying on the back knocked out; three empty cells.
 
 **Second costume:** in a mirror match player 2 is recoloured (usually the
 clothes). Note which colours to swap, e.g. "red vest → blue vest", or ask
-Astra for the same reference in a second colour scheme.
+GPT 6.2 Sol for the same reference in a second colour scheme.
 
 ## What the converter needs
 

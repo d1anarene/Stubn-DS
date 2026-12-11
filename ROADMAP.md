@@ -129,7 +129,7 @@ Concept and roster: `docs/games/raafn.md`.
   CPU uses them
 - ✅ Remembers language, volumes and the last legend (`/data/raafn/settings.dat`)
 - ✅ **Full roster**: eleven legends with placeholder art (Ötzi's body
-  parts with their own head, torso and palette, until Astra draws the real
+  parts with their own head, torso and palette, until GPT 6.2 Sol draws the real
   sprites), two specials and an ultimate each (data-driven, decision D22),
   CPU tactics and names in four languages:
   - ✅ Andreas Hofer: strong and slow (sabre, beard ram, Schützen volley)
@@ -143,7 +143,7 @@ Concept and roster: `docs/games/raafn.md`.
   - ✅ Tatzelwurm: final boss of the CPU line-up (fire breath, burrow, firestorm)
   - ✅ Character select: grid with portraits; duels send the roster in turn
     (a win brings the next legend, a defeat the rematch)
-  - ⏳ Real sprites generated with Astra (prompts in `docs/design/fighter-sprites.md`), sheet importer, per-special poses
+  - ⏳ Real sprites generated with GPT 6.2 Sol (prompts in `docs/design/fighter-sprites.md`), sheet importer, per-special poses
   - ⏳ Balance pass on hardware (HW-19)
 - ⏳ More stages: Bozner Lauben, Sellajoch, Törggele parlour, the Ötzi
   glacier, Schlern
