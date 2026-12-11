@@ -23,6 +23,18 @@ struct ButtonState {
 void drawButton(gfx::Canvas& canvas, const gfx::Rect& r, std::string_view label,
                 ButtonVariant variant, ButtonState state);
 
+/// Flat buttons of the evening palette (tool apps: Stubn Home, Stubn Code).
+enum class PillVariant {
+    Primary,    ///< Main action: lamp amber with dark text.
+    Secondary,  ///< Other actions: raised surface with light text.
+    Quiet,      ///< Unavailable for now: no face, dim text.
+};
+
+/// Draws a flat rounded button filling `r`. Focus is a 2-px white ring
+/// inside `r`; pressed (or "current", e.g. the open chapter) darkens it.
+void drawPill(gfx::Canvas& canvas, const gfx::Rect& r, std::string_view label, PillVariant variant,
+              ButtonState state);
+
 /// Draws a round controller-button badge such as (A) followed by `label`.
 /// Returns the x coordinate after the label.
 int drawButtonHint(gfx::Canvas& canvas, int x, int y, std::string_view badge,

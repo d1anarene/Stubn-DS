@@ -88,8 +88,11 @@ state can be read from across the room.
 | `violet` | `#B592FF` | Scenes and scripts |
 | `alert` | `#FF6B6B` | Errors |
 
-Buttons here are flat rounded pills (no wooden lip), focus is a 2-px white
-ring, and text on `lamp`/`mint` is `night`.
+Used by Stubn Home and Stubn Code. Buttons here are flat rounded pills
+(`ui::drawPill`, no wooden lip), focus is a 2-px white ring, and text on
+`lamp`/`mint` is `night`. In the Zirbl editor the syntax colours come from
+the same palette: keywords `sky`, text in quotes `mint`, numbers `lamp`,
+comments `muted`.
 
 ## Typography
 

@@ -9,7 +9,7 @@ namespace scode {
 
 namespace {
 
-namespace c = stubn::ui::tokens::color;
+namespace e = stubn::ui::tokens::evening;
 using stubn::ui::kButtonA;
 using stubn::ui::kButtonDown;
 using stubn::ui::kButtonLeft;
@@ -166,47 +166,52 @@ void CodeKeys::draw(gfx::Canvas& cv) const {
             const bool pressed = row == pressedRow_ && col == pressedCol_;
             const bool special =
                 row == kRows - 1 || (row > 0 && col >= 10) || (row == 3 && col >= 7);
-            gfx::Color face = special ? c::paperShade : c::white;
-            if (row == kRows - 1 && col == 0 && shift_) face = c::brass;
-            const int lip = pressed ? 0 : 2;
-            cv.fillRoundRect({k.x, k.y + 2, k.w, k.h - 2}, 2, c::woodDark);
-            cv.fillRoundRect({k.x, k.y + 2 - lip, k.w, k.h - 2}, 2, pressed ? c::paperShade : face);
-            const gfx::Rect face2{k.x, k.y + 2 - lip, k.w, k.h - 2};
+            const bool shifted = row == kRows - 1 && col == 0 && shift_;
+            gfx::Color face = special ? gfx::mix(e::raised, e::line, 50) : e::raised;
+            if (shifted) face = e::lamp;
+            if (pressed) face = e::line;
+            const gfx::Color ink = shifted ? e::night : e::text;
+            const bool focused = row == row_ && col == col_;
+            if (focused) {
+                cv.fillRoundRect(k, 4, e::text);
+                cv.fillRoundRect(k.inset(1), 3, face);
+            } else {
+                cv.fillRoundRect(k, 4, face);
+            }
+            const gfx::Rect face2 = k;
             const gfx::Point m{face2.x + face2.w / 2, face2.y + face2.h / 2};
             if (row < kRows - 1 || col == 0) {
-                gfx::drawTextIn(cv, font, label(row, col), face2, c::ink);
+                gfx::drawTextIn(cv, font, label(row, col), face2, ink);
             } else {
                 switch (kBottom[col]) {
                     case Action::Space:
-                        cv.hline(m.x - 10, m.y + 3, 21, c::inkSoft);
+                        cv.hline(m.x - 10, m.y + 3, 21, e::muted);
                         break;
                     case Action::Enter:
-                        cv.vline(m.x + 5, m.y - 4, 6, c::ink);
-                        cv.hline(m.x - 3, m.y + 1, 9, c::ink);
-                        drawArrow(cv, {m.x - 4, m.y + 1}, -1, 0, c::ink);
+                        cv.vline(m.x + 5, m.y - 4, 6, e::text);
+                        cv.hline(m.x - 3, m.y + 1, 9, e::text);
+                        drawArrow(cv, {m.x - 4, m.y + 1}, -1, 0, e::text);
                         break;
                     case Action::Delete:
-                        drawArrow(cv, {m.x - 3, m.y}, -1, 0, c::red);
-                        cv.fillRect({m.x - 3, m.y - 1, 8, 3}, c::red);
+                        drawArrow(cv, {m.x - 3, m.y}, -1, 0, e::alert);
+                        cv.fillRect({m.x - 3, m.y - 1, 8, 3}, e::alert);
                         break;
                     case Action::Left:
-                        drawArrow(cv, {m.x + 1, m.y}, -1, 0, c::ink);
+                        drawArrow(cv, {m.x + 1, m.y}, -1, 0, e::text);
                         break;
                     case Action::Right:
-                        drawArrow(cv, {m.x - 2, m.y}, 1, 0, c::ink);
+                        drawArrow(cv, {m.x - 2, m.y}, 1, 0, e::text);
                         break;
                     case Action::Up:
-                        drawArrow(cv, {m.x, m.y + 1}, 0, -1, c::ink);
+                        drawArrow(cv, {m.x, m.y + 1}, 0, -1, e::text);
                         break;
                     case Action::Down:
-                        drawArrow(cv, {m.x, m.y - 2}, 0, 1, c::ink);
+                        drawArrow(cv, {m.x, m.y - 2}, 0, 1, e::text);
                         break;
                     default:
                         break;
                 }
             }
-            if (row == row_ && col == col_)
-                cv.strokeRect({k.x - 1, k.y - 1, k.w + 2, k.h + 2}, c::red, 1);
         }
     }
 }

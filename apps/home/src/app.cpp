@@ -10,7 +10,7 @@
 #include "stubn/gfx/utf8.hpp"
 #include "stubn/storage/file.hpp"
 #include "stubn/ui/theme.hpp"
-#include "stubn/ui/widgets.hpp"  // drawButtonHint
+#include "stubn/ui/widgets.hpp"
 
 namespace home {
 
@@ -385,18 +385,6 @@ gfx::Color accentFor(Kind k) {
     return eve::sky;
 }
 
-/// A flat rounded button. `fill` is the face; text is dark on light faces.
-void pill(gfx::Canvas& c, const Rect& r, std::string_view label, gfx::Color fill, gfx::Color text,
-          bool focused) {
-    if (focused) {
-        c.fillRoundRect(r, 8, eve::text);
-        c.fillRoundRect(r.inset(2), 6, fill);
-    } else {
-        c.fillRoundRect(r, 8, fill);
-    }
-    gfx::drawTextIn(c, font(), fit(label, r.w - 10), r, text);
-}
-
 void hint(gfx::Canvas& c, int& x, int y, std::string_view badge, std::string_view label) {
     x = ui::drawButtonHint(c, x, y, badge, label, eve::muted, eve::line, eve::text) + 10;
 }
@@ -623,12 +611,13 @@ void App::drawTile(gfx::Canvas& c, int slot, int d) const {
 }
 
 void App::drawDevicesBottom(gfx::Canvas& c) const {
-    pill(c, menuButton(), tr(lang_, Text::Menu), eve::raised, eve::text, false);
+    ui::drawPill(c, menuButton(), tr(lang_, Text::Menu), ui::PillVariant::Secondary, {});
     if (pages() > 1) {
-        pill(c, prevPage(), "<", page() > 0 ? eve::raised : eve::night,
-             page() > 0 ? eve::text : eve::line, false);
-        pill(c, nextPage(), ">", page() + 1 < pages() ? eve::raised : eve::night,
-             page() + 1 < pages() ? eve::text : eve::line, false);
+        ui::drawPill(c, prevPage(), "<",
+                     page() > 0 ? ui::PillVariant::Secondary : ui::PillVariant::Quiet, {});
+        ui::drawPill(c, nextPage(), ">",
+                     page() + 1 < pages() ? ui::PillVariant::Secondary : ui::PillVariant::Quiet,
+                     {});
         // One dot per page.
         const int n = pages();
         const int w = n * 12 - 4;
@@ -688,8 +677,9 @@ void App::drawStatusBottom(gfx::Canvas& c) const {
     const Text labels[kStatusButtons] = {Text::Retry, Text::Menu, Text::Devices};
     for (int i = 0; i < kStatusButtons; ++i) {
         if (i == 2 && !canShowDevices()) continue;
-        pill(c, statusButton(i), tr(lang_, labels[i]), i == 0 ? eve::lamp : eve::raised,
-             i == 0 ? eve::night : eve::text, statusFocus_ == i);
+        ui::drawPill(c, statusButton(i), tr(lang_, labels[i]),
+                     i == 0 ? ui::PillVariant::Primary : ui::PillVariant::Secondary,
+                     {statusFocus_ == i, false});
     }
 }
 
@@ -701,8 +691,9 @@ void App::drawMenuBottom(gfx::Canvas& c) const {
                                             std::string(tr(lang_, Text::RefreshAll)),
                                             std::string(tr(lang_, Text::Connection)), language};
     for (int i = 0; i < kMenuItems; ++i) {
-        pill(c, menuItem(i), labels[i], i == 0 ? eve::lamp : eve::raised,
-             i == 0 ? eve::night : eve::text, menuFocus_ == i);
+        ui::drawPill(c, menuItem(i), labels[i],
+                     i == 0 ? ui::PillVariant::Primary : ui::PillVariant::Secondary,
+                     {menuFocus_ == i, false});
     }
 }
 

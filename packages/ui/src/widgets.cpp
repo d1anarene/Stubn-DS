@@ -28,16 +28,16 @@ ButtonColors colorsFor(ButtonVariant v) {
 }
 
 constexpr std::uint16_t kBadgeRows[] = {
-    0b0011111000000000, 0b0111111100000000, 0b1111111110000000, 0b1111111110000000,
-    0b1111111110000000, 0b1111111110000000, 0b1111111110000000, 0b0111111100000000,
-    0b0011111000000000,
+    0b0011111000000000, 0b0111111100000000, 0b1111111110000000,
+    0b1111111110000000, 0b1111111110000000, 0b1111111110000000,
+    0b1111111110000000, 0b0111111100000000, 0b0011111000000000,
 };
 constexpr gfx::Mask16 kBadge{9, 9, kBadgeRows};
 
 constexpr std::uint16_t kDpadRows[] = {
-    0b0001110000000000, 0b0001010000000000, 0b0001010000000000, 0b1111011110000000,
-    0b1000000010000000, 0b1111011110000000, 0b0001010000000000, 0b0001010000000000,
-    0b0001110000000000,
+    0b0001110000000000, 0b0001010000000000, 0b0001010000000000,
+    0b1111011110000000, 0b1000000010000000, 0b1111011110000000,
+    0b0001010000000000, 0b0001010000000000, 0b0001110000000000,
 };
 constexpr gfx::Mask16 kDpad{9, 9, kDpadRows};
 
@@ -62,6 +62,30 @@ void drawButton(Canvas& canvas, const Rect& r, std::string_view label, ButtonVar
     canvas.hline(face.x + 3, face.y + 1, face.w - 6, col.highlight);
 
     gfx::drawTextIn(canvas, gfx::fonts::stubnSans(), label, face, col.text);
+}
+
+void drawPill(Canvas& canvas, const Rect& r, std::string_view label, PillVariant variant,
+              ButtonState state) {
+    namespace e = tokens::evening;
+    Color face = e::raised;
+    Color text = e::text;
+    if (variant == PillVariant::Primary) {
+        face = state.pressed ? e::lampDeep : e::lamp;
+        text = e::night;
+    } else if (variant == PillVariant::Quiet) {
+        face = e::night;
+        text = e::line;
+    } else if (state.pressed) {
+        face = e::line;
+    }
+    const int radius = r.h < 20 ? r.h / 2 : 8;
+    if (state.focused) {
+        canvas.fillRoundRect(r, radius, e::text);
+        canvas.fillRoundRect(r.inset(2), radius - 2, face);
+    } else {
+        canvas.fillRoundRect(r, radius, face);
+    }
+    gfx::drawTextIn(canvas, gfx::fonts::stubnSans(), label, r, text);
 }
 
 int drawButtonHint(Canvas& canvas, int x, int y, std::string_view badge, std::string_view label,

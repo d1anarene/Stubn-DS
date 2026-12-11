@@ -18,7 +18,7 @@ namespace ui = stubn::ui;
 using gfx::Canvas;
 using gfx::Rect;
 using ui::ButtonState;
-using ui::ButtonVariant;
+using ui::PillVariant;
 
 constexpr int kW = gfx::kScreenWidth;
 constexpr int kH = gfx::kScreenHeight;
@@ -29,8 +29,9 @@ constexpr int kRowHeight = 12;
 constexpr int kAutosaveFrames = 300;
 constexpr int kBlinkFrames = 32;
 
-constexpr gfx::Color kBackdrop = gfx::hex(0x2A2431);
-constexpr gfx::Color kLineBand = gfx::hex(0xF7DCD5);
+namespace e = stubn::ui::tokens::evening;
+/// Background of the line with the last error.
+constexpr gfx::Color kLineBand = gfx::mix(e::night, e::alert, 30);
 
 const gfx::Font& font() {
     return gfx::fonts::stubnSans();
@@ -54,24 +55,24 @@ void drawCodeLine(Canvas& cv, std::string_view line, int x, int y) {
     std::size_t i = 0;
     while (i < line.size()) {
         // Colour of the token starting here.
-        gfx::Color color = c::ink;
+        gfx::Color color = e::text;
         std::size_t len = 1;
         const char ch = line[i];
         if (comment) {
-            color = c::inkSoft;
+            color = e::muted;
         } else if (inText || ch == '"') {
-            color = c::felt;
+            color = e::mint;
             if (ch == '"') inText = !inText;
         } else if (ch == '#') {
             comment = true;
-            color = c::inkSoft;
+            color = e::muted;
         } else if (wordChar(ch)) {
             while (i + len < line.size() && wordChar(line[i + len])) ++len;
             const std::string_view word = line.substr(i, len);
             if (ch >= '0' && ch <= '9') {
-                color = c::brassDark;
+                color = e::lamp;
             } else if (isKeyword(word)) {
-                color = c::red;
+                color = e::sky;
             }
         }
         // Draw `len` characters (UTF-8 aware) of that colour.
@@ -405,14 +406,13 @@ Redraw App::updateMenu(const ui::InputFrame& in) {
 
 void App::drawCode(Canvas& top) {
     const gfx::Font& f = font();
-    top.clear(c::paper);
-    top.fillRect({0, 0, kW, 14}, c::woodDeep);
-    gfx::drawText(top, f, "Stubn Code", 4, 2, c::brass);
+    top.clear(e::night);
+    gfx::drawText(top, f, "Stubn Code", 4, 2, e::muted);
     const std::string where = std::string(tr(lang_, Text::HintLine)) + " " +
                               std::to_string(buffer_.row() + 1) + ":" +
                               std::to_string(buffer_.column() + 1);
-    gfx::drawTextIn(top, f, where, {0, 0, kW - 4, 14}, c::paper, gfx::Align::Right);
-    top.fillRect({0, 14, kGutter - 2, kCodeTop - 14 + kCodeRows * kRowHeight}, c::paperShade);
+    gfx::drawTextIn(top, f, where, {0, 0, kW - 4, 14}, e::muted, gfx::Align::Right);
+    top.fillRect({0, 14, kGutter - 2, kCodeTop - 14 + kCodeRows * kRowHeight}, e::raised);
 
     const auto& lines = buffer_.lines();
     for (int i = 0; i < kCodeRows; ++i) {
@@ -423,51 +423,50 @@ void App::drawCode(Canvas& top) {
             top.fillRect({kGutter - 2, y - 1, kW - kGutter + 2, kRowHeight}, kLineBand);
         }
         gfx::drawTextIn(top, f, std::to_string(line + 1), {0, y, kGutter - 5, 11},
-                        line == buffer_.row() ? c::ink : c::inkSoft, gfx::Align::Right);
+                        line == buffer_.row() ? e::text : e::muted, gfx::Align::Right);
         drawCodeLine(top, lines[static_cast<std::size_t>(line)], kGutter, y);
         if (line == buffer_.row() && cursorOn_) {
-            top.fillRect({kGutter + buffer_.column() * kCell - 1, y - 1, 1, 12}, c::red);
+            top.fillRect({kGutter + buffer_.column() * kCell - 1, y - 1, 2, 12}, e::lamp);
         }
     }
 
     // Bottom strip: the problem of the last run, or the button hints.
     const Rect strip{0, kH - 18, kW, 18};
     if (!problem_.ok()) {
-        top.fillRect(strip, c::red);
+        top.fillRect(strip, e::alert);
         const std::string msg = std::string(tr(lang_, Text::ErrorInLine)) + " " +
                                 std::to_string(problem_.line) + ": " +
                                 std::string(problemText(lang_, problem_.problem));
-        gfx::drawTextIn(top, f, msg, strip.inset(4, 0), c::white, gfx::Align::Left);
+        gfx::drawTextIn(top, f, msg, strip.inset(4, 0), e::night, gfx::Align::Left);
     } else {
-        top.fillRect(strip, c::woodDeep);
+        top.fillRect(strip, e::raised);
         int x = 4;
-        x = ui::drawButtonHint(top, x, kH - 15, "A", tr(lang_, Text::HintKey), c::paper, c::paper,
-                               c::ink);
-        x = ui::drawButtonHint(top, x + 6, kH - 15, "B", tr(lang_, Text::HintDelete), c::paper,
-                               c::paper, c::ink);
-        x = ui::drawButtonHint(top, x + 6, kH - 15, "Y", tr(lang_, Text::HintLine), c::paper,
-                               c::paper, c::ink);
-        ui::drawButtonHint(top, x + 6, kH - 15, "L", tr(lang_, Text::HintCursor), c::paper,
-                           c::paper, c::ink);
+        x = ui::drawButtonHint(top, x, kH - 15, "A", tr(lang_, Text::HintKey), e::muted, e::line,
+                               e::text);
+        x = ui::drawButtonHint(top, x + 6, kH - 15, "B", tr(lang_, Text::HintDelete), e::muted,
+                               e::line, e::text);
+        x = ui::drawButtonHint(top, x + 6, kH - 15, "Y", tr(lang_, Text::HintLine), e::muted,
+                               e::line, e::text);
+        ui::drawButtonHint(top, x + 6, kH - 15, "L", tr(lang_, Text::HintCursor), e::muted, e::line,
+                           e::text);
     }
 }
 
 void App::drawEditBottom(Canvas& bottom) {
-    bottom.clear(kBackdrop);
-    ui::drawButton(bottom, runButton(), tr(lang_, Text::Run), ButtonVariant::Primary, {});
-    ui::drawButton(bottom, helpButton(), tr(lang_, Text::Help), ButtonVariant::Secondary, {});
-    ui::drawButton(bottom, menuButton(), tr(lang_, Text::Menu), ButtonVariant::Secondary, {});
+    bottom.clear(e::night);
+    ui::drawPill(bottom, runButton(), tr(lang_, Text::Run), PillVariant::Primary, {});
+    ui::drawPill(bottom, helpButton(), tr(lang_, Text::Help), PillVariant::Secondary, {});
+    ui::drawPill(bottom, menuButton(), tr(lang_, Text::Menu), PillVariant::Secondary, {});
     keys_.draw(bottom);
 }
 
 void App::drawRunBottom(Canvas& bottom) {
     const gfx::Font& f = font();
-    bottom.clear(kBackdrop);
-    bottom.fillRect({0, 0, kW, 33}, gfx::hex(0x1F1A24));
-    gfx::drawTextIn(bottom, f, "Stubn Code", {0, 2, kW, 30}, c::brass, gfx::Align::Center, 2);
+    bottom.clear(e::night);
+    gfx::drawTextIn(bottom, f, "Stubn Code", {0, 2, kW, 30}, e::muted, gfx::Align::Center, 2);
     const Machine::State st = machine_.state();
     std::string status;
-    gfx::Color color = c::paper;
+    gfx::Color color = e::text;
     switch (st) {
         case Machine::State::Running:
         case Machine::State::Waiting:
@@ -480,7 +479,7 @@ void App::drawRunBottom(Canvas& bottom) {
             status = std::string(tr(lang_, Text::ErrorInLine)) + " " +
                      std::to_string(machine_.diagnostic().line) + ":\n" +
                      std::string(problemText(lang_, machine_.diagnostic().problem));
-            color = kLineBand;
+            color = e::alert;
             break;
         case Machine::State::Idle:
             break;
@@ -489,21 +488,20 @@ void App::drawRunBottom(Canvas& bottom) {
                     gfx::Align::Center);
     const bool active = st == Machine::State::Running || st == Machine::State::Waiting;
     if (active) {
-        ui::drawButton(bottom, stopButton(), tr(lang_, Text::Stop), ButtonVariant::Primary, {});
-        ui::drawButtonHint(bottom, 8, 128, "START", tr(lang_, Text::Stop), c::paper, c::paper,
-                           c::ink);
+        ui::drawPill(bottom, stopButton(), tr(lang_, Text::Stop), PillVariant::Primary, {});
+        ui::drawButtonHint(bottom, 8, 128, "START", tr(lang_, Text::Stop), e::muted, e::line,
+                           e::text);
     } else {
-        ui::drawButton(bottom, backButton(), tr(lang_, Text::Back), ButtonVariant::Secondary, {});
-        ui::drawButton(bottom, againButton(), tr(lang_, Text::Again), ButtonVariant::Primary, {});
+        ui::drawPill(bottom, backButton(), tr(lang_, Text::Back), PillVariant::Secondary, {});
+        ui::drawPill(bottom, againButton(), tr(lang_, Text::Again), PillVariant::Primary, {});
     }
 }
 
 void App::drawMenu(Canvas& top, Canvas& bottom) {
     const gfx::Font& f = font();
     // Top: a small reference card.
-    top.clear(c::paper);
-    top.fillRect({0, 0, kW, 14}, c::woodDeep);
-    gfx::drawText(top, f, tr(lang_, Text::Reference), 4, 2, c::brass);
+    top.clear(e::night);
+    gfx::drawText(top, f, tr(lang_, Text::Reference), 4, 2, e::muted);
     static constexpr std::string_view kRef[] = {
         "print x, \"Text\"   # ...",     "x = (1 + 2) * 3 % 4 / 5",
         "if x > 2 ... else ... end",     "while x <> 9 ... end",
@@ -517,19 +515,18 @@ void App::drawMenu(Canvas& top, Canvas& bottom) {
         y += 13;
     }
     const std::string help = gfx::wrapText(f, tr(lang_, Text::KeyHelp), kW - 8);
-    gfx::drawText(top, f, help, 4, y + 1, c::inkSoft);
+    gfx::drawText(top, f, help, 4, y + 1, e::muted);
     // Colour swatches 0..15.
     for (int i = 0; i < scode::Screen::kColors; ++i) {
         const Rect sw{4 + i * 15, kH - 20, 14, 18};
         top.fillRect(sw, scode::Screen::color(i));
-        top.strokeRect(sw, c::inkSoft);
+        top.strokeRect(sw, e::line);
         gfx::drawTextIn(top, f, std::to_string(i), sw,
                         (i == 0 || i == 3 || i == 4 || i == 8 || i == 13) ? c::white : c::ink);
     }
 
-    bottom.clear(kBackdrop);
-    bottom.fillRect({0, 0, kW, 26}, gfx::hex(0x1F1A24));
-    gfx::drawTextIn(bottom, f, tr(lang_, Text::Menu), {0, 0, kW, 26}, c::paper);
+    bottom.clear(e::night);
+    gfx::drawTextIn(bottom, f, tr(lang_, Text::Menu), {0, 0, kW, 26}, e::muted);
     for (int i = 0; i < kMenuItems; ++i) {
         std::string label;
         if (i < kExamples) {
@@ -545,8 +542,8 @@ void App::drawMenu(Canvas& top, Canvas& bottom) {
         } else {
             label = tr(lang_, Text::Back);
         }
-        const ButtonVariant v = i == 9 ? ButtonVariant::Primary : ButtonVariant::Secondary;
-        ui::drawButton(bottom, menuItem(i), label, v, {i == menuFocus_, false});
+        const PillVariant v = i == 9 ? PillVariant::Primary : PillVariant::Secondary;
+        ui::drawPill(bottom, menuItem(i), label, v, {i == menuFocus_, false});
     }
 }
 
@@ -592,18 +589,16 @@ Redraw App::updateHelp(const ui::InputFrame& in) {
 
 void App::drawHelp(Canvas& top, Canvas& bottom) {
     const gfx::Font& f = font();
-    top.clear(c::paper);
-    top.fillRect({0, 0, kW, 14}, c::woodDeep);
-    gfx::drawText(top, f, helpTitle(lang_, helpPage_), 4, 2, c::brass);
+    top.clear(e::night);
+    gfx::drawText(top, f, helpTitle(lang_, helpPage_), 4, 2, e::lamp);
     gfx::drawTextIn(top, f, std::to_string(helpPage_ + 1) + " / " + std::to_string(kHelpPages),
-                    {0, 0, kW - 4, 14}, c::paper, gfx::Align::Right);
-    gfx::drawText(top, f, gfx::wrapText(f, helpBody(lang_, helpPage_), kW - 8), 4, 18, c::ink);
+                    {0, 0, kW - 4, 14}, e::muted, gfx::Align::Right);
+    gfx::drawText(top, f, gfx::wrapText(f, helpBody(lang_, helpPage_), kW - 8), 4, 18, e::text);
     // The example in a code box at the bottom.
     const std::string_view code = helpCode(helpPage_);
     const int lines = gfx::countLines(code) - (code.ends_with('\n') ? 1 : 0);
     const Rect box{2, kH - 4 - lines * kRowHeight - 6, kW - 4, lines * kRowHeight + 6};
-    top.fillRect(box, c::white);
-    top.strokeRect(box, c::paperShade);
+    top.fillRoundRect(box, 6, e::raised);
     int y = box.y + 4;
     std::size_t start = 0;
     while (start < code.size()) {
@@ -614,18 +609,16 @@ void App::drawHelp(Canvas& top, Canvas& bottom) {
         start = end + 1;
     }
 
-    bottom.clear(kBackdrop);
-    bottom.fillRect({0, 0, kW, 26}, gfx::hex(0x1F1A24));
-    gfx::drawTextIn(bottom, f, tr(lang_, Text::Help), {0, 0, kW, 26}, c::paper);
+    bottom.clear(e::night);
+    gfx::drawTextIn(bottom, f, tr(lang_, Text::Help), {0, 0, kW, 26}, e::muted);
     for (int i = 0; i < kHelpPages; ++i) {
         const ButtonState state{i == helpFocus_, i == helpPage_};
-        ui::drawButton(bottom, helpChapter(i), helpTitle(lang_, i), ButtonVariant::Secondary,
-                       state);
+        ui::drawPill(bottom, helpChapter(i), helpTitle(lang_, i), PillVariant::Secondary, state);
     }
-    ui::drawButton(bottom, helpBack(), tr(lang_, Text::Back), ButtonVariant::Secondary,
-                   {helpFocus_ == kHelpPages, false});
-    ui::drawButton(bottom, helpTry(), tr(lang_, Text::TryIt), ButtonVariant::Primary,
-                   {helpFocus_ == kHelpPages + 1, false});
+    ui::drawPill(bottom, helpBack(), tr(lang_, Text::Back), PillVariant::Secondary,
+                 {helpFocus_ == kHelpPages, false});
+    ui::drawPill(bottom, helpTry(), tr(lang_, Text::TryIt), PillVariant::Primary,
+                 {helpFocus_ == kHelpPages + 1, false});
 }
 
 void App::draw(Canvas& top, Canvas& bottom, Redraw what) {
