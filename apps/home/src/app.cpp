@@ -1,5 +1,7 @@
 #include "app.hpp"
 
+#include <array>
+#include <cstdint>
 #include <span>
 #include <utility>
 #include <vector>
@@ -8,14 +10,13 @@
 #include "stubn/gfx/utf8.hpp"
 #include "stubn/storage/file.hpp"
 #include "stubn/ui/theme.hpp"
-#include "stubn/ui/widgets.hpp"
+#include "stubn/ui/widgets.hpp"  // drawButtonHint
 
 namespace home {
 
 namespace {
 
 namespace ui = stubn::ui;
-namespace color = stubn::ui::tokens::color;
 using gfx::Align;
 using gfx::Rect;
 
@@ -313,6 +314,95 @@ Redraw App::updateMenu(const ui::InputFrame& in) {
 
 // --- drawing ----------------------------------------------------------------
 
+namespace {
+
+namespace eve = stubn::ui::tokens::evening;
+
+/// 12x12 icons, '#' = ink.
+using IconRows = std::array<std::uint16_t, 12>;
+constexpr IconRows iconRows(const char* art) {
+    IconRows rows{};
+    int row = 0;
+    int col = 0;
+    for (const char* p = art; *p != '\0'; ++p) {
+        if (*p == '/') {
+            ++row;
+            col = 0;
+            continue;
+        }
+        if (*p == '#') rows[row] = static_cast<std::uint16_t>(rows[row] | (0x8000u >> col));
+        ++col;
+    }
+    return rows;
+}
+
+constexpr IconRows kBulb = iconRows(
+    "...######.../..########../.##########./.##########./.##########./..########../"
+    "...######.../....####..../............/....####..../............/.....##.....");
+constexpr IconRows kPower = iconRows(
+    ".....##...../..#..##..#../.##..##..##./##...##...##/#....##....#/#..........#/"
+    "#..........#/##........##/.##......##./..########../....####..../............");
+constexpr IconRows kStar = iconRows(
+    ".....##...../.....##...../....####..../############/.##########./..########../"
+    "...######.../..###..###../..##....##../.##......##./.#........#./............");
+constexpr IconRows kThermo = iconRows(
+    ".....##...../....#..#..../....#..#..../....#..#..../....#..#..../....####..../"
+    "....####..../...######.../..########../..########../...######.../....####....");
+constexpr IconRows kWifi = iconRows(
+    "...######.../.##......##./#..######..#/..##....##../.#..####..#./...##..##.../"
+    ".....##...../.....##...../............/............/............/............");
+
+gfx::Mask16 mask(const IconRows& rows) {
+    return {12, 12, rows.data()};
+}
+
+gfx::Mask16 iconFor(Kind k) {
+    switch (k) {
+        case Kind::Light:
+            return mask(kBulb);
+        case Kind::Switch:
+            return mask(kPower);
+        case Kind::Action:
+            return mask(kStar);
+        case Kind::Sensor:
+            break;
+    }
+    return mask(kThermo);
+}
+
+/// The colour of a kind of device.
+gfx::Color accentFor(Kind k) {
+    switch (k) {
+        case Kind::Light:
+            return eve::lamp;
+        case Kind::Switch:
+            return eve::mint;
+        case Kind::Action:
+            return eve::violet;
+        case Kind::Sensor:
+            break;
+    }
+    return eve::sky;
+}
+
+/// A flat rounded button. `fill` is the face; text is dark on light faces.
+void pill(gfx::Canvas& c, const Rect& r, std::string_view label, gfx::Color fill, gfx::Color text,
+          bool focused) {
+    if (focused) {
+        c.fillRoundRect(r, 8, eve::text);
+        c.fillRoundRect(r.inset(2), 6, fill);
+    } else {
+        c.fillRoundRect(r, 8, fill);
+    }
+    gfx::drawTextIn(c, font(), fit(label, r.w - 10), r, text);
+}
+
+void hint(gfx::Canvas& c, int& x, int y, std::string_view badge, std::string_view label) {
+    x = ui::drawButtonHint(c, x, y, badge, label, eve::muted, eve::line, eve::text) + 10;
+}
+
+}  // namespace
+
 std::string App::stateText(int d) const {
     const Device& dev = house_->device(d);
     const DeviceState& s = house_->state(d);
@@ -325,8 +415,8 @@ std::string App::stateText(int d) const {
         if (s.unit.empty()) return s.value;
         return s.value + (s.unit == "%" ? "" : " ") + s.unit;
     }
+    if (s.on && s.brightness >= 0) return std::to_string(s.brightness) + " %";
     std::string out(tr(lang_, s.on ? Text::On : Text::Off));
-    if (s.on && s.brightness >= 0) out += " " + std::to_string(s.brightness) + "%";
     // Shelly plugs report their power ("1250.4 W").
     if (!s.value.empty() && !s.unit.empty()) out += " · " + s.value + " " + s.unit;
     return out;
@@ -334,7 +424,7 @@ std::string App::stateText(int d) const {
 
 void App::draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what) {
     if (what.top) {
-        top.clear(color::paper);
+        top.clear(eve::night);
         drawHeader(top);
         if (screen_ == Screen::Status || !canShowDevices()) {
             drawWifi(top);
@@ -343,6 +433,7 @@ void App::draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what) {
         }
     }
     if (what.bottom) {
+        bottom.clear(eve::night);
         switch (screen_) {
             case Screen::Status:
                 drawStatusBottom(bottom);
@@ -358,174 +449,193 @@ void App::draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what) {
 }
 
 void App::drawHeader(gfx::Canvas& c) const {
-    c.fillRect({0, 0, 256, 20}, color::woodDark);
-    c.hline(0, 20, 256, color::woodDeep);
-    gfx::drawTextIn(c, font(), "Stubn Home", {6, 0, 120, 20}, color::white, Align::Left);
+    gfx::drawTextIn(c, font(), "Stubn Home", {8, 4, 120, 16}, eve::muted, Align::Left);
     std::string wifi;
-    gfx::Color dot = color::inkSoft;
+    gfx::Color dot = eve::muted;
     switch (net_.wifi()) {
         case Network::Wifi::Off:
             wifi = tr(lang_, Text::WifiOff);
             break;
         case Network::Wifi::Connecting:
             wifi = tr(lang_, Text::WifiConnecting);
-            dot = color::brass;
+            dot = eve::lamp;
             break;
         case Network::Wifi::Connected:
             wifi = net_.address();
-            dot = color::feltLight;
+            dot = eve::mint;
             break;
         case Network::Wifi::Failed:
             wifi = tr(lang_, Text::WifiFailed);
-            dot = color::red;
+            dot = eve::alert;
             break;
     }
-    wifi = fit(wifi, 116);
-    const int w = gfx::measureText(font(), wifi);
-    gfx::drawTextIn(c, font(), wifi, {130, 0, 120, 20}, color::white, Align::Right);
-    c.fillRoundRect({250 - w - 12, 6, 8, 8}, 3, dot);
+    wifi = fit(wifi, 128);
+    const int w = gfx::measureText(font(), wifi) + 28;
+    const Rect chip{248 - w, 4, w, 16};
+    c.fillRoundRect(chip, 8, eve::raised);
+    c.drawMask(mask(kWifi), chip.x + 6, chip.y + 4, dot);
+    gfx::drawTextIn(c, font(), wifi, {chip.x + 20, chip.y, w - 24, 16}, eve::text, Align::Left);
 }
 
 void App::drawWifi(gfx::Canvas& c) const {
     const Network::Wifi wifi = net_.wifi();
     Text state = Text::WifiOff;
-    if (wifi == Network::Wifi::Connecting) state = Text::WifiConnecting;
-    if (wifi == Network::Wifi::Connected) state = Text::WifiConnected;
-    if (wifi == Network::Wifi::Failed) state = Text::WifiFailed;
-    std::string title(tr(lang_, state));
-    const int scale = gfx::measureText(font(), title, 2) <= 240 ? 2 : 1;
-    gfx::drawTextIn(c, font(), title, {8, 30, 240, 26}, color::ink, Align::Left, scale);
-    int y = 62;
-    if (wifi == Network::Wifi::Connected) {
-        gfx::drawTextIn(c, font(), net_.address(), {8, y, 240, 14}, color::inkSoft, Align::Left);
-        y += 18;
+    gfx::Color accent = eve::muted;
+    if (wifi == Network::Wifi::Connecting) state = Text::WifiConnecting, accent = eve::lamp;
+    if (wifi == Network::Wifi::Connected) state = Text::WifiConnected, accent = eve::mint;
+    if (wifi == Network::Wifi::Failed) state = Text::WifiFailed, accent = eve::alert;
+
+    // Big Wi-Fi sign in a coloured circle.
+    c.fillRoundRect({8, 30, 44, 44}, 22, accent);
+    c.drawMask(mask(kWifi), 18, 44, eve::night, 2);
+    const std::string_view title = tr(lang_, state);
+    if (gfx::measureText(font(), title, 2) <= 188) {
+        gfx::drawTextIn(c, font(), title, {62, 32, 188, 24}, eve::text, Align::Left, 2);
+    } else {
+        const std::string wrapped = gfx::wrapText(font(), title, 188);
+        gfx::drawText(c, font(), wrapped, 62, gfx::countLines(wrapped) > 1 ? 32 : 38, eve::text);
     }
+    std::string detail = wifi == Network::Wifi::Connected ? net_.address() : std::string();
     if (!config_.wifiSsid.empty()) {
-        gfx::drawTextIn(c, font(), fit("WLAN: " + config_.wifiSsid, 240), {8, y, 240, 14},
-                        color::inkSoft, Align::Left);
-        y += 18;
+        detail = detail.empty() ? config_.wifiSsid : config_.wifiSsid + " · " + detail;
+    }
+    if (!detail.empty()) {
+        gfx::drawTextIn(c, font(), fit(detail, 188), {62, 58, 188, 14}, eve::muted, Align::Left);
     }
     if (wifi == Network::Wifi::Failed) {
         const std::string_view advice = wifiAdvice(lang_, net_.wifiProblem());
         if (!advice.empty()) {
-            const std::string wrapped = gfx::wrapText(font(), advice, 232);
-            const int h = gfx::countLines(wrapped) * 12 + 10;
-            c.fillRoundRect({6, y, 244, h}, 4, color::paperShade);
-            gfx::drawText(c, font(), wrapped, 12, y + 5, color::ink);
+            const std::string text = gfx::wrapText(font(), advice, 224);
+            const int h = gfx::countLines(text) * 12 + 14;
+            c.fillRoundRect({8, 86, 240, h}, 8, eve::raised);
+            c.fillRect({8, 92, 3, h - 12}, eve::alert);
+            gfx::drawText(c, font(), text, 18, 93, eve::text);
         }
     }
-    // What the buttons do.
-    const int hy = 176;
-    int x = ui::drawButtonHint(c, 6, hy, "A", tr(lang_, Text::Retry), color::inkSoft, color::ink,
-                               color::white);
-    if (canShowDevices()) {
-        ui::drawButtonHint(c, x + 10, hy, "B", tr(lang_, Text::Devices), color::inkSoft, color::ink,
-                           color::white);
-    }
+    int x = 8;
+    hint(c, x, 176, "A", tr(lang_, Text::Retry));
+    if (canShowDevices()) hint(c, x, 176, "B", tr(lang_, Text::Devices));
 }
 
 void App::drawDevice(gfx::Canvas& c) const {
     const int d = focus_;
     const Device& dev = house_->device(d);
     const DeviceState& s = house_->state(d);
+    const gfx::Color accent = accentFor(dev.kind);
+    const bool on =
+        (dev.kind == Kind::Switch || dev.kind == Kind::Light) && s.on && s.status == Status::Ok;
+    const bool lit = on || dev.kind == Kind::Sensor || dev.kind == Kind::Action;
+
+    // Icon in a circle: in the device's colour when on.
+    c.fillRoundRect({8, 30, 44, 44}, 22, lit ? accent : eve::raised);
+    c.drawMask(iconFor(dev.kind), 18, 40, lit ? eve::night : eve::muted, 2);
+
     const std::string name = house_->displayName(d);
-    const int scale = gfx::measureText(font(), name, 2) <= 240 ? 2 : 1;
-    gfx::drawTextIn(c, font(), fit(name, 240, scale), {8, 28, 240, 24}, color::ink, Align::Left,
+    const int scale = gfx::measureText(font(), name, 2) <= 188 ? 2 : 1;
+    gfx::drawTextIn(c, font(), fit(name, 188, scale), {62, 32, 188, 24}, eve::text, Align::Left,
                     scale);
     std::string sub(tr(lang_, kindText(dev.kind)));
     if (!dev.room.empty()) sub = dev.room + " · " + sub;
-    gfx::drawTextIn(c, font(), fit(sub, 240), {8, 54, 240, 14}, color::inkSoft, Align::Left);
+    gfx::drawTextIn(c, font(), fit(sub, 188), {62, 58, 188, 14}, eve::muted, Align::Left);
 
-    // The state, large.
-    const std::string state = stateText(d);
-    const bool on =
-        dev.kind != Kind::Sensor && dev.kind != Kind::Action && s.on && s.status == Status::Ok;
-    const Rect box{8, 74, 240, 44};
-    c.fillRoundRect(box, 6, on ? color::brass : color::paperShade);
-    const int big = gfx::measureText(font(), state, 3) <= box.w - 16 ? 3 : 2;
-    gfx::drawTextIn(c, font(), fit(state, box.w - 16, big), box, color::ink, Align::Center, big);
-
-    int y = 124;
-    if (dev.kind == Kind::Light && s.on && s.brightness >= 0) {
-        const Rect bar{8, y, 240, 10};
-        c.fillRoundRect(bar, 3, color::paperShade);
-        c.fillRoundRect({bar.x, bar.y, 8 + (bar.w - 8) * s.brightness / 100, bar.h}, 3,
-                        color::brassDark);
-        y += 14;
-    }
-    if (s.busy) {
-        gfx::drawTextIn(c, font(), tr(lang_, Text::Sending), {8, y, 240, 14}, color::inkSoft,
-                        Align::Left);
-        y += 14;
-    }
+    // The state, large, on a card.
+    const Rect card{8, 84, 240, 64};
+    c.fillRoundRect(card, 10, eve::raised);
     if (isTrouble(s.status)) {
-        gfx::drawTextIn(c, font(), fit(statusText(lang_, s.status), 240), {8, y, 240, 14},
-                        color::red, Align::Left);
-        y += 14;
+        // No state to show: the card explains why.
+        const std::string why = gfx::wrapText(font(), statusText(lang_, s.status), card.w - 32);
+        gfx::drawText(c, font(), why, card.x + 16, card.y + 32 - gfx::countLines(why) * 6,
+                      eve::alert);
+    } else {
+        const std::string state = stateText(d);
+        const int big = gfx::measureText(font(), state, 3) <= card.w - 32 ? 3 : 2;
+        const gfx::Color stateColor = on || dev.kind == Kind::Sensor ? accent : eve::text;
+        gfx::drawTextIn(c, font(), fit(state, card.w - 32, big),
+                        {card.x + 16, card.y + 8, card.w - 32, 36}, stateColor, Align::Left, big);
+        if (dev.kind == Kind::Light) {
+            const Rect bar{card.x + 16, card.y + 48, card.w - 32, 6};
+            c.fillRoundRect(bar, 3, eve::line);
+            if (on && s.brightness > 0) {
+                c.fillRoundRect({bar.x, bar.y, 6 + (bar.w - 6) * s.brightness / 100, bar.h}, 3,
+                                eve::lamp);
+            }
+        }
     }
-    const std::string where =
-        dev.backend == Backend::Shelly ? "Shelly " + dev.host : std::string(dev.entity);
-    gfx::drawTextIn(c, font(), fit(where, 240), {8, 160, 240, 12}, color::inkSoft, Align::Left);
 
-    // Button hints for this device.
-    const int hy = 176;
-    int x = 6;
+    int y = 154;
+    if (s.busy) {
+        gfx::drawTextIn(c, font(), tr(lang_, Text::Sending), {8, y, 240, 14}, eve::muted,
+                        Align::Left);
+    } else {
+        const std::string where =
+            dev.backend == Backend::Shelly ? "Shelly " + dev.host : std::string(dev.entity);
+        gfx::drawTextIn(c, font(), fit(where, 240), {8, y, 240, 14}, eve::line, Align::Left);
+    }
+
+    int x = 8;
     if (dev.kind != Kind::Sensor) {
-        x = ui::drawButtonHint(c, x, hy, "A",
-                               tr(lang_, dev.kind == Kind::Action ? Text::Run : Text::HintSwitch),
-                               color::inkSoft, color::ink, color::white);
-        x += 8;
+        hint(c, x, 176, "A", tr(lang_, dev.kind == Kind::Action ? Text::Run : Text::HintSwitch));
     }
     if (dev.kind == Kind::Light) {
-        x = ui::drawButtonHint(c, x, hy, "X", "+", color::inkSoft, color::ink, color::white);
-        x = ui::drawButtonHint(c, x + 4, hy, "Y", "-", color::inkSoft, color::ink, color::white);
-        x += 8;
+        hint(c, x, 176, "Y", "-");
+        hint(c, x, 176, "X", "+");
     }
-    if (pages() > 1) {
-        ui::drawButtonHint(c, x, hy, "R", tr(lang_, Text::Page), color::inkSoft, color::ink,
-                           color::white);
-    }
+    if (pages() > 1) hint(c, x, 176, "R", tr(lang_, Text::Page));
 }
 
 void App::drawTile(gfx::Canvas& c, int slot, int d) const {
     const Rect t = tile(slot);
     const Device& dev = house_->device(d);
     const DeviceState& s = house_->state(d);
-    const bool focused = d == focus_;
+    const gfx::Color accent = accentFor(dev.kind);
     const bool on =
         (dev.kind == Kind::Switch || dev.kind == Kind::Light) && s.on && s.status == Status::Ok;
-    gfx::Color fill = color::paper;
-    if (on) fill = color::brass;
-    if (dev.kind == Kind::Sensor) fill = color::paperShade;
-    if (dev.kind == Kind::Action) fill = color::woodLight;
-    if (focused) c.fillRoundRect(t, 6, color::white);
-    c.fillRoundRect(t.inset(2), 5, color::woodDeep);
-    c.fillRoundRect(t.inset(3), 4, fill);
+    const gfx::Color face = on ? accent : eve::raised;
+    const gfx::Color ink = on ? eve::night : eve::text;
+    const gfx::Color soft = on ? gfx::mix(eve::night, accent, 70) : eve::muted;
 
-    gfx::drawTextIn(c, font(), fit(house_->displayName(d), t.w - 14),
-                    {t.x + 7, t.y + 4, t.w - 14, 14}, color::ink, Align::Left);
+    if (d == focus_) {
+        c.fillRoundRect(t, 10, eve::text);
+        c.fillRoundRect(t.inset(2), 8, face);
+    } else {
+        c.fillRoundRect(t.inset(1), 9, face);
+    }
+    c.drawMask(iconFor(dev.kind), t.x + 8, t.y + 7, on ? eve::night : accent);
+    gfx::drawTextIn(c, font(), fit(house_->displayName(d), t.w - 32),
+                    {t.x + 24, t.y + 6, t.w - 32, 14}, ink, Align::Left);
+
     const bool light = dev.kind == Kind::Light;
-    const int stateWidth = light ? t.w - 66 : t.w - 14;
-    gfx::Color stateColor = isTrouble(s.status) ? color::redDark : color::inkSoft;
-    if (on) stateColor = color::ink;
-    gfx::drawTextIn(c, font(), fit(stateText(d), stateWidth), {t.x + 7, t.y + 24, stateWidth, 20},
+    const int stateWidth = light ? t.w - 68 : t.w - 16;
+    gfx::Color stateColor = dev.kind == Kind::Sensor ? eve::sky : soft;
+    if (dev.kind == Kind::Action) stateColor = eve::violet;
+    if (isTrouble(s.status)) stateColor = eve::alert;
+    gfx::drawTextIn(c, font(), fit(stateText(d), stateWidth), {t.x + 8, t.y + 26, stateWidth, 18},
                     stateColor, Align::Left);
-    if (s.busy) c.fillRoundRect({t.x + t.w - 11, t.y + 6, 5, 5}, 2, color::red);
+    if (s.busy) c.fillRoundRect({t.x + t.w - 12, t.y + 8, 5, 5}, 2, on ? eve::night : eve::lamp);
     if (light) {
-        ui::drawButton(c, dimDown(slot), "-", ui::ButtonVariant::Secondary, {});
-        ui::drawButton(c, dimUp(slot), "+", ui::ButtonVariant::Secondary, {});
+        const gfx::Color btn = on ? gfx::mix(accent, eve::night, 75) : eve::line;
+        for (const Rect& b : {dimDown(slot), dimUp(slot)}) {
+            c.fillRoundRect(b.inset(1), 8, btn);
+        }
+        gfx::drawTextIn(c, font(), "-", dimDown(slot), ink);
+        gfx::drawTextIn(c, font(), "+", dimUp(slot), ink);
     }
 }
 
 void App::drawDevicesBottom(gfx::Canvas& c) const {
-    c.clear(color::wood);
-    ui::drawButton(c, menuButton(), tr(lang_, Text::Menu), ui::ButtonVariant::Secondary, {});
+    pill(c, menuButton(), tr(lang_, Text::Menu), eve::raised, eve::text, false);
     if (pages() > 1) {
-        ui::drawButton(c, prevPage(), "<", ui::ButtonVariant::Secondary, {});
-        ui::drawButton(c, nextPage(), ">", ui::ButtonVariant::Secondary, {});
-        const std::string label = std::string(tr(lang_, Text::Page)) + " " +
-                                  std::to_string(page() + 1) + "/" + std::to_string(pages());
-        gfx::drawTextIn(c, font(), label, {108, 3, 112, 24}, color::white);
+        pill(c, prevPage(), "<", page() > 0 ? eve::raised : eve::night,
+             page() > 0 ? eve::text : eve::line, false);
+        pill(c, nextPage(), ">", page() + 1 < pages() ? eve::raised : eve::night,
+             page() + 1 < pages() ? eve::text : eve::line, false);
+        // One dot per page.
+        const int n = pages();
+        const int w = n * 12 - 4;
+        const int x0 = 164 - w / 2;
+        for (int p = 0; p < n; ++p) {
+            c.fillRoundRect({x0 + p * 12, 13, 8, 8}, 4, p == page() ? eve::text : eve::line);
+        }
     }
     const int first = page() * kTilesPerPage;
     for (int slot = 0; slot < kTilesPerPage && first + slot < house_->count(); ++slot) {
@@ -534,56 +644,65 @@ void App::drawDevicesBottom(gfx::Canvas& c) const {
 }
 
 void App::drawStatusBottom(gfx::Canvas& c) const {
-    c.clear(color::paper);
-    int y = 8;
-    auto line = [&](std::string_view text, gfx::Color col) {
-        const std::string wrapped = gfx::wrapText(font(), text, 240);
-        gfx::drawText(c, font(), wrapped, 8, y, col);
-        y += gfx::countLines(wrapped) * 12 + 2;
+    // What home.cfg says, on a card as tall as its text.
+    struct Line {
+        std::string text;
+        gfx::Color color;
+    };
+    std::vector<Line> lines;
+    auto add = [&](std::string_view text, gfx::Color col) {
+        lines.push_back({gfx::wrapText(font(), text, 224), col});
     };
     if (!hasConfig_) {
-        line(tr(lang_, Text::NoConfig), color::red);
-        y += 4;
-        line(tr(lang_, Text::ConfigHelp), color::ink);
+        add(tr(lang_, Text::NoConfig), eve::alert);
+        add(tr(lang_, Text::ConfigHelp), eve::text);
     } else if (!config_.issues.empty()) {
-        line(tr(lang_, Text::ConfigProblems), color::red);
+        add(tr(lang_, Text::ConfigProblems), eve::alert);
         int shown = 0;
         for (const ConfigIssue& issue : config_.issues) {
-            if (++shown > 8) break;
-            line(std::string(tr(lang_, Text::Line)) + " " + std::to_string(issue.line) + ": " +
-                     std::string(configProblemText(lang_, issue.problem)),
-                 color::ink);
+            if (++shown > 7) break;
+            add(std::string(tr(lang_, Text::Line)) + " " + std::to_string(issue.line) + ": " +
+                    std::string(configProblemText(lang_, issue.problem)),
+                eve::text);
         }
     } else {
-        line(tr(lang_, Text::ConfigOk), color::ink);
+        add(tr(lang_, Text::ConfigOk), eve::mint);
     }
-    if (hasConfig_ && config_.devices.empty()) line(tr(lang_, Text::NoDevices), color::red);
+    if (hasConfig_ && config_.devices.empty()) add(tr(lang_, Text::NoDevices), eve::alert);
     if (hasConfig_ && !config_.devices.empty()) {
-        line(std::string(tr(lang_, Text::Devices)) + ": " + std::to_string(config_.devices.size()),
-             color::inkSoft);
+        add(std::string(tr(lang_, Text::Devices)) + ": " + std::to_string(config_.devices.size()),
+            eve::muted);
     }
+    int h = 12;
+    for (const Line& l : lines) h += gfx::countLines(l.text) * 12 + 4;
+    const Rect card{6, 6, 244, h < 138 ? h : 138};
+    c.fillRoundRect(card, 10, eve::raised);
+    c.setClip(card);
+    int y = card.y + 8;
+    for (const Line& l : lines) {
+        gfx::drawText(c, font(), l.text, card.x + 10, y, l.color);
+        y += gfx::countLines(l.text) * 12 + 4;
+    }
+    c.resetClip();
 
     const Text labels[kStatusButtons] = {Text::Retry, Text::Menu, Text::Devices};
     for (int i = 0; i < kStatusButtons; ++i) {
         if (i == 2 && !canShowDevices()) continue;
-        ui::drawButton(c, statusButton(i), tr(lang_, labels[i]),
-                       i == 0 ? ui::ButtonVariant::Primary : ui::ButtonVariant::Secondary,
-                       {statusFocus_ == i, false});
+        pill(c, statusButton(i), tr(lang_, labels[i]), i == 0 ? eve::lamp : eve::raised,
+             i == 0 ? eve::night : eve::text, statusFocus_ == i);
     }
 }
 
 void App::drawMenuBottom(gfx::Canvas& c) const {
-    c.clear(color::wood);
-    gfx::drawTextIn(c, font(), tr(lang_, Text::Menu), {0, 6, 256, 20}, color::white);
+    gfx::drawTextIn(c, font(), tr(lang_, Text::Menu), {0, 6, 256, 20}, eve::muted);
     const std::string language = std::string(tr(lang_, Text::LanguageLabel)) + ": " +
                                  std::string(tr(lang_, Text::LanguageName));
     const std::string labels[kMenuItems] = {std::string(tr(lang_, Text::Back)),
                                             std::string(tr(lang_, Text::RefreshAll)),
                                             std::string(tr(lang_, Text::Connection)), language};
     for (int i = 0; i < kMenuItems; ++i) {
-        ui::drawButton(c, menuItem(i), labels[i],
-                       i == 0 ? ui::ButtonVariant::Primary : ui::ButtonVariant::Secondary,
-                       {menuFocus_ == i, false});
+        pill(c, menuItem(i), labels[i], i == 0 ? eve::lamp : eve::raised,
+             i == 0 ? eve::night : eve::text, menuFocus_ == i);
     }
 }
 

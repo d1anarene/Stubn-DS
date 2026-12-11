@@ -69,6 +69,28 @@ available as **Schlicht**. `make preview` writes `deck-0.png` (native 1:1) and
 Colors are stored in the DS 15-bit format; values are rounded to 5 bits per
 channel.
 
+### Evening palette (`stubn::ui::tokens::evening`)
+
+The games live in the warm Stube by day. Tool apps such as Stubn Home show
+the same room **in the evening**: dark blue-grey surfaces with lamp light
+for whatever is switched on. Each kind of thing has one colour, so a tile's
+state can be read from across the room.
+
+| Token | Hex | Use |
+| --- | --- | --- |
+| `night` | `#141A2A` | Screen background |
+| `raised` | `#222B42` | Cards, tiles, buttons |
+| `line` | `#35405E` | Borders, empty bars, badges |
+| `text` / `muted` | `#EEF1F7` `#8E99B4` | Text, secondary text |
+| `lamp` / `lampDeep` | `#FFC254` `#C98A1E` | Lights that are on, the main action |
+| `mint` | `#5CD6A0` | Switches that are on, Wi-Fi connected |
+| `sky` | `#6CB8FF` | Sensors |
+| `violet` | `#B592FF` | Scenes and scripts |
+| `alert` | `#FF6B6B` | Errors |
+
+Buttons here are flat rounded pills (no wooden lip), focus is a 2-px white
+ring, and text on `lamp`/`mint` is `night`.
+
 ## Typography
 
 **Stubn Sans** — original proportional pixel font (`packages/gfx/src/font_stubn_sans.cpp`):
