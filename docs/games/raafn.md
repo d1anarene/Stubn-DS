@@ -82,7 +82,8 @@ The training room refills the meter so the ultimate can be practised.
 The specials reuse the punch and kick poses with simple drawn effects (ice
 block, shots, lashes, clouds, shield, storms) until they get their own art.
 The nine newer legends are placeholders built from Ötzi's body parts with
-their own head, torso and colours, until Astra draws them.
+their own head, torso and colours, until Astra draws them (brief:
+`docs/design/fighter-sprites.md`).
 
 A **character select** (a grid of portraits: tap to pick, tap again or
 *Auswählen* to fight) comes before every duel and training session. In
