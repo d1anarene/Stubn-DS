@@ -223,7 +223,7 @@ for the new fighter art.
 
 ## D22 — Raafn roster: placeholder legends from shared parts, specials as data (2026-12-07)
 
-Nine more legends needed art before Astra can draw them. Each new legend
+Nine more legends needed art before the generated sprites replace it. Each new legend
 builds on Ötzi (`base oetzi` in its `fighter.txt`): the same arms, legs and
 poses, with its own head, torso, K.O. body and palette; hats and horns get
 extra rows (`margin`), tails are attached to the torso (`attach`). The
@@ -241,3 +241,23 @@ reasons per kind, from spacing and visible poses only. Legends differ in
 walking speed and power (damage in percent). New legends are a table row,
 names in four languages and art.
 
+
+## D23 — Stubn Home on the DS: scan first, poll everything (2026-12-11)
+
+The DS layer (`apps/home/src/nds/network_nds.cpp`) scans for the network
+named in `home.cfg` before connecting, instead of handing the name straight
+to dswifi. Only the scan tells us the network's security. That lets the app
+say "this network uses WPA2, only a DSi can do that" on an original DS,
+instead of failing without a reason. Without `[wifi]` it uses the
+console's saved networks (`Wifi_AutoConnect`), and says so if there are
+none.
+
+Nothing blocks the frame loop:
+- sockets are non-blocking (`FIONBIO`)
+- connect, send and receive are checked with `poll(…, 0)`
+- the only possible stall is a DNS lookup when `home.cfg` names a host
+  instead of an IP address, and the guide asks for addresses
+
+The screens are platform-independent (`home::App`) and tested against a
+simulated home (`host/demo_home.hpp`), like the other apps. Stubn Sans gained
+a degree sign for °C.

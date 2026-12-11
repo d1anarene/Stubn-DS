@@ -186,8 +186,9 @@ Design and setup: `docs/apps/stubn-home.md`.
   JSON reader, SHA-256 + digest login, device model with polling and
   commands; Home Assistant REST and Shelly Gen2 RPC; tested against
   simulated servers
-- ⏳ DS layer with dswifi (WPA2 on DSi, open/WEP on DS), screens in four
-  languages, ROM
+- ✅ DS layer with dswifi (WPA2 on DSi, open/WEP on DS), screens in four
+  languages (connection check with advice, device tiles, details on the top
+  screen), ROM `home.nds`
 - ⏳ Rooms, climate and covers, Gen1 Shelly; hardware check
 
 ## M6 — Polish and more games 💤
@@ -198,7 +199,7 @@ Design and setup: `docs/apps/stubn-home.md`.
 
 ## Next up
 
-1. Stubn Home: DS network layer and screens (M12)
+1. Stubn Home: check on a DS and a DSi against a real Home Assistant (HW-20)
 2. Hardware/melonDS pass (HARDWARE_TESTS.md), fix findings
 3. Raafn stages and story ladder; Stubn Code files and sound
 4. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten

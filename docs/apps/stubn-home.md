@@ -4,9 +4,11 @@ Switch lights, run scenes and read sensors from the couch with a DS. Stubn
 Home talks to **Home Assistant** (all its devices) and directly to
 **Shelly** Gen2+ relays, over the home Wi-Fi.
 
-Status: the platform-independent core is done and tested. That covers the
-config file, HTTP, JSON, digest login, the device model and polling. The DS
-screens and the dswifi network layer come next (see the plan at the end).
+Status: first DS version. The ROM (`home.nds`) connects with dswifi, shows
+the devices of `home.cfg` as tiles and switches them; screens in German,
+Italian, English and South Tyrolean. Everything is tested against a
+simulated home, but it has **not yet run on a real console** against a real
+Home Assistant (HW-20 in `HARDWARE_TESTS.md`).
 
 ## What the DS can and cannot do
 
@@ -96,6 +98,33 @@ Mistakes in the file appear on the DS with their line number:
 - a device without `entity` or `shelly`
 - a Home Assistant device without `[homeassistant]` url and token
 
+## Using it
+
+Start `home.nds`. The app connects to Wi-Fi and opens the device tiles as
+soon as the connection is up. If something is wrong it stays on the
+**connection screen**, which says what to do. Typical messages:
+- no `home.cfg` on the card
+- the network is not in range
+- WPA2 on a DS
+- a wrong password
+- mistakes in `home.cfg`, with their line numbers
+
+| | Buttons | Touch |
+| --- | --- | --- |
+| Choose a device | D-pad (two columns) | tap its tile |
+| Switch / run | A | tap the tile |
+| Brighter / darker (lights) | X / Y (10 % steps) | + / − on the tile |
+| Pages (6 tiles each) | L / R | < / > |
+| Menu | START | *Menü* |
+| Connection screen | SELECT | *Menü* → *Verbindung* |
+
+The top screen shows the chosen device large: its name, room, state,
+brightness and any error (e.g. "Abgelehnt: Token oder Passwort prüfen").
+
+The menu has *Alle aktualisieren* (ask every device again), *Verbindung*
+and the language. The language is saved in
+`/data/stubn-home/settings.dat`.
+
 ## How it talks to the devices
 
 **Home Assistant** REST API (checked against the official developer docs):
@@ -140,26 +169,26 @@ Mistakes in the file appear on the DS with their line number:
 | `network.hpp` | non-blocking Wi-Fi/TCP interface the platform implements |
 | `client.*` | one HTTP exchange at a time, advanced per frame, with timeout |
 | `house.*` | devices, states, command queue, polling, Shelly login |
-| `host/fake_network.hpp` | simulated Home Assistant and Shelly for tests and previews |
+| `strings.*` | every text in four languages |
+| `app.*` | screens, buttons and touch, drawing |
+| `nds/network_nds.*` | dswifi: scan, connect (WPA2 only in DSi mode), non-blocking lwIP sockets |
+| `host/fake_network.hpp` | simulated network for tests and previews |
+| `host/demo_home.hpp` | a demo home (Home Assistant and a Shelly plug) for previews and app tests |
 
 Tests: `tests/home/` covers the protocols, the config file, and the whole
 flow against a simulated Home Assistant and a password-protected Shelly.
 
 ## Plan
 
-1. **DS network layer** (`nds/network_nds.cpp`):
-   - start with `Wifi_InitDefault(WIFI_ATTEMPT_DSI_MODE | INIT_ONLY)`
-   - connect with `Wifi_ConnectSecureAP` when `[wifi]` is set, otherwise
-     `Wifi_AutoConnect`
-   - non-blocking sockets via `ioctl(FIONBIO)`
+1. ✅ DS network layer:
+   - `Wifi_InitDefault(INIT_ONLY | WIFI_ATTEMPT_DSI_MODE)`
+   - `Wifi_ConnectSecureAP` after a scan for the network from `[wifi]`, or `Wifi_AutoConnect` with the console's saved networks
+   - non-blocking sockets with `poll`
    - the `arm7_dswifi` core
-2. **Screens**, in four languages, touch and buttons:
-   - Wi-Fi/status screen with clear advice (no config file, WPA2 on a DS,
-     wrong token)
-   - device tiles on the bottom screen (tap = switch/run, −/+ for lights,
-     pages with L/R)
-   - the focused device large on the top screen with its room, state,
-     brightness and errors
-3. Rooms as pages, Gen1 Shelly, `climate` (target temperature ±), covers
+2. ✅ Screens in four languages, touch and buttons:
+   - connection screen with advice
+   - device tiles with −/+ and pages
+   - the focused device on the top screen
+3. Hardware check on a DS (WEP/open) and a DSi (WPA2): HW-20.
+4. Rooms as pages, Gen1 Shelly, `climate` (target temperature ±), covers
    (open/stop/close).
-4. Hardware check on a DS (WEP/open) and a DSi (WPA2).

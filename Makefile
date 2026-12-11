@@ -13,7 +13,7 @@ ROM := build/ds/apps/kortnen/kortnen.nds
 
 help:
 	@echo "make test        Build and run native unit tests (sanitizers on)"
-	@echo "make preview     Render Kortnen DS, Raafn DS and Stubn Code screens to PNG in $(PREVIEW_DIR)"
+	@echo "make preview     Render Kortnen DS, Raafn DS, Stubn Code and Stubn Home screens to PNG in $(PREVIEW_DIR)"
 	@echo "make ds          Build the .nds ROM with a local BlocksDS install"
 	@echo "make ds-docker   Build the .nds ROM inside the pinned Docker image"
 	@echo "make dist        Copy built ROMs into dist/"
@@ -34,6 +34,7 @@ preview: host
 	./build/host/apps/raafn/raafn-preview $(PREVIEW_DIR) 2
 	python3 tools/fighters/build_fighters.py assets/fighters --preview $(PREVIEW_DIR)/fighters
 	./build/host/apps/code/code-preview $(PREVIEW_DIR) 2
+	./build/host/apps/home/home-preview $(PREVIEW_DIR) 2
 
 ds:
 	@if [ -z "$$BLOCKSDS" ]; then \

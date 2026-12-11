@@ -41,6 +41,15 @@ hardware checks in `HARDWARE_TESTS.md` before 1.0.
 - Built-in help ("Hilfe"): eight short chapters in four languages, each with
   an example to try; full language reference in `docs/apps/zirbl.md`.
 
+### Stubn Home (new, first version)
+- The DS as a remote for Home Assistant and Shelly Gen2 relays over Wi-Fi:
+  switch lights and plugs, dim lights, run scenes, read sensors.
+- Devices come from `home.cfg` on the card. A connection screen explains
+  what is wrong: no file, mistakes with line numbers, network not found,
+  WPA2 on an original DS, wrong password.
+- Six device tiles per page on the touchscreen, the chosen device large on
+  the top screen; buttons and touch for everything; four languages.
+
 ### Known limitations
 - Special moves reuse the punch and kick poses with simple drawn effects
   until they get their own art.

@@ -207,6 +207,27 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 5. The 1.2 MB ROM loads from the card on DS Lite and DSi without delay.
 - Result: _not yet tested_
 
+### HW-20 — Stubn Home against a real home
+Needs a Home Assistant with a long-lived token and, if possible, a Shelly
+Gen2 relay; `home.cfg` as in `docs/apps/stubn-home.md`.
+1. DSi (DSi mode) on the normal WPA2 network: the header turns green with
+   the console's address and the tiles open by themselves; every device
+   shows its real state within about 10 seconds.
+2. DS Lite on a WPA2 network: the connection screen says that only a DSi
+   can do WPA2. On an open or WEP guest network the DS Lite connects.
+3. Switch a light by touch and with A; − / + and Y / X change the brightness
+   in 10 % steps; the lamp follows within a second.
+4. Run a scene; switch the Shelly (with and without a password).
+5. Wrong token: the device shows "Abgelehnt: Token oder Passwort prüfen".
+   Home Assistant switched off: "Keine Antwort: Adresse prüfen", and it
+   recovers once Home Assistant is back.
+6. No `home.cfg`, or one with a mistake: the connection screen explains it
+   with the line number.
+7. Switch the router off for a moment: the header shows the lost
+   connection; *Nochmal* connects again.
+8. Leave it running for 30 minutes: still responsive, no freeze.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

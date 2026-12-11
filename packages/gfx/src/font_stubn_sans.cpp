@@ -159,6 +159,7 @@ constexpr auto kGlyphs = [] {
         glyph(U'z', 4, "#####/...#./..#../.#.../#####"),
         // Latin-1 and friends needed for German and Italian
         glyph(U'·', 5, "#"),  // middle dot
+        glyph(U'°', 2, ".#./#.#/.#."),  // degree (°C)
         accented(U'À', glyph(0, 2, kA), Accent::Grave, true),
         accented(U'Ä', glyph(0, 2, kA), Accent::Diaeresis, true),
         accented(U'È', glyph(0, 2, kE), Accent::Grave, true),

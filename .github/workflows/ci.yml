@@ -43,6 +43,7 @@ jobs:
           ./build/host/apps/raafn/raafn-preview build/preview 2
           python3 tools/fighters/build_fighters.py assets/fighters --preview build/preview/fighters
           ./build/host/apps/code/code-preview build/preview 2
+          ./build/host/apps/home/home-preview build/preview 2
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-24.04'
         with:
@@ -73,6 +74,7 @@ jobs:
           "$BLOCKSDS/tools/ndstool/ndstool" -i build/ds/apps/kortnen/kortnen.nds | head -20
           ls -l build/ds/apps/raafn/raafn.nds
           ls -l build/ds/apps/code/code.nds
+          ls -l build/ds/apps/home/home.nds
       - uses: actions/upload-artifact@v4
         with:
           name: kortnen-ds-rom
@@ -85,3 +87,7 @@ jobs:
         with:
           name: stubn-code-ds-rom
           path: build/ds/apps/code/code.nds
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stubn-home-ds-rom
+          path: build/ds/apps/home/home.nds

@@ -8,6 +8,7 @@
 #include <map>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "network.hpp"
 
@@ -18,11 +19,19 @@ public:
     using Server = std::function<std::string(const std::string& request)>;
 
     Wifi wifiState = Wifi::Connected;
+    WifiProblem problem = WifiProblem::None;
+    int connects = 0;                       ///< Calls of connect().
+    std::string ssid;                       ///< Last network asked for.
     int latency = 2;                        ///< Polls before a connection is ready / data arrives.
     std::map<std::string, Server> servers;  ///< "host:port" -> server
     std::vector<std::string> requests;      ///< Every request received.
 
+    void connect(const std::string& s, const std::string&) override {
+        ++connects;
+        ssid = s;
+    }
     Wifi wifi() override { return wifiState; }
+    WifiProblem wifiProblem() override { return problem; }
     std::string address() override { return "192.168.1.23"; }
 
     int open(const std::string& host, int port) override {
