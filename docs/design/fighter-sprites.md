@@ -7,10 +7,9 @@ before they can become DS sprites.
 AI-generated images do not draw on an exact pixel grid: their "pixel art" has
 blurred edges, pixels of uneven size and too many colours, and the same
 character changes a little from pose to pose. So the pictures are a
-starting point. A converter (`tools/fighters/import_sheet.py`, still to be
-written) snaps each sheet to a pixel grid, reduces the colours to the
-legend's palette and cuts the frames. After that the frames get a manual
-touch-up where poses don't match.
+starting point. The converter (`tools/fighters/import_sheet.py`) snaps each
+sheet to a pixel grid, reduces the colours to the legend's palette and cuts
+the frames.
 
 ## How to ask
 
@@ -87,13 +86,34 @@ GPT 6.2 Sol for the same reference in a second colour scheme.
 - Pixel blocks of even size help most. If they come out uneven, the
   converter still samples each block at its centre, but detail gets lost.
 
+### Rebuild Ötzi
+
+The model sheet, standing reference and registration live under
+`assets/fighters/oetzi/source/`. The importer uses Pillow to sample and
+key out the source background, and writes editable palette-indexed poses
+to `assets/fighters/oetzi/poses/`.
+
+```sh
+python3 tools/fighters/import_sheet.py assets/fighters/oetzi/source/oetzi-sheet.png assets/fighters/oetzi/source/layout.json assets/fighters/oetzi
+python3 tools/fighters/import_sheet.py assets/fighters/oetzi/source/oetzi-run.png assets/fighters/oetzi/source/run-layout.json assets/fighters/oetzi
+python3 tools/fighters/build_fighters.py assets/fighters apps/raafn/src/fighters_art.cpp
+```
+
+The layout gives the destination size, anchor and sampling scale.
+The optional `colors` string limits sampling to a subset of the legend's
+palette. Per-pose `anchor`, `ground` and `crop` use source pixels relative
+to the top-left of that cell. The `costume` polygon uses destination pixels
+and limits mirror-match recolouring to the clothes. The `breath_row` setting
+lowers the shoulders by one pixel from the standing frame and keeps the
+hips and heels in place. The running strip uses one row of four frames
+and `poses/moves.txt` assigns them to Ötzi's movement loop.
+
 ## On the DS (for reference)
 
 - Top screen 256 × 192; health bars in the top 31 rows; ground at y = 182.
 - On screen a fighter is about 65 × 90 pixels; the converted frames are
-  about 64–96 pixels square. They are drawn 1:1, or the current 65 × 60
-  canvas is kept and scaled 1.5× (decision when the first sheet arrives;
-  1:1 looks crisper and needs compression, see D21/D22).
+  about 64–96 pixels square. Ötzi uses the existing 65 × 60 canvas at
+  1.5×. See D21 and D22 before moving to native-size frames.
 - The game mirrors a fighter that faces left; the animation timings and the
   reach of punches and kicks are set in `assets/fighters/<id>/fighter.txt`.
 - The specials reuse the punch and kick poses with effects drawn by the
@@ -102,7 +122,5 @@ GPT 6.2 Sol for the same reference in a second colour scheme.
 
 ## Licence
 
-Check that the image service's terms let the generated pictures be
-published in this public repository, and record it in `DECISIONS.md` and
-the README's Legal section with the first sheet. The README currently says
-all artwork is original.
+Ötzi's sheet was made with OpenAI image generation and imported into
+the DS palette. See the README's Legal section and decision D24.

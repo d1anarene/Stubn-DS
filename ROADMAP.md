@@ -143,7 +143,9 @@ Concept and roster: `docs/games/raafn.md`.
   - ✅ Tatzelwurm: final boss of the CPU line-up (fire breath, burrow, firestorm)
   - ✅ Character select: grid with portraits; duels send the roster in turn
     (a win brings the next legend, a defeat the rematch)
-  - ⏳ Real sprites generated with GPT 6.2 Sol (prompts in `docs/design/fighter-sprites.md`), sheet importer, per-special poses
+  - ✅ Ötzi's 17-pose sheet, four-frame run and reusable PNG importer
+    (`docs/design/fighter-sprites.md`)
+  - ⏳ Revised sprites for the other legends and dedicated special poses
   - ⏳ Balance pass on hardware (HW-19)
 - ⏳ More stages: Bozner Lauben, Sellajoch, Törggele parlour, the Ötzi
   glacier, Schlern

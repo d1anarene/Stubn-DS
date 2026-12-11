@@ -37,7 +37,7 @@ if(NINTENDO_DS)
         # No wireless yet: the ARM7 core with Maxmod (sound) is enough.
         ARM7 "${BLOCKSDS}/sys/arm7/main_core/arm7_maxmod.elf"
         NAME "Raafn DS"
-        SUBTITLE "Südtiroler Sagen raufen"
+        SUBTITLE "Südtirol Legends"
         AUTHOR "Stubn DS"
         ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.bmp"
     )

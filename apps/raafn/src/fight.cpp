@@ -646,6 +646,21 @@ void drawShot(gfx::Canvas& canvas, const Shot& s, std::uint32_t tick) {
     }
     const int y = kGroundY - sp.height;
     switch (sp.look) {
+        case Look::Ice: {
+            const int x = s.x;
+            const gfx::Color outline = gfx::hex(0x244760);
+            const gfx::Color light = gfx::hex(0xE8FBFF);
+            const int shimmer = static_cast<int>((tick >> 2) & 1);
+            canvas.hline(s.dir > 0 ? x - 24 : x + 12, y - 2 + shimmer, 13, c.edge);
+            canvas.hline(s.dir > 0 ? x - 20 : x + 10, y + 3, 11, c.main);
+            canvas.fillRoundRect({x - 10, y - 7, 21, 15}, 6, outline);
+            canvas.fillRoundRect({x - 9, y - 6, 19, 13}, 5, c.edge);
+            canvas.fillRoundRect({x - 8, y - 5, 16, 10}, 4, c.main);
+            canvas.hline(x - 4, y - 4, 8, light);
+            canvas.hline(x - 6, y - 3, 5, light);
+            canvas.hline(x + 1, y + 3, 5, light);
+            break;
+        }
         case Look::Snow:
             canvas.fillRoundRect({s.x - 6, y - 6, 13, 13}, 5, c.main);
             canvas.hline(s.x - 3, y + 6, 8, c.edge);

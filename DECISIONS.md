@@ -241,7 +241,6 @@ reasons per kind, from spacing and visible poses only. Legends differ in
 walking speed and power (damage in percent). New legends are a table row,
 names in four languages and art.
 
-
 ## D23 — Stubn Home on the DS: scan first, poll everything (2026-12-11)
 
 The DS layer (`apps/home/src/nds/network_nds.cpp`) scans for the network
@@ -261,3 +260,18 @@ Nothing blocks the frame loop:
 The screens are platform-independent (`home::App`) and tested against a
 simulated home (`host/demo_home.hpp`), like the other apps. Stubn Sans gained
 a degree sign for °C.
+
+## D24 — Raafn: import a finished PNG sheet per legend (2026-12-11)
+
+Ötzi's 17 base poses and four running frames come from sheets made with
+OpenAI image generation. The importer keys out the background and
+registers the poses in the existing
+65 × 60 frame at 1.5×. Foot placement and the four melee contact poses are
+aligned to the existing anchor and reach. Full frames in `poses/` take
+precedence for that legend after inheritance is resolved, so the descendants
+continue to use the original shared body parts.
+
+The optional importer uses Pillow. The normal build and previews still use
+only the Python standard library. See the
+[OpenAI Terms of Use](https://openai.com/policies/row-terms-of-use/) for the
+terms governing output from the image service.

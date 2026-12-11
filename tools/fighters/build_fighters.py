@@ -85,14 +85,19 @@ def transform(rows, op):
     return rows
 
 
+def read_statements(path):
+    lines = []
+    with open(path, encoding="utf-8") as source:
+        for n, line in enumerate(source, 1):
+            line = line.split("#", 1)[0].strip()
+            if line:
+                lines.append((f"{path}:{n}", line.split()))
+    return lines
+
+
 def read_definition(fdir, root):
     """Parts, palette and statements of a fighter, following `base` chains."""
-    path = os.path.join(fdir, "fighter.txt")
-    lines = []
-    for n, line in enumerate(open(path, encoding="utf-8"), 1):
-        line = line.split("#", 1)[0].strip()
-        if line:
-            lines.append((f"{path}:{n}", line.split()))
+    lines = read_statements(os.path.join(fdir, "fighter.txt"))
     base = None
     if lines and lines[0][1][0] == "base":
         base = read_definition(os.path.join(root, lines[0][1][1]), root)
@@ -126,7 +131,13 @@ def load_fighter(fdir, root=None):
     margin = 0
     pose_defs, moves, attach, shift = {}, {}, [], {}
     pose = move = None
-    for where, tok in d["lines"]:
+    art_dir = os.path.join(fdir, "poses")
+    move_file = os.path.join(art_dir, "moves.txt")
+    local_moves = read_statements(move_file) if os.path.isfile(move_file) else []
+    for where, tok in local_moves:
+        if tok[0] not in ("move", "frame"):
+            fail(f"{where}: expected move or frame in a sheet's move overrides")
+    for where, tok in d["lines"] + local_moves:
         if tok[0] == "size":
             size = (int(tok[1]), int(tok[2]))
         elif tok[0] == "anchor":
@@ -190,6 +201,20 @@ def load_fighter(fdir, root=None):
                     if ch != ".":
                         img[y + py][x + px] = ch
         poses[name] = ["".join(r) for r in img]
+
+    # A finished sheet replaces this legend's art only. Descendants still
+    # inherit the editable parts and pose definitions from read_definition.
+    if os.path.isdir(art_dir):
+        for filename in sorted(os.listdir(art_dir)):
+            if filename == "moves.txt" or not filename.endswith(".txt"):
+                continue
+            imported = os.path.join(art_dir, filename)
+            _, rows = load_image(imported)
+            if len(rows) != size[1] or any(len(row) != size[0] for row in rows):
+                fail(f"{imported}: expected a {size[0]}x{size[1]} pose")
+            if {ch for row in rows for ch in row} - colors.keys() - {"."}:
+                fail(f"{imported}: uses a colour outside the fighter's palette")
+            poses[filename[:-4]] = rows
     for m in MOVES:
         if m not in moves or not moves[m]["frames"]:
             fail(f"{fid}: move {m} is missing")

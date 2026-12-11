@@ -86,7 +86,9 @@ only `packages/nds` and each app's `src/nds/` touch the hardware. See
 
 ## Legal
 
-Code is MIT licensed (see [LICENSE](LICENSE)). All artwork, including the
-"Stubn Sans" pixel font, is original. Stubn DS is not affiliated with or
-endorsed by Nintendo. Rules research for Wattn uses public sources; no assets or
-code from other Watten implementations are used.
+Code is MIT licensed (see [LICENSE](LICENSE)). The project uses original
+designs. Ötzi's fighter sheet was made with OpenAI image generation and
+processed for the Nintendo DS. See the
+[OpenAI Terms of Use](https://openai.com/policies/row-terms-of-use/).
+Stubn DS is unaffiliated with Nintendo. Wattn uses public sources for rules
+research and original assets and code.

@@ -79,7 +79,7 @@ private:
     /// Starts a new duel or training session with the next fight track.
     void enterArena(Screen mode);
     void updateMusic();
-    void saveSettings() const;
+    void saveSettings();
     void sounds(const Fight::Events& events);
     void drawTitle(gfx::Canvas& top, gfx::Canvas& bottom);
     void drawStage(gfx::Canvas& top, int camera) const;
@@ -109,6 +109,7 @@ private:
     int comboSide_ = 0;
     int meterShown_ = -1;
     std::string settingsPath_;
+    bool saveFailed_ = false;
 };
 
 }  // namespace raafn

@@ -45,6 +45,8 @@ enum class Text {
     Versus,
     Boss,
     NextRival,
+    NoSettingsStorage,
+    SettingsNotSaved,
     Count,
 };
 

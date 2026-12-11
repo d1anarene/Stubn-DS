@@ -1,0 +1,6 @@
+# Run cycle at the existing movement speed. Other legends use their own clips.
+move walk loop
+  frame 70 run-stride
+  frame 70 run-pass
+  frame 70 run-stride-alt
+  frame 70 run-pass-alt

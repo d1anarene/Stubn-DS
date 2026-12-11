@@ -50,4 +50,27 @@ TEST(the_app_remembers_between_sessions) {
     stubn::audio::setEffectsVolume(10);
 }
 
+TEST(muting_music_and_effects_survives_reopening) {
+    AudioRecorder audio;
+    const std::string path = "raafn_test_muted.dat";
+    std::remove(path.c_str());
+    {
+        App app(path);
+        ui::InputTracker input;
+        for (int button : {2, 3}) {
+            const auto r = App::titleButton(button);
+            app.update(input.next(0, true, {r.x + r.w / 2, r.y + r.h / 2}));
+            app.update(input.next(0, false));
+        }
+        CHECK_EQ(stubn::audio::musicVolume(), 0);
+        CHECK_EQ(stubn::audio::effectsVolume(), 0);
+    }
+    stubn::audio::setMusicVolume(10);
+    stubn::audio::setEffectsVolume(10);
+    App reopened(path);
+    CHECK_EQ(stubn::audio::musicVolume(), 0);
+    CHECK_EQ(stubn::audio::effectsVolume(), 0);
+    std::remove(path.c_str());
+}
+
 TEST_MAIN()

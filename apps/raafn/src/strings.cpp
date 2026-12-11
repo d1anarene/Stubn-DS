@@ -13,8 +13,7 @@ using Row = std::array<std::string_view, kLanguages>;
 
 // German, Italian, English, South Tyrolean.
 constexpr std::array<Row, static_cast<int>(Text::Count)> kStrings{{
-    {"Südtiroler Sagen raufen", "Leggende altoatesine in lotta", "South Tyrolean legends brawl",
-     "Südtiroler Sogn raafn"},
+    {"Südtirol Legends", "Südtirol Legends", "Südtirol Legends", "Südtirol Legends"},
     {"Trainingsraum", "Allenamento", "Training room", "Trainingsraum"},
     {"Sprache", "Lingua", "Language", "Sproch"},
     {"Deutsch", "Italiano", "English", "Südtirolerisch"},
@@ -51,6 +50,10 @@ constexpr std::array<Row, static_cast<int>(Text::Count)> kStrings{{
     {"gegen", "contro", "vs", "gegn"},
     {"Endgegner", "Boss finale", "Final boss", "Endgegner"},
     {"Nächster Gegner", "Prossimo avversario", "Next opponent", "Negschter Gegner"},
+    {"Ohne SD nur vorübergehend", "Senza SD, solo per ora",
+     "No SD. This session only.", "Koa SD. Nor für derweil."},
+    {"Speichern fehlgeschlagen.", "Errore di salvataggio.",
+     "Could not save settings.", "Speichern isch nit gongen."},
 }};
 
 // In legend order (see kLegends in fight.cpp).

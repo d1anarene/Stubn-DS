@@ -61,14 +61,17 @@ App::App(std::string settingsPath)
     updateMusic();
 }
 
-void App::saveSettings() const {
-    if (settingsPath_.empty()) return;
+void App::saveSettings() {
+    if (settingsPath_.empty()) {
+        saveFailed_ = true;
+        return;
+    }
     Settings s;
     s.language = lang_;
     s.music = stubn::audio::musicVolume();
     s.effects = stubn::audio::effectsVolume();
     s.fighter = pick_;
-    stubn::storage::writeFile(settingsPath_, encodeSettings(s));
+    saveFailed_ = !stubn::storage::writeFile(settingsPath_, encodeSettings(s));
 }
 
 void App::updateMusic() {
@@ -474,8 +477,14 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
     }
     stubn::ui::drawButton(bottom, titleButton(4), language, ButtonVariant::Secondary,
                           {focus_ == 4, false});
-    stubn::ui::drawButtonHint(bottom, 8, kH - 18, "A", tr(lang_, Text::Select), col::paper,
-                              col::paper, col::woodDeep);
+    if (saveFailed_) {
+        const Text message = settingsPath_.empty() ? Text::NoSettingsStorage : Text::SettingsNotSaved;
+        gfx::drawTextIn(bottom, font, tr(lang_, message), {8, kH - 18, 192, 14}, col::brass,
+                        gfx::Align::Left);
+    } else {
+        stubn::ui::drawButtonHint(bottom, 8, kH - 18, "A", tr(lang_, Text::Select), col::paper,
+                                  col::paper, col::woodDeep);
+    }
     gfx::drawTextIn(bottom, font, "v" RAAFN_VERSION, {kW - 80, kH - 18, 74, 14}, gfx::hex(0x8B7F96),
                     gfx::Align::Right);
 }

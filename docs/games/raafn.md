@@ -81,9 +81,10 @@ The training room refills the meter so the ultimate can be practised.
 
 The specials reuse the punch and kick poses with simple drawn effects (ice
 block, shots, lashes, clouds, shield, storms) until they get their own art.
-The nine newer legends are placeholders built from Ötzi's body parts with
-their own head, torso and colours, until the sprites generated with GPT 6.2 Sol replace them (prompts:
-`docs/design/fighter-sprites.md`).
+Ötzi has a 17-pose sheet and a four-frame running strip. The nine newer
+legends still use his original body parts with their own head, torso and
+colours. See
+`docs/design/fighter-sprites.md` for the import workflow.
 
 A **character select** (a grid of portraits: tap to pick, tap again or
 *Auswählen* to fight) comes before every duel and training session. In
