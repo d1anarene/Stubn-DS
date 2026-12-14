@@ -21,6 +21,7 @@ enum class Move : std::uint8_t {
     Crouch,
     LowPunch,
     LowKick,
+    Super,
     Count
 };
 inline constexpr int kMoveCount = static_cast<int>(Move::Count);

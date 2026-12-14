@@ -44,7 +44,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pixelart"))
 from pixelart import blit, c_bytes, ds_color, load_image, to_rgb, write_gif, write_png, zoom  # noqa: E402
 
-MOVES = ["idle", "walk", "punch", "kick", "hit", "block", "ko", "jump", "crouch", "low-punch", "low-kick"]
+MOVES = ["idle", "walk", "punch", "kick", "hit", "block", "ko", "jump", "crouch", "low-punch", "low-kick", "super"]
 TICKS_PER_SECOND = 60
 
 
@@ -205,8 +205,13 @@ def load_fighter(fdir, root=None):
     # A finished sheet replaces this legend's art only. Descendants still
     # inherit the editable parts and pose definitions from read_definition.
     if os.path.isdir(art_dir):
+        # A full sheet can have its own palette independent of inherited parts.
+        sheet_palette = os.path.join(art_dir, "palette.txt")
+        if os.path.isfile(sheet_palette):
+            colors, p2, order = read_palette(sheet_palette)
+            poses.clear()
         for filename in sorted(os.listdir(art_dir)):
-            if filename == "moves.txt" or not filename.endswith(".txt"):
+            if filename in ("moves.txt", "palette.txt") or not filename.endswith(".txt"):
                 continue
             imported = os.path.join(art_dir, filename)
             _, rows = load_image(imported)

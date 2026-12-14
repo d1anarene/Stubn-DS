@@ -119,6 +119,8 @@ struct Legend {
     Moveset moves;
     std::int8_t walk;    ///< -1 slow, 0 normal, 1 fast.
     std::uint8_t power;  ///< Damage in percent.
+
+    int damageFor(int base) const { return (base * power + 50) / 100; }
 };
 inline constexpr int kLegendCount = 11;
 const Legend& legend(int i);
@@ -217,6 +219,8 @@ public:
     int superBy() const { return superBy_; }
     /// The ultimate's aftermath (drawn effect): frames left and kind.
     int effectTicks() const { return effectTicks_; }
+    int effectX() const { return effectX_; }
+    int effectDir() const { return effectDir_; }
     Special effect() const { return effect_; }
 
 private:
@@ -233,6 +237,8 @@ private:
     int superTicks_ = 0;
     int superBy_ = -1;
     int effectTicks_ = 0;
+    int effectX_ = 0;
+    int effectDir_ = 1;
     Special effect_ = Special::None;
 };
 

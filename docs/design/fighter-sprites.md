@@ -56,7 +56,8 @@ Row 3: high kick fully extended; recoiling from a hit; guarding with arms up;
 crouching low.
 Row 4: punching low from the crouch; low sweeping kick along the ground;
 tucked in the air mid-jump; falling backwards.
-Row 5: lying on the back knocked out; three empty cells.
+Row 5: knocked out lying down; charging with cupped hands; raising both arms;
+thrusting both palms forward.
 ```
 
 ## The legends (add after the general block)
@@ -86,18 +87,19 @@ GPT 6.2 Sol for the same reference in a second colour scheme.
 - Pixel blocks of even size help most. If they come out uneven, the
   converter still samples each block at its centre, but detail gets lost.
 
-### Rebuild Ötzi
+### Rebuild the roster
 
-The model sheet, standing reference and registration live under
-`assets/fighters/oetzi/source/`. The importer uses Pillow to sample and
-key out the source background, and writes editable palette-indexed poses
-to `assets/fighters/oetzi/poses/`.
+Each legend's `poses/` directory contains the editable frames, its palette
+and move overrides. The original Ötzi PNGs and layouts under `oetzi/source/`
+document the earlier design. Rebuild the current game art from the text poses.
 
 ```sh
-python3 tools/fighters/import_sheet.py assets/fighters/oetzi/source/oetzi-sheet.png assets/fighters/oetzi/source/layout.json assets/fighters/oetzi
-python3 tools/fighters/import_sheet.py assets/fighters/oetzi/source/oetzi-run.png assets/fighters/oetzi/source/run-layout.json assets/fighters/oetzi
 python3 tools/fighters/build_fighters.py assets/fighters apps/raafn/src/fighters_art.cpp
 ```
+
+For a new PNG, use `tools/fighters/import_sheet.py SHEET LAYOUT FIGHTER_DIR`.
+For a 20-pose sheet, list all frame names in the layout's `frames` array,
+ending with `ko`, `charge`, `raise` and `release`.
 
 The layout gives the destination size, anchor and sampling scale.
 The optional `colors` string limits sampling to a subset of the legend's

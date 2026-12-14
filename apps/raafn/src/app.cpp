@@ -195,9 +195,19 @@ Redraw App::update(const InputFrame& in) {
 }
 
 Redraw App::updateSelect(const InputFrame& in) {
+    if (in.isPressed(stubn::ui::kButtonX) ||
+        (in.touchPressed && inside(movesButton(), in.touch))) {
+        showMoves_ = !showMoves_;
+        stubn::audio::cue(stubn::audio::Cue::Move);
+        return {false, true};
+    }
     if (in.isPressed(stubn::ui::kButtonB | stubn::ui::kButtonStart) ||
         (in.touchPressed && inside(padRect(Pad::Back), in.touch))) {
         stubn::audio::cue(stubn::audio::Cue::Back);
+        if (showMoves_) {
+            showMoves_ = false;
+            return {false, true};
+        }
         screen_ = Screen::Title;
         return {true, true};
     }
@@ -211,9 +221,9 @@ Redraw App::updateSelect(const InputFrame& in) {
         stubn::audio::cue(stubn::audio::Cue::Move);
         return {true, true};
     }
-    bool go = in.isPressed(stubn::ui::kButtonA);
-    if (in.touchPressed) {
-        if (inside(selectButton(), in.touch)) go = true;
+    bool go = in.isPressed(stubn::ui::kButtonA) ||
+              (in.touchPressed && inside(selectButton(), in.touch));
+    if (in.touchPressed && !showMoves_) {
         for (int i = 0; i < kFighters; ++i) {
             if (!inside(fighterCard(i), in.touch)) continue;
             if (i == pick_) {  // a second tap on the same legend: fight
@@ -265,6 +275,7 @@ Redraw App::updateTitle(const InputFrame& in) {
     if (activate >= 0 && activate != 3) stubn::audio::cue(stubn::audio::Cue::Confirm);
     if (activate == 0 || activate == 1) {
         mode_ = activate == 0 ? Screen::Duel : Screen::Training;
+        showMoves_ = false;
         screen_ = Screen::Select;
         return {true, true};
     }
@@ -493,42 +504,36 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
     drawStage(top, (kWorldWidth - kW) / 2);
     const auto& font = stubnSans();
     const FighterArt& art = rosterArt(pick_);
-    const Moveset& moves = moveset(art);
-    top.fillRoundRect({4, 4, 248, 22}, tok::radius::md, col::ink);
-    gfx::drawTextIn(top, font, tr(lang_, Text::ChooseFighter), {4, 4, 248, 22}, col::paper);
+    const Legend& fighter = legend(pick_);
+    const auto name = fighterName(lang_, art.id);
+    top.fillRoundRect({4, 4, 248, 29}, tok::radius::md, col::ink);
+    gfx::drawTextIn(top, font, name, {4, 4, 248, 29}, col::brass, gfx::Align::Center, 2);
     Fighter hero;
     hero.art = &art;
-    hero.x = 64;
+    hero.x = 45;
     drawFighter(top, hero);
-    const Rect panel{128, 32, 122, 118};
+    const Rect panel{90, 39, 162, 148};
     top.fillRoundRect(panel, tok::radius::md, col::ink);
-    const auto name = fighterName(lang_, art.id);
-    const int nameScale = gfx::measureText(font, name) * 2 <= panel.w - 8 ? 2 : 1;
-    gfx::drawTextIn(top, font, name, {panel.x, 36, panel.w, 22}, col::brass, gfx::Align::Center,
-                    nameScale);
-    struct Line {
-        const char* key;
-        Special move;
+    const auto bio = gfx::wrapText(font, fighterBio(lang_, pick_), 146);
+    gfx::drawTextIn(top, font, bio, {98, 42, 146, 62}, col::paper, gfx::Align::Left);
+    top.hline(98, 106, 146, col::inkSoft);
+    auto stat = [&](int y, Text label, std::string_view value) {
+        const Rect row{98, y, 146, 16};
+        gfx::drawTextIn(top, font, tr(lang_, label), row, col::paperShade, gfx::Align::Left);
+        gfx::drawTextIn(top, font, value, row, col::brass, gfx::Align::Right);
     };
-    const std::string low = std::string(tr(lang_, Text::Crouch)) + " + X";
-    const Line lines[] = {
-        {"X", moves.special}, {low.c_str(), moves.lowSpecial}, {"Y", moves.ultimate}};
-    for (int i = 0; i < 3; ++i) {
-        const int y = 60 + i * 22;
-        gfx::drawTextIn(top, font, lines[i].key, {panel.x + 6, y, panel.w - 12, 10},
-                        col::paperShade, gfx::Align::Left);
-        gfx::drawTextIn(top, font, specialName(lang_, lines[i].move),
-                        {panel.x + 6, y + 9, panel.w - 12, 12}, i == 2 ? col::brass : col::paper,
-                        gfx::Align::Left);
-    }
-    // Duel: who the CPU sends; the last legend is the final boss.
+    stat(110, Text::Health, std::to_string(kMaxHealth));
+    stat(127, Text::Power, std::to_string(fighter.power) + "%");
+    const Text speed = fighter.walk < 0 ? Text::Slow : fighter.walk > 0 ? Text::Fast : Text::Normal;
+    stat(144, Text::Speed, tr(lang_, speed));
     std::string footer;
     if (mode_ == Screen::Duel)
         footer = std::string(tr(lang_, Text::Versus)) + " " +
                  std::string(fighterName(lang_, rosterArt(rival()).id));
-    else if (pick_ == kFighters - 1)
-        footer = tr(lang_, Text::Boss);
-    gfx::drawTextIn(top, font, footer, {panel.x + 4, 128, panel.w - 8, 18}, col::paperShade);
+    else
+        footer = tr(lang_, pick_ == kFighters - 1 ? Text::Boss : Text::Training);
+    top.hline(98, 163, 146, col::inkSoft);
+    gfx::drawTextIn(top, font, footer, {94, 164, 154, 21}, col::paper);
 
     bottom.clear(gfx::hex(0x382F40));
     bottom.fillRect({0, 0, kW, 33}, gfx::hex(0x2A2431));
@@ -537,6 +542,37 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
                           ButtonVariant::Secondary, {});
     stubn::ui::drawButton(bottom, selectButton(), tr(lang_, Text::Select), ButtonVariant::Primary,
                           {});
+    const auto toggle = tr(lang_, showMoves_ ? Text::Roster : Text::Attacks);
+    stubn::ui::drawButton(bottom, movesButton(), "X  " + std::string(toggle),
+                          ButtonVariant::Secondary, {});
+    if (showMoves_) {
+        const Moveset& moves = fighter.moves;
+        const Special attacks[] = {moves.special, moves.lowSpecial, moves.ultimate};
+        const std::string keys[] = {"X", std::string(tr(lang_, Text::Crouch)) + " + X",
+                                    "Y  " + std::string(tr(lang_, Text::FullMeter))};
+        for (int i = 0; i < 3; ++i) {
+            const Special move = attacks[i];
+            const auto& spec = specialSpec(move);
+            const int y = 36 + i * 52;
+            const auto accent = i == 2 ? col::brass : gfx::hex(0x94DCD5);
+            bottom.fillRoundRect({4, y, 248, 49}, tok::radius::md, col::ink);
+            gfx::drawTextIn(bottom, font, keys[i], {10, y + 2, 86, 15}, accent, gfx::Align::Left);
+            const auto title = specialName(lang_, move);
+            const int titleX = std::max(128 - gfx::measureText(font, title) / 2,
+                                        16 + gfx::measureText(font, keys[i]));
+            gfx::drawTextIn(bottom, font, title, {titleX, y + 2, 110, 15}, col::paper,
+                            gfx::Align::Left);
+            if (spec.damage && spec.kind != SpecialKind::Pact) {
+                const auto damage = std::string(tr(lang_, Text::Damage)) + " " +
+                                    std::to_string(fighter.damageFor(spec.damage));
+                gfx::drawTextIn(bottom, font, damage, {10, y + 2, 236, 15}, accent, gfx::Align::Right);
+            }
+            const auto desc = gfx::wrapText(font, specialDescription(lang_, move), 236);
+            gfx::drawTextIn(bottom, font, desc, {10, y + 18, 236, 28}, col::paperShade,
+                            gfx::Align::Left);
+        }
+        return;
+    }
     for (int i = 0; i < kFighters; ++i) {
         const Rect r = fighterCard(i);
         const bool on = i == pick_;
@@ -601,12 +637,16 @@ void App::drawArenaTop(Canvas& top) {
     top.setOrigin({0, 0});
     if (fight_.superFlash() > 0 && fight_.superBy() >= 0) {
         const Fighter& f = fight_.fighter(fight_.superBy());
-        top.fillRoundRect({28, 60, 200, 36}, tok::radius::md, col::ink);
+        const int time = fight_.superFlash();
+        const int slide = std::max(0, 6 - std::min(time, kSuperFlash - time));
+        const int x = 28 + (f.facingRight ? -1 : 1) * slide * slide * 6;
+        top.fillRoundRect({x, 36, 200, 25}, tok::radius::md, col::ink);
+        top.hline(x + 4, 60, 192 * (kSuperFlash - time) / kSuperFlash, col::brass);
         const auto name = specialName(lang_, f.special);
-        gfx::drawTextIn(top, font, name, {28, 60, 200, 36}, col::brass, gfx::Align::Center,
+        gfx::drawTextIn(top, font, name, {x, 36, 200, 25}, col::brass, gfx::Align::Center,
                         gfx::measureText(font, name) * 2 <= 192 ? 2 : 1);
     }
-    if (comboTicks_ > 0 && comboShown_ >= 2) {
+    if (fight_.superFlash() == 0 && comboTicks_ > 0 && comboShown_ >= 2) {
         const std::string hits =
             std::to_string(comboShown_) + " " + std::string(tr(lang_, Text::Hits)) + "!";
         gfx::drawTextIn(top, font, hits, {comboSide_ == 0 ? 8 : 128, 36, 120, 16}, col::brass,

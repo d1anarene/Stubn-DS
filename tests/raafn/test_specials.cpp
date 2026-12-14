@@ -153,6 +153,34 @@ TEST(meter_fills_by_fighting_and_powers_the_ultimate) {
     CHECK(fight.fighter(1).frozen > 0);
 }
 
+TEST(every_super_animates_before_impact_without_advancing_the_opponent) {
+    for (int i = 0; i < kLegendCount; ++i) {
+        Fight fight = duelAt(110, legendArt(i));
+        Fighter& caster = fight.fighter(0);
+        const Fighter& target = fight.fighter(1);
+        caster.meter = kMaxMeter;
+        Intent input;
+        input.ultimate = true;
+        fight.update(input, {});
+        const auto targetTick = target.moveTick;
+        const auto* last = caster.frame().pixels;
+        int transitions = 0;
+        for (int tick = 1; tick < kSuperFlash; ++tick) {
+            fight.update({}, {});
+            CHECK(caster.move == Move::Super);
+            CHECK_EQ(target.moveTick, targetTick);
+            CHECK_EQ(target.health, kMaxHealth);
+            if (caster.frame().pixels != last) ++transitions;
+            last = caster.frame().pixels;
+        }
+        CHECK(transitions >= 3);
+        const auto impact = fight.update({}, {});
+        CHECK(impact.landed[1] == legend(i).moves.ultimate);
+        CHECK(caster.move != Move::Super);
+        CHECK(fight.effectTicks() > 0);
+    }
+}
+
 TEST(blocking_an_ultimate_only_chips) {
     Fight fight = duelAt(kMinDistance, laurinArt, oetziArt);
     fight.fighter(0).meter = kMaxMeter;
@@ -316,6 +344,50 @@ TEST(cpu_uses_specials_and_its_ultimate) {
     }
     CHECK(icicle);
     CHECK(ultimate);
+}
+
+TEST(move_list_accepts_touch_and_buttons_without_selecting_a_hidden_card) {
+    App app;
+    ui::InputTracker input;
+    app.update(input.next(ui::kButtonA, false));
+    app.update(input.next(0, false));
+    const auto button = App::movesButton();
+    app.update(input.next(0, true, {button.x + 5, button.y + 5}));
+    app.update(input.next(0, false));
+    const auto card = App::fighterCard(0);
+    app.update(input.next(0, true, {card.x + 5, card.y + 5}));
+    CHECK(app.screen() == App::Screen::Select);
+    app.update(input.next(ui::kButtonRight, false));
+    CHECK_EQ(app.picked(), 1);
+    app.update(input.next(ui::kButtonB, false));
+    CHECK(app.screen() == App::Screen::Select);
+    app.update(input.next(ui::kButtonX, false));
+    app.update(input.next(ui::kButtonA, false));
+    CHECK(app.screen() == App::Screen::Duel);
+    CHECK(app.fight().fighter(0).art == &laurinArt);
+}
+
+TEST(profile_text_fits_both_ds_screens) {
+    const auto& font = gfx::fonts::stubnSans();
+    auto fits = [&](std::string_view text, int width, int lines) {
+        const auto wrapped = gfx::wrapText(font, text, width);
+        CHECK(!text.empty());
+        CHECK(gfx::measureText(font, wrapped) <= width);
+        CHECK(gfx::countLines(wrapped) <= lines);
+        for (std::size_t pos = 0; pos < text.size();) {
+            const auto cp = gfx::decodeUtf8(text, pos);
+            CHECK(cp == U' ' || font.find(cp) != nullptr);
+        }
+    };
+    for (int l = 0; l < static_cast<int>(Language::Count); ++l) {
+        const auto lang = static_cast<Language>(l);
+        for (int i = 0; i < kLegendCount; ++i) {
+            fits(fighterBio(lang, i), 146, 5);
+            const auto& m = legend(i).moves;
+            for (Special s : {m.special, m.lowSpecial, m.ultimate})
+                fits(specialDescription(lang, s), 236, 2);
+        }
+    }
 }
 
 TEST(new_labels_fit) {

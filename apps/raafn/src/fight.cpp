@@ -1,5 +1,7 @@
 #include "fight.hpp"
 
+#include <initializer_list>
+
 namespace raafn {
 
 std::uint32_t clipLength(const gfx::AnimClip& clip) {
@@ -238,7 +240,8 @@ bool Fight::startSpecial(int i, Special sp, Events& ev) {
         case SpecialKind::Ultimate:
             if (f.meter < kMaxMeter) return false;
             f.meter = 0;
-            f.start(s.pose);
+            f.start(Move::Super);
+            effectTicks_ = 0;
             superTicks_ = kSuperFlash;
             superBy_ = i;
             break;
@@ -427,7 +430,7 @@ void Fight::moveShot(int i, Events& ev) {
         blocked = t.shield > 0 || (t.frozen == 0 && (low ? t.move == Move::Crouch
                                                        : t.move == Move::Block));
     }
-    const int damage = (sp.damage * legendOf(*f_[i].art).power + 50) / 100;
+    const int damage = legendOf(*f_[i].art).damageFor(sp.damage);
     const HitResult r = strike(i, blocked ? 0 : damage, blocked, ev);
     if (r == HitResult::Hit) applyEffect(i, s.kind, s.dir == 0 ? 0 : s.dir);
     if (blocked && t.health > 2) t.health -= 2;  // chip damage
@@ -456,6 +459,12 @@ void Fight::resolveUltimate(Events& ev) {
     Fighter& a = f_[i];
     Fighter& t = f_[1 - i];
     const SpecialSpec& s = specialSpec(a.special);
+    // Resume the normal recovery and keep the impact fixed at contact.
+    a.move = s.pose;
+    a.moveTick = 0;
+    a.attackDone = true;  // The ultimate itself deals the hit.
+    effectX_ = t.x;
+    effectDir_ = a.facingRight ? 1 : -1;
     effect_ = a.special;
     effectTicks_ = kEffectTicks;
     superBy_ = -1;
@@ -466,7 +475,7 @@ void Fight::resolveUltimate(Events& ev) {
         r = strike(i, 0, true, ev);
         t.health = clampInt(t.health - kUltimateChip, 1, kMaxHealth);
     } else {
-        r = strike(i, (s.damage * legendOf(*a.art).power + 50) / 100, false, ev);
+        r = strike(i, legendOf(*a.art).damageFor(s.damage), false, ev);
         if (r == HitResult::Hit) applyEffect(i, a.special, a.facingRight ? 1 : -1);
     }
     a.health = clampInt(a.health + s.heal, 0, kMaxHealth);
@@ -478,7 +487,8 @@ void Fight::resolveUltimate(Events& ev) {
 Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
     Events ev;
     if (effectTicks_ > 0) --effectTicks_;
-    if (superTicks_ > 0) {  // everything waits while the ultimate is announced
+    if (superTicks_ > 0) {  // Only the casting animation advances.
+        ++f_[superBy_].moveTick;
         if (--superTicks_ == 0) resolveUltimate(ev);
         return ev;
     }
@@ -545,7 +555,7 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
         Fighter& a = f_[attacker];
         const SpecialSpec& sp = specialSpec(by[i]);
         int dmg = by[i] != Special::None ? sp.damage : incoming[i];
-        dmg = (dmg * legendOf(*a.art).power + 50) / 100;
+        dmg = legendOf(*a.art).damageFor(dmg);
         if (a.hidden > 0) dmg += 3;  // a strike out of nowhere
         const bool shielded = result[i] == HitResult::Blocked && t.shield > 0;
         ev.toFighter[i] = strike(attacker, dmg, result[i] == HitResult::Blocked, ev);
@@ -681,6 +691,173 @@ void drawShot(gfx::Canvas& canvas, const Shot& s, std::uint32_t tick) {
     }
 }
 
+// Midpoint circles keep the wavefront continuous even at small radii.
+void ring(gfx::Canvas& canvas, int x, int y, int radius, gfx::Color color) {
+    int a = radius;
+    int error = 1 - radius;
+    for (int b = 0; b <= a; ++b) {
+        for (int sx : {-1, 1}) {
+            for (int sy : {-1, 1}) {
+                canvas.fillRect({x + sx * a, y + sy * b, 2, 2}, color);
+                canvas.fillRect({x + sx * b, y + sy * a, 2, 2}, color);
+            }
+        }
+        if (error >= 0) error -= 2 * --a;
+        error += 2 * b + 3;
+    }
+}
+
+void drawCast(gfx::Canvas& canvas, const Fight& fight) {
+    const Fighter& caster = fight.fighter(fight.superBy());
+    const Fighter& target = fight.fighter(1 - fight.superBy());
+    const Colors c = colors(specialSpec(caster.special).look);
+    const int age = kSuperFlash - fight.superFlash();
+    const int dir = caster.facingRight ? 1 : -1;
+    const int x = caster.x;
+    const int y = kGroundY - 44;
+    const gfx::Color white = gfx::hex(0xFFFAEF);
+    if (age < 36) {
+        // Gather sparks from the floor, then lift the core over the caster.
+        const int lift = clampInt(age - 15, 0, 9);
+        const int coreY = y + 13 - 9 * lift;
+        const int coreX = x + dir * (15 - lift);
+        for (int i = 0; i < 12; ++i) {
+            const int phase = (age + i * 7) % 18;
+            const int offset = (i % 2 ? -1 : 1) * (18 - phase) * (2 + i % 3);
+            const int sparkY = coreY + (kGroundY - coreY) * (18 - phase) / 18;
+            canvas.vline(coreX + offset, sparkY - 6, 6, c.edge);
+            diamond(canvas, coreX + offset, sparkY - 6, 2, c.main, white);
+        }
+        const int radius = 3 + age / 3;
+        ring(canvas, coreX, coreY, radius + 3 + (age % 6), c.main);
+        canvas.fillCircle({coreX - radius, coreY - radius}, radius * 2, c.edge);
+        diamond(canvas, coreX, coreY, radius - 1, c.main, white);
+        return;
+    }
+    // Trace the release towards the opponent, including airborne targets.
+    for (int i = 0; i < 6; ++i) {
+        const int progress = clampInt(age - 36 - i, 0, 9);
+        const int start = x + dir * 29;
+        const int px = start + (target.x - start) * progress / 9;
+        const int py = y - target.height() * progress / 9;
+        diamond(canvas, px, py, 12 - i * 2, c.main, i == 0 ? white : c.edge);
+    }
+}
+
+void drawImpact(gfx::Canvas& canvas, const Fight& fight) {
+    const Special special = fight.effect();
+    const Colors c = colors(specialSpec(special).look);
+    const int age = kEffectTicks - fight.effectTicks();
+    const int x = fight.effectX();
+    const int dir = fight.effectDir();
+    const int y = kGroundY - 44;
+    const gfx::Color white = gfx::hex(0xFFFAEF);
+    if (age < 10) ring(canvas, x, y, 4 + age * 4, white);
+    switch (special) {
+        case Special::Blizzard:
+        case Special::Firestorm: {
+            // A fan of staggered ice spires or flame tongues, spreading outwards.
+            for (int i = -4; i <= 4; ++i) {
+                const int distance = i < 0 ? -i : i;
+                const int t = age - distance * 4;
+                if (t < 0 || t >= 33) continue;
+                const int h = clampInt(t * (33 - t) / 3 - distance * 7, 0, 94);
+                for (int j = 0; j < h; j += 2) {
+                    const int w = 1 + (h - j) / 10;
+                    const int curl = special == Special::Firestorm ? ((j + age) % 16 - 8) / 2 : 0;
+                    const int px = x + i * 12 + i * j / 12 + curl;
+                    canvas.fillRect({px - w, kGroundY - j - 1, 2 * w + 1, 2}, c.edge);
+                    canvas.fillRect({px - w + 1, kGroundY - j - 1, w + 1, 2}, c.main);
+                    if (w > 2) canvas.vline(px - w + 2, kGroundY - j - 1, 2, white);
+                }
+            }
+            break;
+        }
+        case Special::BellDin:
+            for (int i = 0; i < 4; ++i) {
+                const int t = age - 8 * i;
+                if (t >= 0 && t < 26) ring(canvas, x, y, 3 + t * 3, i % 2 ? c.edge : c.main);
+            }
+            break;
+        case Special::Selfie: {
+            const int radius = 30 + clampInt(14 - age, 0, 14);
+            if (age < 5) canvas.tint({canvas.origin().x, 32, 256, 160}, white, 210 - age * 40);
+            if (age < 40) frame(canvas, x - radius, y - radius, 2 * radius, 2 * radius, white);
+            diamond(canvas, x + radius, y - radius, 2 + (age % 8), c.edge, white);
+            break;
+        }
+        case Special::Storm:
+            for (int i = 0; i < 4; ++i) {
+                const int t = age - 11 * i;
+                if (t < 0 || t >= 13) continue;
+                constexpr int bends[] = {0, -13, 6, -3, 15, -6, 8, 0};
+                const int offset = 30 - 20 * i;
+                int last = x + offset;
+                for (int j = 0; j < 70 && j < (t + 1) * 18; ++j) {
+                    const int segment = j / 10;
+                    const int bend = bends[segment] * (10 - j % 10) + bends[segment + 1] * (j % 10);
+                    const int px = x + offset * (70 - j) / 70 + (i % 2 ? -bend : bend) / 10;
+                    const int left = px < last ? px : last;
+                    const int width = px + last - 2 * left + 2;
+                    canvas.fillRect({left - 2, 32 + j * 2, width + 4, 3}, c.edge);
+                    canvas.fillRect({left, 32 + j * 2, width, 2}, t < 6 ? white : c.main);
+                    last = px;
+                }
+            }
+            break;
+        case Special::Avalanche:
+        case Special::Rockfall:
+            for (int i = 0; i < 12; ++i) {
+                const int t = age - i * 2;
+                if (t < 0 || t > 27) continue;
+                const int px = x + (i * 31 % 96) - 48 + dir * (t - 14);
+                const int py = t < 16 ? 46 + t * t / 2 : 170 - (t - 16) * (27 - t) / 2;
+                const int r = 6 + i % 7;
+                const int round = special == Special::Avalanche ? 7 : 3;
+                canvas.fillRoundRect({px - r, py - r, 2 * r, 2 * r}, round, c.edge);
+                canvas.fillRoundRect({px - r + 1, py - r + 1, r + 3, r}, round / 2, c.main);
+            }
+            break;
+        case Special::Charge:
+        case Special::Volley:
+            for (int i = 0; i < 8; ++i) {
+                const int t = age - i * 4;
+                if (t < 0 || t > 21) continue;
+                const int px = x + dir * (t - 8) * 9;
+                const int py = kGroundY - 15 - (i * 31 % 69);
+                canvas.fillRect({px - (dir > 0 ? 42 : 0), py, 42, 2}, c.edge);
+                if (special == Special::Charge) {
+                    diamond(canvas, px, py, 7, c.main, white);
+                    canvas.vline(px, py - 11, 22, white);
+                } else {
+                    canvas.fillCircle({px - dir * 12 - 5, py - 4}, 4 + t / 2, c.main);
+                    canvas.hline(px - 5, py, 11, white);
+                }
+            }
+            break;
+        case Special::Alpenglow:
+        case Special::DevilDance:
+            for (int i = 0; i < 14; ++i) {
+                const int t = age - i;
+                if (t < 0 || t >= 36) continue;
+                const int phase = (t + i * 7) % 32;
+                const int wave = phase < 16 ? phase - 8 : 24 - phase;
+                const int px = x + wave * (3 + i % 4);
+                const int py = kGroundY - t * 3;
+                if (special == Special::Alpenglow) {
+                    canvas.fillCircle({px - 4, py - 3}, 7, c.main);
+                    canvas.fillCircle({px, py - 5}, 5, c.edge);
+                    canvas.fillRect({px, py, 2, 2}, white);
+                } else {
+                    diamond(canvas, px, py, 6, c.edge, c.main);
+                    canvas.vline(px, py - 10, 12, c.main);
+                }
+            }
+            break;
+        default: break;
+    }
+}
+
 }  // namespace
 
 void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
@@ -755,34 +932,8 @@ void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
         const Shot& s = fight.shot(i);
         if (s.active) drawShot(canvas, s, tick);
     }
-    // Ultimates: the announcement, then the storm, the glow or the flash.
-    const int vx = canvas.origin().x;  // bands and storms cover the screen, wherever the camera is
-    if (fight.superFlash() > 0 && fight.superBy() >= 0) {
-        const Special u = fight.fighter(fight.superBy()).special;
-        const gfx::Color band = colors(specialSpec(u).look).edge;
-        for (int y = 32; y < 192; y += 4) canvas.hline(vx, y, canvas.width(), band);
-    }
-    if (fight.effectTicks() > 0) {
-        const Look look = specialSpec(fight.effect()).look;
-        const Colors c = colors(look);
-        if (look == Look::Flash && fight.effectTicks() > 40) {
-            canvas.fillRect({vx, 32, canvas.width(), 160}, c.main);
-            return;
-        }
-        std::uint32_t seed = tick * 2654435761u;
-        const bool fine = look == Look::Ice || look == Look::Snow || look == Look::Hail;
-        for (int k = 0; k < 90; ++k) {
-            seed = seed * 1103515245u + 12345u;
-            const int x = vx + static_cast<int>((seed >> 8) & 255u);
-            const int y = 32 + static_cast<int>((seed >> 16) % 156u);
-            canvas.fillRect({x, y, fine ? 2 : 3, fine ? 2 : 1}, (k & 1) ? c.main : c.edge);
-        }
-        if (look == Look::Storm && (fight.effectTicks() & 8)) {  // lightning
-            int x = vx + 60 + static_cast<int>(tick & 127u);
-            for (int y = 32; y < kGroundY; y += 12, x += ((y >> 2) & 1) ? 5 : -5)
-                canvas.fillRect({x, y, 3, 12}, c.main);
-        }
-    }
+    if (fight.superFlash() > 0) drawCast(canvas, fight);
+    if (fight.effectTicks() > 0) drawImpact(canvas, fight);
 }
 
 }  // namespace raafn

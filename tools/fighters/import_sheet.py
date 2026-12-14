@@ -99,7 +99,9 @@ def convert_pose(sheet, rect, placement, size, anchor, scale, palette, fixed_pal
 
 
 def import_sheet(path, layout, fighter):
-    raw_colors, second_costume, _ = read_palette(fighter / "palette.txt")
+    sheet_palette = fighter / "poses" / "palette.txt"
+    palette = sheet_palette if sheet_palette.is_file() else fighter / "palette.txt"
+    raw_colors, second_costume, _ = read_palette(palette)
     allowed = layout.get("colors", raw_colors.keys())
     colors = {ch: to_rgb(raw_colors[ch]) for ch in allowed if ch != "."}
     if not 1 <= len(colors) <= 32:
@@ -113,7 +115,7 @@ def import_sheet(path, layout, fighter):
     placements = layout.get("poses", {})
     rows, names = layout.get("rows", ROWS), layout.get("frames", POSES)
     if rows < 1 or not 1 <= len(names) <= COLUMNS * rows or len(set(names)) != len(names) or any(
-        not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name == "moves" for name in names
+        not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name in ("moves", "palette") for name in names
     ):
         raise ValueError("invalid frame list for the grid")
     if placements.keys() - set(names):

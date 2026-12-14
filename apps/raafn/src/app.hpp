@@ -61,6 +61,7 @@ public:
     static gfx::Rect fighterCard(int i);
     /// Character select: "Select" next to "Back".
     static gfx::Rect selectButton() { return {174, 4, 76, 25}; }
+    static gfx::Rect movesButton() { return {70, 4, 98, 25}; }
     static constexpr int kFighters = kLegendCount;
     /// The legend at roster position `i` (Ötzi first).
     static const FighterArt& rosterArt(int i) { return legendArt(i); }
@@ -101,6 +102,7 @@ private:
     int koTimer_ = 0;            ///< Frames until the knocked-out partner gets up.
     int fightTrack_ = kFightTracks - 1;
     Screen mode_ = Screen::Duel;  ///< What the character select leads to.
+    bool showMoves_ = false;
     int pick_ = 0;                ///< Chosen legend (rosterArt).
     int rival_ = 1;               ///< Next CPU legend (see rival()).
     std::uint32_t tick_ = 0;

@@ -1,0 +1,11 @@
+move walk loop
+  frame 85 stride 0 -2
+  frame 65 pass
+  frame 85 stride 0 -1
+  frame 65 pass
+move super once
+  frame 100 coil
+  frame 150 charge
+  frame 100 block
+  frame 250 raise
+  frame 150 release

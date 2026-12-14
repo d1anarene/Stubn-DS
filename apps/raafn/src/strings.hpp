@@ -47,6 +47,16 @@ enum class Text {
     NextRival,
     NoSettingsStorage,
     SettingsNotSaved,
+    Attacks,
+    Roster,
+    Health,
+    Power,
+    Speed,
+    Slow,
+    Normal,
+    Fast,
+    Damage,
+    FullMeter,
     Count,
 };
 
@@ -55,6 +65,9 @@ std::string_view tr(Language lang, Text text);
 enum class Special : unsigned char;
 /// Name of a special move or ultimate.
 std::string_view specialName(Language lang, Special s);
+
+std::string_view specialDescription(Language lang, Special s);
+std::string_view fighterBio(Language lang, int index);
 
 /// Display name of a fighter by asset id ("oetzi"); the id if unknown.
 std::string_view fighterName(Language lang, std::string_view id);

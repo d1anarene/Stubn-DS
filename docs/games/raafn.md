@@ -79,12 +79,11 @@ On the touchscreen one stylus cannot hold "Hocke" and tap "Spezial" at the
 same time, so "Spezial" gives the second special when the fighters are close.
 The training room refills the meter so the ultimate can be practised.
 
-The specials reuse the punch and kick poses with simple drawn effects (ice
-block, shots, lashes, clouds, shield, storms) until they get their own art.
-Ötzi has a 17-pose sheet and a four-frame running strip. The nine newer
-legends still use his original body parts with their own head, torso and
-colours. See
-`docs/design/fighter-sprites.md` for the import workflow.
+All eleven legends have full-body poses and a three-stage Super animation.
+The character select screen shows a short biography, health, power and speed.
+Press X or tap the moves button to see both specials and the Super, including
+their controls, effects and damage before blocking or combo reductions.
+Use the D-pad to compare fighters. X or B returns to the portraits.
 
 A **character select** (a grid of portraits: tap to pick, tap again or
 *Auswählen* to fight) comes before every duel and training session. In
