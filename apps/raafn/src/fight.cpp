@@ -135,13 +135,21 @@ const FighterArt& legendArt(int i) {
 const Moveset& moveset(const FighterArt& art) { return legendOf(art).moves; }
 
 int Fighter::height() const {
+    if (move == Move::Super && special == Special::Blizzard) {
+        // Twelve frames each for takeoff and descent, with a hold at the apex.
+        const int age = static_cast<int>(moveTick);
+        const int t = clampInt(age < 23 ? age - 5 : 41 - age, 0, 12);
+        return t * (24 - t) * 3 / 8;
+    }
     const int t = jumpTick - kJumpStart;
     return t > 0 && t < kAirTicks ? t * (kAirTicks - t) * 3 / 20 : 0;
 }
 
 const gfx::AnimFrame& Fighter::frame() const {
-    const gfx::AnimClip& clip = art->move(move).clip;
-    return clip.frames[gfx::clipFrame(clip, moveTick)];
+    // Blizzard has its own landing animation during the normal kick recovery.
+    const bool landing = special == Special::Blizzard && move == Move::Kick;
+    const gfx::AnimClip& clip = art->move(landing ? Move::Super : move).clip;
+    return clip.frames[gfx::clipFrame(clip, landing ? kSuperFlash + moveTick : moveTick)];
 }
 
 void Fighter::advanceFrame() {
@@ -707,6 +715,46 @@ void ring(gfx::Canvas& canvas, int x, int y, int radius, gfx::Color color) {
     }
 }
 
+void drawGlacier(gfx::Canvas& canvas, int x, int targetX, int age) {
+    if (age < 11) return;
+    const int direction = targetX >= x ? 1 : -1;
+    const int origin = x + direction * 8;
+    const int spread = clampInt((age - 11) * 4, 0, 46);
+    const int advance = clampInt(age - 29, 0, 16);
+    const int tip = origin + (targetX - origin) * advance / 16;
+    const int left = (tip < origin ? tip : origin) - spread;
+    const int right = (tip > origin ? tip : origin) + spread;
+    const auto frost = gfx::hex(0xF1FFFF);
+    canvas.fillRoundRect({left, kGroundY, right - left + 1, 6}, 3, kIceDeep);
+    canvas.hline(left, kGroundY, right - left + 1, frost);
+    for (int i = left + 3; i < right; i += 9)
+        canvas.hline(i, kGroundY + 2, 5, kIce);
+    // Ice shards scatter as the fighter descends.
+    for (int side : {-1, 1}) {
+        const int rim = origin + side * spread;
+        diamond(canvas, rim, kGroundY - 2, 4, kIce, frost);
+        for (int i = 0; i < 6; ++i) {
+            const int t = age - 29 - i;
+            if (t < 0) continue;
+            const int px = origin + side * (i * 5 + t * (1 + i % 3));
+            const int py = kGroundY - t * (19 + (i * 7 % 11) - t) / 2;
+            diamond(canvas, px, py, 2 + i % 3, kIceDeep, frost);
+        }
+    }
+    if (advance > 0) {
+        for (int i = 0; i < 4; ++i) {
+            const int px = tip - direction * i * 8;
+            const int h = 6 + (3 - i) * advance / 2;
+            for (int j = 0; j < h; ++j) {
+                const int w = (h - j) / 5;
+                const int cx = px + direction * j / 4;
+                canvas.hline(cx - w, kGroundY - j, w * 2 + 1, kIceDeep);
+                canvas.hline(cx - w, kGroundY - j, w + 1, frost);
+            }
+        }
+    }
+}
+
 void drawCast(gfx::Canvas& canvas, const Fight& fight) {
     const Fighter& caster = fight.fighter(fight.superBy());
     const Fighter& target = fight.fighter(1 - fight.superBy());
@@ -716,6 +764,10 @@ void drawCast(gfx::Canvas& canvas, const Fight& fight) {
     const int x = caster.x;
     const int y = kGroundY - 44;
     const gfx::Color white = gfx::hex(0xFFFAEF);
+    if (caster.special == Special::Blizzard) {
+        drawGlacier(canvas, x, target.x, age);
+        return;
+    }
     if (age < 36) {
         // Gather sparks from the floor, then lift the core over the caster.
         const int lift = clampInt(age - 15, 0, 9);

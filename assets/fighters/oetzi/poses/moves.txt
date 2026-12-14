@@ -4,8 +4,13 @@ move walk loop
   frame 70 run-stride-alt 0 -3
   frame 70 run-pass-alt
 move super once
-  frame 100 coil
-  frame 150 charge
-  frame 100 block
-  frame 250 raise
-  frame 150 release
+  frame 85 charge
+  frame 65 raise
+  frame 65 jump
+  frame 335 glacier
+  frame 65 jump
+  frame 65 chamber
+  frame 65 charge
+  frame 100 release
+  frame 100 recover
+  frame 200 stand

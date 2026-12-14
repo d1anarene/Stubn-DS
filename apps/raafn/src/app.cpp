@@ -639,12 +639,17 @@ void App::drawArenaTop(Canvas& top) {
         const Fighter& f = fight_.fighter(fight_.superBy());
         const int time = fight_.superFlash();
         const int slide = std::max(0, 6 - std::min(time, kSuperFlash - time));
-        const int x = 28 + (f.facingRight ? -1 : 1) * slide * slide * 6;
-        top.fillRoundRect({x, 36, 200, 25}, tok::radius::md, col::ink);
-        top.hline(x + 4, 60, 192 * (kSuperFlash - time) / kSuperFlash, col::brass);
+        // Leave headroom on the jumping fighter's side of the screen.
+        const bool glacier = f.special == Special::Blizzard;
+        const int width = glacier ? 118 : 200;
+        const int start = glacier ? (f.x - camera_ < 128 ? 134 : 4) : 28;
+        const int direction = glacier ? (start == 4 ? -1 : 1) : (f.facingRight ? -1 : 1);
+        const Rect banner{start + direction * slide * slide * 6, 36, width, 25};
+        top.fillRoundRect(banner, tok::radius::md, col::ink);
+        top.hline(banner.x + 4, 60, (width - 8) * (kSuperFlash - time) / kSuperFlash, col::brass);
         const auto name = specialName(lang_, f.special);
-        gfx::drawTextIn(top, font, name, {x, 36, 200, 25}, col::brass, gfx::Align::Center,
-                        gfx::measureText(font, name) * 2 <= 192 ? 2 : 1);
+        gfx::drawTextIn(top, font, name, banner, col::brass, gfx::Align::Center,
+                        gfx::measureText(font, name) * 2 <= width - 8 ? 2 : 1);
     }
     if (fight_.superFlash() == 0 && comboTicks_ > 0 && comboShown_ >= 2) {
         const std::string hits =
