@@ -31,6 +31,7 @@ constexpr int kW = gfx::kScreenWidth;
 constexpr int kH = gfx::kScreenHeight;
 constexpr int kKoPause = 150;     // frames before the partner gets up again
 constexpr int kTitleButtons = 5;  // duel, training, music, sounds, language
+constexpr int kArrowMemory = 15;   // frames an arrow pad still counts for the next tap
 
 void play(Sfx sfx) {
     stubn::audio::playEffect(static_cast<int>(sfx));
@@ -180,7 +181,7 @@ void App::startRound(Screen mode) {
                    mode == Screen::Training ? 1 : 0);
     comboTicks_ = 0;
     camera_ = cameraTarget();
-    koTimer_ = impactTicks_ = 0;
+    koTimer_ = impactTicks_ = arrowTicks_ = 0;
     padHeld_ = 0;
     screen_ = mode;
     duel_.nextRound();
@@ -357,6 +358,25 @@ Redraw App::updateArena(const InputFrame& in) {
     if (in.touchPressed && pad(Pad::Special)) {
         const int gap = fight_.fighter(1).x - me.x;
         p0.crouch = (gap < 0 ? -gap : gap) < 60;
+    }
+
+    // Arrow memory: one stylus cannot hold an arrow and tap a jump or strike.
+    // Leaving the arrow still stops at once, but a jump, punch or kick tapped
+    // right after it starts out of the run.
+    if (pad(Pad::Left) || pad(Pad::Right)) {
+        arrow_ = pad(Pad::Left) ? Pad::Left : Pad::Right;
+        arrowTicks_ = kArrowMemory;
+    } else if (arrowTicks_ > 0) {
+        --arrowTicks_;
+        const bool move = pad(Pad::Jump) || pad(Pad::Punch) || pad(Pad::Kick);
+        if (in.touchPressed && touchPads != 0) {
+            if (move && !left && !right) {
+                p0.running = true;
+                p0.forward = (arrow_ == Pad::Right) == me.facingRight;
+                p0.back = !p0.forward;
+            }
+            arrowTicks_ = 0;  // used up, or something else was tapped
+        }
     }
 
     const Intent opponent = screen_ == Screen::Duel ? duel_.opponent(fight_) : Intent{};

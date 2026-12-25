@@ -297,6 +297,11 @@ rushes and defence drop it. Steering in the air stops at 2 pixels per frame, so
 a jump from a standstill never becomes a running jump. Fighters still cannot
 jump over each other.
 
+**Arrow memory.** One stylus cannot hold an arrow and tap another pad. The app
+remembers the arrow for 15 frames and passes it on (`Intent::running`) only with
+a jump, punch or kick. Keeping the fighter running meanwhile would overshoot by
+50 pixels at every release. The touch layout is unchanged.
+
 **Two buffers.** Jump and attack wait separately. An attack up to three frames
 old still gives way to a jump, so the order of nearly simultaneous presses
 does not matter.

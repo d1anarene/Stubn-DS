@@ -9,6 +9,8 @@
 - Momentum: a running jump carries its speed to the landing, also with a punch
   or kick on the way; punches and kicks out of a run slide on for a moment.
 - Direction, jump and attack pressed (nearly) together all count.
+- With the stylus alone: a jump, punch or kick tapped right after an arrow
+  still starts out of the run.
 - Strikes hit during their whole active pose; kicks right after the takeoff no
   longer pass over a standing opponent; punches no longer lock an opponent.
 - Faster rushes, icicles, snowballs and sun cream; the CPU copes with runners

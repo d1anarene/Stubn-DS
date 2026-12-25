@@ -148,8 +148,7 @@ Concept and roster: `docs/games/raafn.md`.
   - ✅ Movement: speeds matched to the stride, guarded backstep, momentum in
     jumps and strikes, sizes checked (decision D25)
   - ⏳ Movement checked on hardware (HW-22)
-  - ⏳ Moving while attacking with the stylus alone: needs a decision on how
-    the touch controller should do it
+  - ✅ Stylus alone: the arrow is remembered for a jump, punch or kick
   - ⏳ Revised sprites for the other legends and dedicated special poses
   - ⏳ Balance pass on hardware (HW-19)
 - ⏳ More stages: Bozner Lauben, Sellajoch, Törggele parlour, the Ötzi

@@ -367,6 +367,9 @@ void Fight::control(int i, const Intent& in, Events& ev) {
         f.vx = approach(f.vx, runSpeed, kAccelerate);
         f.slide();
     };
+    if (in.running && steering && !in.crouch && (in.jump || in.punch || in.kick) &&
+        f.jumpTick == 0 && !busy(f))
+        f.vx = runSpeed;
     auto fade = [&](int step) {
         f.vx = approach(f.vx, 0, step);
         f.slide();

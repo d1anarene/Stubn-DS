@@ -99,6 +99,8 @@ private:
     gfx::Point impact_{};
     bool blocked_ = false;
     std::uint32_t padHeld_ = 0;  ///< Bit per Pad shown pressed.
+    Pad arrow_ = Pad::Count;     ///< Arrow pad the stylus left a moment ago...
+    int arrowTicks_ = 0;         ///< ...and for how many frames it still counts.
     int koTimer_ = 0;            ///< Frames until the knocked-out partner gets up.
     int fightTrack_ = kFightTracks - 1;
     Screen mode_ = Screen::Duel;  ///< What the character select leads to.

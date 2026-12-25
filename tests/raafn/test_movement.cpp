@@ -441,4 +441,46 @@ TEST(run_jump_and_strike_with_the_dpad_and_buttons_or_touch_pads) {
     }
 }
 
+TEST(the_stylus_alone_can_run_and_jump_or_strike) {
+    struct Result {
+        int way;  // since the tap, toward the arrow
+        Move move;
+    };
+    // Holds an arrow, lifts the stylus for `pause` frames, taps `pad`.
+    const auto play = [](Pad arrow, int pause, Pad pad, int frames) {
+        App app;
+        ui::InputTracker t;
+        const auto touch = [&](stubn::gfx::Rect r) {
+            app.update(t.next(0, true, {r.x + r.w / 2, r.y + r.h / 2}));
+        };
+        touch(App::titleButton(1));
+        app.update(t.next(0, false));
+        touch(App::fighterCard(0));
+        app.update(t.next(0, false));
+        CHECK(app.screen() == App::Screen::Training);
+        for (int i = 0; i < 6; ++i) touch(App::padRect(arrow));
+        for (int i = 0; i < pause; ++i) app.update(t.next(0, false));
+        const Fighter& me = app.fight().fighter(0);
+        const int from = me.x;
+        if (pad != Pad::Count) touch(App::padRect(pad));
+        const Move move = me.move;
+        for (int i = 0; i < frames; ++i) app.update(t.next(0, false));
+        return Result{(me.x - from) * (arrow == Pad::Right ? 1 : -1), move};
+    };
+    for (Pad arrow : {Pad::Left, Pad::Right}) {
+        for (int pause : {1, 8, 14}) {
+            CHECK(play(arrow, pause, Pad::Jump, 20).way > 40);
+            for (Pad strike : {Pad::Punch, Pad::Kick}) {
+                const Result r = play(arrow, pause, strike, 12);
+                CHECK(isAttack(r.move));
+                CHECK(r.way >= (arrow == Pad::Right ? 12 : 5) && r.way <= 24);
+            }
+        }
+        CHECK_EQ(play(arrow, 16, Pad::Jump, 20).way, 0);    // forgotten
+        CHECK_EQ(play(arrow, 8, Pad::Count, 20).way, 0);    // lifting alone stops
+        CHECK_EQ(play(arrow, 8, Pad::LowKick, 12).way, 0);  // low ones stay planted
+        CHECK_EQ(play(arrow, 8, Pad::Block, 12).way, 0);
+    }
+}
+
 TEST_MAIN()

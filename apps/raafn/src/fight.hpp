@@ -22,6 +22,9 @@ struct Intent {
     bool block = false;  ///< Held.
     bool special = false;   ///< Pressed: the legend's special (with crouch: the second one).
     bool ultimate = false;  ///< Pressed: the ultimate, once the meter is full.
+    /// With a direction: start this jump, punch or kick as if already running
+    /// that way (the stylus had to leave the arrow for it).
+    bool running = false;
 };
 
 /// Special moves. They reuse the punch and kick poses; the effects are drawn

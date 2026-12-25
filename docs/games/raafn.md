@@ -28,7 +28,7 @@ others one by one in timed duels, up to the Tatzelwurm.
 | Action | Buttons | Touch |
 | --- | --- | --- |
 | Run / guarded backstep | ◀ ▶ | arrow pads (hold) |
-| Running jump | ◀ ▶ + ↑ | D-pad ◀ ▶ + Jump |
+| Running jump | ◀ ▶ + ↑ | arrow, then Jump |
 | Punch (*Watschn*) | A | "Schlag" |
 | Kick | B | "Tritt" |
 | Special | X | "Spezial" |
@@ -66,8 +66,9 @@ the jump goes first and the attack follows as soon as the fighter is in the air.
   forward, 4 to 11 back). Low attacks stay planted. A direction that is still
   held resumes on the first free frame.
 - A hit, ice, a daze or a throw ends all momentum.
-- With one stylus alone, only one pad can be pressed at a time, so moving and
-  attacking together needs the D-pad (with buttons or touch pads).
+- **Stylus alone:** a jump, punch or kick tapped within 15 frames (a quarter
+  of a second) after leaving an arrow pad starts out of the run. Lifting the
+  stylus without a tap stops as usual.
 
 The clips are timed to these speeds: one step in the art, times the drawing
 scale, is what the fighter covers meanwhile, so a planted foot stays put. If
