@@ -268,6 +268,13 @@ private:
 /// Draws `f` with its soles at `groundY` (frozen: in an ice block; under the
 /// invisibility cap: only a flicker).
 void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY = kGroundY);
+struct SpecialLook {
+    gfx::Color main, edge;
+};
+SpecialLook specialLook(Special s);
+/// Parts of the effects, with the ground at kGroundY (the brawl moves the origin).
+void drawShot(gfx::Canvas& canvas, const Shot& shot, std::uint32_t tick);
+void drawImpact(gfx::Canvas& canvas, Special ultimate, int ticksLeft, int x, int dir);
 /// Draws the specials' effects: shots, lashes, ice, shields, the ultimates.
 void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t frame);
 

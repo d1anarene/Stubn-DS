@@ -99,4 +99,43 @@ void drawRosengarten(Canvas& c) {
     c.fillRect({0, kGroundY + 4, c.width(), 7}, hex(0x44395C));
 }
 
+void drawSchlern(Canvas& c) {
+    for (int y = 0; y < 144; ++y)
+        c.hline(0, y, c.width(), gfx::mix(hex(0x0E1B4A), hex(0x6FA8D8), y * 256 / 144));
+    for (int i = 0; i < 50; ++i)
+        c.setPixel(sx(c, (i * 73) & 255), (i * 31 + (i >> 2)) & 47, hex(0xD8E6FF));
+    c.fillCircle({sx(c, 200), 18}, 20, hex(0xF4F0E0));
+    c.fillCircle({sx(c, 200) - 6, 15}, 19, hex(0x213468));
+    constexpr Point far[] = {{0, 92}, {40, 80}, {90, 90}, {150, 76}, {205, 88}, {256, 78}};
+    ridge(c, far, 145, hex(0x5480B4));
+    // The table mountain with its two needles, Santner and Euringer.
+    constexpr Point table[] = {{0, 118},  {38, 104}, {52, 66},  {58, 60},  {120, 56}, {158, 60},
+                               {164, 84}, {168, 84}, {171, 62}, {174, 60}, {178, 86}, {181, 88},
+                               {184, 72}, {187, 74}, {192, 100}, {226, 112}, {256, 108}};
+    ridge(c, table, 146, hex(0x33508C));
+    constexpr Point lit[] = {{54, 74}, {58, 62}, {120, 58}, {156, 62}, {160, 80}};
+    ridge(c, lit, 82, hex(0x8FB6DC));
+    constexpr Point woods[] = {{0, 124}, {60, 116}, {120, 126}, {190, 114}, {256, 122}};
+    ridge(c, woods, 150, hex(0x1C2C58));
+    for (int x = -2; x < c.width() + 8; x += 9 + ((x + 4) & 3))
+        pine(c, x, 134 - ((x + 2) & 3), 10 + ((x + 5) & 7), hex(0x14204A));
+}
+
+void drawReschen(Canvas& c) {
+    for (int y = 0; y < 144; ++y)
+        c.hline(0, y, c.width(), gfx::mix(hex(0x3A2466), hex(0xFFB48C), y * 256 / 144));
+    for (int k = 0; k < 6; ++k)  // long evening clouds
+        c.fillRoundRect({sx(c, (k * 53) & 255), 18 + k * 9, 70 - k * 6, 3}, 1, hex(0xD07A98));
+    constexpr Point ortler[] = {{0, 98},   {30, 84},  {58, 88},  {86, 54},  {98, 46},  {112, 58},
+                                {130, 52}, {152, 74}, {178, 62}, {196, 78}, {224, 70}, {256, 90}};
+    ridge(c, ortler, 146, hex(0x6A5296));
+    constexpr Point snow[] = {{66, 78}, {86, 55}, {98, 47}, {112, 59}, {130, 53}, {148, 71}};
+    constexpr Point under[] = {{66, 79}, {80, 72}, {92, 84}, {104, 68}, {118, 82}, {130, 66},
+                               {148, 73}};
+    ridge(c, snow, 84, hex(0xFFE4DC));
+    ridge(c, under, 88, hex(0x6A5296));
+    constexpr Point shore[] = {{0, 112}, {50, 104}, {110, 118}, {170, 116}, {214, 102}, {256, 110}};
+    ridge(c, shore, 150, hex(0x3A2F62));
+}
+
 }  // namespace raafn

@@ -57,6 +57,15 @@ enum class Text {
     Fast,
     Damage,
     FullMeter,
+    BrawlMode,
+    ArenaRosengarten,  ///< The arenas in the order of `arena()`.
+    ArenaCableCar,
+    ArenaReschen,
+    Rivals,
+    Fight,
+    LeapHint,
+    BrawlWon,
+    BrawlLost,
     Count,
 };
 
