@@ -31,7 +31,7 @@ constexpr std::array<Row, static_cast<int>(Help::Count)> kHelp{{
     {"Die Gegner bieten. Halten: weiter um {1}. Gehen: sie bekommen {2}.",
      "Gli avversari rilanciano. Tengo: si gioca per {1}. Lascio: prendono {2}.",
      "The others raise. Hold: play on for {1}. Fold: they score {2}.",
-     "Di ondern biatn. Holtn: weiter um {1}. Gian: sie kriagn {2}."},
+     "Di ondern biatn. Holtn: weiter um {1}. Gian: sui kriagn {2}."},
     {"Es gehen die Vier! Halten: um 4 spielen. Gehen: die Gegner bekommen {1}.",
      "Si gioca per 4! Tengo: si gioca per 4. Lascio: gli avversari prendono {1}.",
      "The four are on! Hold: play for 4. Fold: the others score {1}.",
