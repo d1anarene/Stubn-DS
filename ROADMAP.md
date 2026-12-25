@@ -152,6 +152,8 @@ Concept and roster: `docs/games/raafn.md`.
   - ✅ Movement: speeds matched to the stride, guarded backstep, momentum in
     jumps and strikes, sizes checked (decision D25)
   - ⏳ Movement checked on hardware (HW-22)
+  - ✅ Summit brawl: platforms, knockback, lives, up to 4 legends, 3 arenas (D26)
+  - ⏳ Summit brawl checked on hardware (HW-25)
   - ✅ Stylus alone: the arrow is remembered for a jump, punch or kick
   - ⏳ Revised sprites for the other legends and dedicated special poses
   - ⏳ Balance pass on hardware (HW-19)

@@ -190,3 +190,32 @@ home).
 - `tools/fighters/derive_steps.py` made the in-between running steps and the
   backstep from each legend's finished poses; the results are ordinary poses.
 - Shared tooling with the card decks: `tools/pixelart/pixelart.py`.
+
+## Summit brawl ("Gipfelsturm")
+
+A mode of its own next to the duel, with the same legends and controls: up to
+three CPU opponents on floating platforms. Code: `brawl.cpp` (rules),
+`brawl_cpu.cpp`, `brawl_draw.cpp`, `app_brawl.cpp` (screens).
+
+- **Damage counts up** in percent. The more a legend has, the further every hit
+  sends it. Whoever leaves the arena loses one of three lives; the last one left
+  wins. After three minutes, lives and then damage decide.
+- **Jumping:** jump again in the air. After that, Special is a *rescue leap*
+  (or Up + Special at any time); then only steering is left until the landing.
+  Ledges just missed are climbed unless the player steers away.
+- **Wooden ledges:** jump up through them, hold Down to drop. Down also falls
+  faster.
+- **Strikes:** Punch is quick and weak, Kick sends far, the low kick sends up.
+- **Guard** wears down while held and with every hit; when it breaks, its owner
+  is dazed.
+- **Super** strikes everyone nearby instead of a single opponent.
+- After a fall nobody can be hit for two seconds, or until they strike.
+
+| Arena | Platforms |
+|---|---|
+| Rosengarten | one island, three ledges |
+| Seilbahn | a broad summit, a ledge, and the cabin that carries riders out over the edge |
+| Reschensee | two shores and the drowned church tower between them |
+
+Legends are drawn at half their size in the duel and run at half its speed, so
+the steps still match the ground. Heavy legends fly less far.
