@@ -122,7 +122,7 @@ Spacing scale `xs 2 · sm 4 · md 8 · lg 12 · xl 16 · xxl 24` px. Corner radi
 
 ## Teaching and help
 
-- **Team colours** — red = your team, green = the others: stripes on seat
+- **Team colours** — red = your team, blue = the others: stripes on seat
   plaques, dots in the header, lobby markers.
 - **Announcer chips** — on the plaque corner: "?" while announcing, then the
   called rank (Schlag) or suit (Trumpf). The dealer keeps the little deck.

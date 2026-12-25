@@ -110,7 +110,7 @@ constexpr std::array<Row, kTexts> kStrings{{
      "Der Weli (Schell 6) isch meist\ndi kloanste Schell, mancherorts\nder kloanste Trumpf."},
     {"Wattn", "Watten", "Wattn", "Wattn"},
     {"Südtiroler Watten: zwei gegen zwei,\nmit Schlag, Trumpf und Bieten.", "Watten altoatesino: due contro due,\ncon Schlag, briscola e rilanci.", "South Tyrolean Watten: two against\ntwo, with Schlag, trumps and raising.", "Südtiroler Wattn: zwoa gegn zwoa,\nmit Schlog, Trumpf und Biatn."},
-    {"Neues Spiel", "Nuova partita", "New game", "Neis Spiel"},
+    {"Neues Spiel", "Nuova partita", "New game", "Nuis Spiel"},
     {"Fortsetzen", "Continua", "Continue", "Weiterspieln"},
     {"Zur Spielesammlung", "Alla raccolta", "Back to collection", "Zur Spielsommlung"},
     {"Einstellungen", "Impostazioni", "Settings", "Einstellungen"},

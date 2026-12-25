@@ -15,6 +15,10 @@
   and jump-ins and uses running jumps.
 - The Yeti and the Tatzelwurm are bigger than people, with a longer reach.
 
+### Kortnen DS
+- Help and tutorial name the other team's real colour: blue, not green.
+- Dialect: "Nuis Spiel".
+
 ## 0.9.0 — release candidate (2026-12-07)
 
 First feature-complete version of both games; waiting for the melonDS and
