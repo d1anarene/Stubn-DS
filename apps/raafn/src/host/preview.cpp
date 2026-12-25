@@ -58,6 +58,43 @@ struct Console {
     }
 };
 
+/// Film strips of `legend` on the move, time running down: running, backing
+/// off, a running jump with a kick, a running punch. The marks on the ground
+/// stay where they are, so a sliding foot shows.
+bool saveMovement(const std::string& path, int legend, int scale) {
+    constexpr int kCellW = 216, kCellH = 132, kColumns = 4, kRows = 14, kStep = 3;
+    std::vector<Color> pixels(kCellW * kColumns * kCellH * kRows, stubn::gfx::hex(0xE8DCC8));
+    for (int column = 0; column < kColumns; ++column) {
+        raafn::Fight fight(raafn::legendArt(legend), 0, raafn::oetziArt, 1);
+        // Backing off starts at the right end of the strip; the others run right.
+        fight.fighter(0).x = column == 1 ? 210 : 70;
+        fight.fighter(1).x = column == 1 ? 248 : 250;
+        for (int n = 0; n < kRows * kStep; ++n) {
+            raafn::Intent in;
+            in.forward = column != 1;
+            in.back = column == 1;
+            in.jump = column == 2 && n == 7;
+            in.kick = column == 2 && n == 13;
+            in.punch = column == 3 && n == 13;
+            fight.update(in, {});
+            if (n % kStep != 0) continue;
+            const int row = n / kStep;
+            Canvas cell(pixels.data() + (row * kCellH * kColumns + column) * kCellW, kCellW, kCellH,
+                        kCellW * kColumns);
+            constexpr int kGround = kCellH - 8;
+            cell.setOrigin({36, 0});
+            cell.hline(36, kGround, kCellW - 1, stubn::gfx::hex(0x5A4434));
+            for (int x = 48; x < 36 + kCellW; x += 16)
+                cell.vline(x, kGround, (x & 63) == 0 ? 7 : 4, stubn::gfx::hex(0xD83A28));
+            raafn::drawFighter(cell, fight.fighter(0), kGround);
+        }
+    }
+    Canvas sheet(pixels.data(), kCellW * kColumns, kCellH * kRows);
+    const bool ok = stubn::gfx::writePng(path, sheet, scale);
+    std::printf("%s %s\n", ok ? "wrote" : "FAILED", path.c_str());
+    return ok;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -68,6 +105,10 @@ int main(int argc, char** argv) {
     const std::string dir = argv[1];
     const int scale = argc > 2 ? std::atoi(argv[2]) : 1;
     bool ok = true;
+
+    // Movement strips: a balanced, a small, a slow, a fast, a big legend and one without feet.
+    for (int i : {0, 1, 2, 3, 5, 10})
+        ok &= saveMovement(dir + "/raafn-move-" + raafn::legend(i).id + ".png", i, scale);
 
     Console c;
     ok &= c.save(dir + "/raafn-title.png", scale);
@@ -121,7 +162,7 @@ int main(int argc, char** argv) {
     s.frame(ui::kButtonX);
     s.frames(12);
     ok &= s.save(dir + "/raafn-icicle.png", scale);
-    s.frames(40);
+    s.frames(26);
     ok &= s.save(dir + "/raafn-frozen.png", scale);
     s.frames(200);
     s.frame(ui::kButtonY);
