@@ -16,7 +16,6 @@ std::string serviceFor(const Device& d, bool on) {
 
 House::House(Config config, Network& net)
     : config_(std::move(config)),
-      net_(net),
       client_(net),
       states_(config_.devices.size()),
       challenges_(config_.devices.size()),
