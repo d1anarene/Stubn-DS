@@ -275,3 +275,11 @@ The optional importer uses Pillow. The normal build and previews still use
 only the Python standard library. See the
 [OpenAI Terms of Use](https://openai.com/policies/row-terms-of-use/) for the
 terms governing output from the image service.
+
+## DSpico artwork
+
+Use Pico Launcher's [custom theme format](https://github.com/LNH-team/pico-launcher/blob/develop/docs/Themes.md)
+so existing navigation and loading stay with the launcher. Pillow is only
+needed to regenerate the optional theme package. The pinned ndstool
+reorders BMP palettes and treats their first color as opaque. Generate
+alpha PNGs for ROMs and indexed BMPs for Pico from the same pixel grids.

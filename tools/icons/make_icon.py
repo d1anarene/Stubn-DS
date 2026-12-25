@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Converts 32x32 ASCII pixel art into a 16-color BMP for the DS banner icon.
+"""Convert 32x32 pixel art to a transparent PNG (BlocksDS) or BMP (Pico Launcher).
 
-The DS menu shows a 32x32, 16-color icon. ndstool reads it from the BMP that
-this script writes. Palette index 0 is transparent on the DS menu.
+Usage: python3 tools/icons/make_icon.py <art.txt> <out.png|out.bmp>
 
-Usage: python3 tools/icons/make_icon.py <art.txt> <out.bmp>
-
+Palette index 0 is transparent. BlocksDS needs explicit alpha in its input.
 Art file format: a "palette" section of `<char> RRGGBB` lines, a blank
 line, then 32 lines of 32 characters using those palette characters.
 """
 import struct
 import sys
+import zlib
 
 
 def parse(path):
@@ -46,6 +45,21 @@ def write_bmp(path, palette, pixels):
         f.write(header + info + pal + data)
 
 
+def write_png(path, palette, pixels):
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    with open(path, "wb") as f:
+        f.write(bytes.fromhex("89504e470d0a1a0a"))
+        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", 32, 32, 8, 3, 0, 0, 0)))
+        f.write(chunk(b"PLTE", b"".join(rgb.to_bytes(3, "big") for _, rgb in palette)))
+        f.write(chunk(b"tRNS", bytes([0])))
+        rows = b"".join(bytes([0]) + bytes(row) for row in pixels)
+        f.write(chunk(b"IDAT", zlib.compress(rows)))
+        f.write(chunk(b"IEND", b""))
+
+
 if __name__ == "__main__":
     pal, px = parse(sys.argv[1])
-    write_bmp(sys.argv[2], pal, px)
+    writer = write_png if sys.argv[2].endswith(".png") else write_bmp
+    writer(sys.argv[2], pal, px)

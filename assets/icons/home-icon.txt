@@ -1,42 +1,49 @@
-. 000000
-w BF8550
-k 2A211C
-b E8B64C
-r C8352E
-R 8E211D
-g 3E8A63
-p F4EAD5
-c FFFBF2
+. FF00FF
+0 10132C
+1 103375
+2 1554B5
+3 238CF1
+4 4DCFFF
+5 B7FFFF
+6 FFFFF3
+7 D2E6F4
+8 8796C0
+9 993052
+A FF3955
+B FF9278
+C FFD354
+D 39FFE1
+E 24668D
 
-................................
-................................
-................................
-................................
-..........rrrr..................
-.........RrrrrR..www............
-........RrrrrrrR.www....ggggg...
-.......RrrrrrrrrRwww..ggg...ggg.
-......Rrrrrrrrrrrwww..g.......g.
-.....Rrrrrrrrrrrrwww....ggggg...
-....RrrrrrrrrrrrrrrR....g...g...
-...RrrrrrrrrrrrrrrrrR.....g.....
-..RrrrrrrrrrrrrrrrrrrR..........
-.RrrrrrrrrrrrrrrrrrrrrR.........
-RrkpppppppppppppppppppkR........
-..kpppppppppppppppppppk.........
-..kpppppppppppppppppppk.........
-..kppkkkkkkkppppppppppk.........
-..kppkbbkbbkppppppppppk.........
-..kppkbbkbbkppkkkkkkppk.kkkkkkk.
-..kppkkkkkkkppkwwwwkppk.kccccck.
-..kppkbbkbbkppkwwwwkppk.kcbbbck.
-..kppkbbkbbkppkwwwwkppk.kcbbbck.
-..kppkkkkkkkppkwwwwkppk.kcbbbck.
-..kpppppppppppkwwwbkppk.kcbbbck.
-..kpppppppppppkwwwwkppk.kccccck.
-..kpppppppppppkwwwwkppk.kccccck.
-..kpppppppppppkwwwwkppk.kccccck.
-..kpppppppppppkwwwwkppk.kccccck.
-..kkkkkkkkkkkkkkkkkkkkk.kkkkkkk.
-................................
-................................
+......00000000000000000000......
+....005555555555555555555500....
+...05544444444444444444444550...
+..0554444444444444444444444550..
+.055444444444440044444444444550.
+.05444644444440BB04444444444450.
+05444464444440BAAB04444444444450
+0544666664440BAAAAB0000044444450
+054444644440BAA00AAB000044444450
+05444463330BAA0000AAB00033444450
+0544433330BAA003300AAB0033344450
+054433330BAA00333300AAB033334450
+05433330BAA003EEEE300AAB03333250
+0533330BAA0066EEEE6600AAB0222250
+053330BAA00666EEEE66600AAB022250
+05330BAA0066666666666600AAB02250
+0533BAA007666666666666700AAB2250
+0533AA00076660000006667000AA2250
+0533A000076660CCCC066670000A2250
+05330030076660CCCC06667002002250
+05330220076660CCCC06667002202250
+05222220076660CCCC06667002222350
+05322220076660CCCC06667002223350
+05332220077770CCCC07777002233350
+02333220077770CCCC07777002333320
+02533220000000000000000002333520
+.025332200000000000000002333520.
+.022533222222222222222223335220.
+..0222332222222222222223332220..
+...02222222222222222222222220...
+....002222222222222222222200....
+......00000000000000000000......
