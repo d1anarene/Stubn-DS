@@ -278,6 +278,7 @@ Gen2 relay; `home.cfg` as in `docs/apps/stubn-home.md`.
 1. Select Alpenglow on DSpico. Check the theme preview, grid focus, list
    contrast and cover position. Try both touch and buttons.
 2. Check all four icons for transparent corners with and without overrides.
+   In coverflow view, check that all four apps show their cover.
 3. In Kortnen, select the Raiffeisen back with both decks. Check the
    face-down pile and unchanged faces, then reboot and verify persistence.
 - Result pending

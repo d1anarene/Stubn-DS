@@ -23,6 +23,7 @@
 ### All apps
 - Alpenglow look: violet evening sky, dark blue panels, mint focus.
 - Transparent ROM icons and a matching Pico Launcher theme (`make pico`).
+- The theme package has covers for all four apps, for Pico Launcher's coverflow view.
 
 ### Kortnen DS
 - Schlag and trumps are called with a card from the hand; the two callers then

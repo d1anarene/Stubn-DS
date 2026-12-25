@@ -1,4 +1,4 @@
-"""Generate the Alpenglow Pico Launcher theme and icon overrides (Pillow >= 10.1)."""
+"""Generate the Alpenglow Pico Launcher theme, icons and covers (Pillow >= 10.1)."""
 import json
 import random
 import struct
@@ -144,6 +144,35 @@ def cell(grid, selected):
     return preview.crop((0, 0, width, height))
 
 
+def cover(path, background, icon, title):
+    """Coverflow art: 128x96 at 8 bpp, of which Pico shows the left 106 columns."""
+    image = Image.new("RGB", (128, 96), INK)
+    image.paste(background.crop((75, 18, 181, 114)))
+    d = ImageDraw.Draw(image)
+    d.rectangle((0, 77, 105, 95), INK)
+    d.line((0, 76, 105, 76), MINT)
+    font = ImageFont.load_default(size=13)
+    d.fontmode = "1"
+    d.text((53, 86), title, WHITE, font, anchor="mm")
+    big = icon.resize((64, 64), Image.Resampling.NEAREST)
+    shadow = Image.new("RGBA", big.size, INK)
+    shadow.putalpha(big.getchannel("A").point(lambda a: a // 2))
+    image.paste(shadow, (23, 9), shadow)
+    image.paste(big, (21, 6), big)
+    # Color 0 stays unused, 2D hardware can treat it as transparent.
+    image = image.quantize(255, dither=Image.Dither.NONE)
+    palette = image.convert("RGB").getcolors(256)
+    colors = [color for _, color in palette]
+    index = {color: i + 1 for i, color in enumerate(colors)}
+    data = bytes(index[p] for p in pixels(image.convert("RGB")))
+    table = b"".join(bytes((b, g, r, 0)) for r, g, b in [(0, 0, 0)] + colors).ljust(1024, b"\0")
+    # Pico expects the palette at 0x36, so a plain 40-byte info header. Rows are bottom-up.
+    header = struct.pack("<2sIHHI", b"BM", 1078 + len(data), 0, 0, 1078)
+    header += struct.pack("<IiiHHIIiiII", 40, 128, 96, 1, 8, 0, len(data), 2835, 2835, 256, 0)
+    rows = b"".join(data[y*128:(y+1)*128] for y in reversed(range(96)))
+    path.write_bytes(header + table + rows)
+
+
 def metadata():
     def position(x, y):
         return {"position": {"x": x, "y": y}}
@@ -168,6 +197,9 @@ def main():
     THEME.mkdir(parents=True, exist_ok=True)
     icons = OUT / "icons/user"
     icons.mkdir(parents=True, exist_ok=True)
+    covers = OUT / "covers/user"
+    covers.mkdir(parents=True, exist_ok=True)
+    scenery = landscape()
     metadata()
     top, bottom = screens()
     bitmap("topbg.bin", top)
@@ -178,13 +210,14 @@ def main():
         cell(False, selected)
     tiles = [cell(True, selected) for selected in (False, True)]
     write_bmp(THEME / "icon.bmp", *parse("assets/icons/pico-icon.txt"))
-    apps = ["kortnen", "raafn", "code", "home"]
-    for i, app in enumerate(apps):
+    apps = {"kortnen": "Kortnen DS", "raafn": "Raafn DS", "code": "Stubn Code", "home": "Stubn Home"}
+    for i, (app, title) in enumerate(apps.items()):
         path = icons / (app+".nds.bmp")
         path.write_bytes(Path(f"apps/{app}/icon.bmp").read_bytes())
         icon = Image.open(path)
         icon.info["transparency"] = 0
         icon = icon.convert("RGBA")
+        cover(covers / (app+".nds.bmp"), scenery, icon, title)
         x = 8 + 48*i
         tile = tiles[i == 0]
         bottom.paste(tile, (x, 42), tile)
@@ -202,7 +235,7 @@ def main():
     sample.paste(bottom, (0, 200))
     sample.resize((512, 784), Image.Resampling.NEAREST).save("dist/alpenglow.png")
     with ZipFile("dist/Alpenglow.zip", "w", ZIP_DEFLATED) as archive:
-        paths = [icons / (app+".nds.bmp") for app in apps]
+        paths = [folder / (app+".nds.bmp") for folder in (icons, covers) for app in apps]
         paths.extend(THEME / name for name in ("theme.json", "icon.bmp", "topbg.bin",
                                               "bottombg.bin", "preview.bin"))
         for name in ("gridcell", "gridcellSelected", "bannerListCell", "bannerListCellSelected", "scrim"):

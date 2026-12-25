@@ -77,6 +77,8 @@ and grid placement. Pico Launcher supplies controls and live banner text.
 The optional `_pico/icons/user` files also update older ROMs named
 `kortnen.nds`, `raafn.nds`, `code.nds` and `home.nds`. Back up any existing
 overrides with those names first. New builds include the icons directly.
+The launcher's coverflow view (large pictures side by side) does not use ROM
+icons. It reads the package's `_pico/covers/user` files, matched by ROM filename.
 
 In Kortnen DS, choose **Look & sound → Card back → Raiffeisen** for a
 green-and-white South Tyrolean back with either deck.
