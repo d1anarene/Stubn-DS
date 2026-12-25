@@ -217,6 +217,20 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    hit by mistake (note which ones are too close).
 - Result: _not yet tested_
 
+### HW-22 — Raafn movement
+1. Run and back off with Hofer, Ötzi and Krampus: three clearly different
+   speeds, feet do not slide, the backstep is easy to tell from the run and
+   from the block. Controls answer at once and do not feel slippery.
+2. Hold ▶, press ↑, then B (and A) while flying: the fighter keeps travelling
+   until the landing. Repeat with all three pressed at once.
+3. Punch and kick out of a run: a short slide, then rest; the run resumes
+   while ▶ is still held.
+4. The same with the D-pad and the touch pads for jump, punch and kick.
+5. Yeti against Tatzelwurm (the largest sprites): still full speed, no
+   flicker, and the camera keeps both on the screen during running jumps.
+6. The CPU is beatable, but not by running and kicking alone.
+- Result: _not yet tested_
+
 ### HW-20 — Stubn Home against a real home
 Needs a Home Assistant with a long-lived token and, if possible, a Shelly
 Gen2 relay; `home.cfg` as in `docs/apps/stubn-home.md`.

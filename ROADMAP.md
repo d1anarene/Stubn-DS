@@ -145,6 +145,11 @@ Concept and roster: `docs/games/raafn.md`.
     (a win brings the next legend, a defeat the rematch)
   - ✅ Ötzi's 17-pose sheet, four-frame run and reusable PNG importer
     (`docs/design/fighter-sprites.md`)
+  - ✅ Movement: speeds matched to the stride, guarded backstep, momentum in
+    jumps and strikes, sizes checked (decision D25)
+  - ⏳ Movement checked on hardware (HW-22)
+  - ⏳ Moving while attacking with the stylus alone: needs a decision on how
+    the touch controller should do it
   - ⏳ Revised sprites for the other legends and dedicated special poses
   - ⏳ Balance pass on hardware (HW-19)
 - ⏳ More stages: Bozner Lauben, Sellajoch, Törggele parlour, the Ötzi

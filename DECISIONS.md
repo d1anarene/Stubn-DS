@@ -275,3 +275,56 @@ The optional importer uses Pillow. The normal build and previews still use
 only the Python standard library. See the
 [OpenAI Terms of Use](https://openai.com/policies/row-terms-of-use/) for the
 terms governing output from the image service.
+
+## D25 — Raafn: momentum, a backstep, and speeds tied to the art (2026-12-25)
+
+**Speed and stride.** One step in the art covers 26 to 37 art pixels, about 50
+on screen, but the run clip allowed it only 9 frames at 2.5 pixels: the feet
+slid by half. Speeds went up by half (3 / 3.75 / 4.5 pixels per frame), and
+every legend's clip is now timed so that a step takes as long as the way it
+covers. Two in-between poses per step keep the planted foot near its mark.
+Ötzi bounds: his feet are off the ground in the long stride.
+
+**Fixed point.** `Fighter::x` stays an integer for all rules and drawing.
+`vx` and the remainder `subX` count 1/256 pixel; only shifts and adds. The
+magnitude is shifted, not the signed value, so left and right are exactly
+alike.
+
+**Momentum** belongs to the fighter, not to the move. That is what lets a
+strike continue a running jump. Grounded strikes lose it linearly (a rest is
+reached exactly, and the length of the slide is easy to foresee); low attacks,
+rushes and defence drop it. Steering in the air stops at 2 pixels per frame, so
+a jump from a standstill never becomes a running jump. Fighters still cannot
+jump over each other.
+
+**Two buffers.** Jump and attack wait separately. An attack up to three frames
+old still gives way to a jump, so the order of nearly simultaneous presses
+does not matter.
+
+**Consequences for the balance:**
+- Strikes and rushes now hit during the whole active pose, not only on its
+  first frame: at up to 9 pixels per frame of closing speed the fist passed
+  through opponents.
+- A strike from the air reaches a standing opponent from any height of the
+  jump. Before, a kick pressed right after the takeoff always missed.
+- Rushes cover 5 instead of 3 pixels per frame, faster than any run. The slower
+  shots gained 1 pixel per frame (icicle 6, snowball 4, sun cream 5), so
+  nobody overtakes their own shot or walks away from one.
+- Punches could be repeated forever: the stun was as long as the punch. From
+  the third hit of a combo on it is 9 instead of 14 frames. Real chains (punch,
+  kick, special, ultimate) still connect.
+- The CPU looks again sooner up close, meets runners with a kick, guards
+  against jump-ins, often leaves a reel with its guard up, and uses running
+  jumps itself. Simple scripted opponents over 660 rounds: running and
+  kicking wins 20 % (before 12 %), running and punching 67 % (before 99 %).
+
+**The backstep** (`move back`) is derived from each legend's block pose by
+`tools/fighters/derive_steps.py`: weight on the rear leg, leaning away, one
+foot lifted. The script bends finished sprites, so all eleven keep their style;
+its output is committed as ordinary poses that can be retouched.
+
+**Sizes.** The Yeti was hardly taller than a man, and the Tatzelwurm, the final
+boss, was one of the smallest. `scale` in `fighter.txt` sets the drawing scale
+in quarters: both are drawn at 7/4 instead of 6/4, and their reach grows with
+them (a kick from 57 to 66 pixels). Laurin stays the smallest: he is a dwarf king.
+The poses now take 1.14 MB (before 0.92 MB) and the ROM 1.6 MB.

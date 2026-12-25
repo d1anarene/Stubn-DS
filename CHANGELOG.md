@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Raafn DS
+- Fighters run half as fast again, and their steps match the ground they
+  cover: no more sliding feet.
+- Backing off is a guarded backstep of its own for all eleven legends.
+- Momentum: a running jump carries its speed to the landing, also with a punch
+  or kick on the way; punches and kicks out of a run slide on for a moment.
+- Direction, jump and attack pressed (nearly) together all count.
+- Strikes hit during their whole active pose; kicks right after the takeoff no
+  longer pass over a standing opponent; punches no longer lock an opponent.
+- Faster rushes, icicles, snowballs and sun cream; the CPU copes with runners
+  and jump-ins and uses running jumps.
+- The Yeti and the Tatzelwurm are bigger than people, with a longer reach.
+
 ## 0.9.0 — release candidate (2026-12-07)
 
 First feature-complete version of both games; waiting for the melonDS and

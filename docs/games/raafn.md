@@ -16,8 +16,8 @@ others one by one in timed duels, up to the Tatzelwurm.
 - **Humour without contempt.** Every group and language of South Tyrol
   (German, Italian, Ladin) should be able to laugh along; no ethnic
   caricatures.
-- **Readable on 256×192.** Fighters are drawn at 1.5× from small, crisp
-  pixel art on a stage one and a half screens wide; the camera follows the
+- **Readable on 256×192.** Fighters are drawn at 1.5× (the Yeti and the
+  Tatzelwurm at 1.75×: they are no humans) from small, crisp pixel art on a stage one and a half screens wide; the camera follows the
   fight. Poses read as silhouettes.
 - **Buttons and touch.** D-pad + A/B/R, and the same moves on the touchscreen.
 - Same house rules as Kortnen DS: four languages, original art, fair CPUs,
@@ -27,7 +27,8 @@ others one by one in timed duels, up to the Tatzelwurm.
 
 | Action | Buttons | Touch |
 | --- | --- | --- |
-| Walk / back off | ◀ ▶ | arrow pads (hold) |
+| Run / guarded backstep | ◀ ▶ | arrow pads (hold) |
+| Running jump | ◀ ▶ + ↑ | D-pad ◀ ▶ + Jump |
 | Punch (*Watschn*) | A | "Schlag" |
 | Kick | B | "Tritt" |
 | Special | X | "Spezial" |
@@ -43,7 +44,36 @@ Crouching ducks a standing punch and guards against low attacks. A standing kick
 can catch a crouching opponent. A low attack slips past a standing guard.
 Jump early enough to clear a sweep.
 Tap the next move just before the current one ends to queue it. The game keeps
-the latest jump or attack press for up to six frames.
+the latest attack press and a jump press for up to six frames. If both wait,
+the jump goes first and the attack follows as soon as the fighter is in the air.
+
+### Movement
+
+| Walking speed | Forward | Back |
+| --- | --- | --- |
+| slow (Hofer, Yeti, Salvan, Tatzelwurm) | 3 px/frame | 2 px/frame |
+| normal | 3.75 px/frame | 2.5 px/frame |
+| fast (Krampus, Dolasilla) | 4.5 px/frame | 3 px/frame |
+
+- **Ground:** full speed on the third frame, a stop within 6 pixels.
+  Turning round, blocking and crouching answer at once.
+- **Backing off** has its own move: leaning away, guard up, short steps. It only
+  looks like a guard; to block, hold Block.
+- **Jumps** carry the speed of the run until the landing, also during a punch
+  or kick. A jump from a standstill goes straight up. In the air ◀ ▶ brake or
+  steer a little (up to 2 px/frame).
+- **Running punches and kicks** slide on for about ten frames (10 to 25 pixels
+  forward, 4 to 11 back). Low attacks stay planted. A direction that is still
+  held resumes on the first free frame.
+- A hit, ice, a daze or a throw ends all momentum.
+- With one stylus alone, only one pad can be pressed at a time, so moving and
+  attacking together needs the D-pad (with buttons or touch pads).
+
+The clips are timed to these speeds: one step in the art, times the drawing
+scale, is what the fighter covers meanwhile, so a planted foot stays put. If
+you change a speed (`groundSpeed` in `fight.hpp`), change the times in
+`assets/fighters/<id>/poses/moves.txt` too; a test compares them.
+`raafn-preview` draws film strips with ground marks (`raafn-move-<id>.png`).
 
 ### Specials, ultimate and combos
 
@@ -89,7 +119,7 @@ A **character select** (a grid of portraits: tap to pick, tap again or
 *Auswählen* to fight) comes before every duel and training session. In
 duels the CPU sends the legends in turn: a win brings the next one, ending
 with the Tatzelwurm; a defeat the rematch. The CPU uses only what a player
-sees: it ducks shots, walks out from under hail clouds, uses its specials
+sees: it ducks shots, guards against jump-ins, meets runners with a kick, walks out from under hail clouds, uses its specials
 when the spacing suits them and fires its ultimate when its meter is full.
 
 ## Roster ideas (first proposal)
@@ -150,10 +180,12 @@ home).
 
 ## Technology
 
-- `apps/raafn/`: platform-independent `App`, `Fight` rules (integer pixels,
-  one update per frame), stage drawing; DS entry point and desktop preview.
+- `apps/raafn/`: platform-independent `App`, `Fight` rules (integer pixels
+  plus a fixed-point remainder, one update per frame), stage drawing; DS entry point and desktop preview.
 - Fighters are text pixel art in `assets/fighters/<id>/`: body parts are
   combined into poses at build time by `tools/fighters/build_fighters.py`
   (paper-doll), poses into moves. The runtime copies full frames and mirrors
   them for a fighter facing left. Second costume by palette swap.
+- `tools/fighters/derive_steps.py` made the in-between running steps and the
+  backstep from each legend's finished poses; the results are ordinary poses.
 - Shared tooling with the card decks: `tools/pixelart/pixelart.py`.
