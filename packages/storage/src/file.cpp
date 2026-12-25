@@ -32,7 +32,8 @@ bool writeFile(const std::string& path, std::span<const std::uint8_t> data) {
     makeParents(path);
     std::FILE* f = std::fopen(path.c_str(), "wb");
     if (!f) return false;
-    const bool ok = std::fwrite(data.data(), 1, data.size(), f) == data.size();
+    const bool ok =
+        data.empty() || std::fwrite(data.data(), 1, data.size(), f) == data.size();
     return std::fclose(f) == 0 && ok;
 }
 

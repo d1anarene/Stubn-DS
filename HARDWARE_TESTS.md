@@ -283,6 +283,24 @@ Gen2 relay; `home.cfg` as in `docs/apps/stubn-home.md`.
    face-down pile and unchanged faces, then reboot and verify persistence.
 - Result pending
 
+### HW-26 — Stubn Studio: sound, microphone and card
+Decides how the studio is built further. Use headphones for steps 4 and 5.
+1. `studio.nds` starts; START plays the demo: tight, no crackling, no gaps,
+   also while tapping steps and changing pages.
+2. *Mehr*: note whether the console line says DSi or DS, and the mixer load
+   (highest) after a minute. Above 70 % is too much.
+3. *Sample*: record a word and a hand clap. Note hiss, hum or crackle; play the
+   pads over several octaves; put the sample on a few steps of track Mic.
+4. *Gesang*: record two minutes over the beat, then listen. Dropouts must be
+   0 / 0; note the longest wait of the card.
+5. Clap along with the kick for a few bars. Note the shift in ms at which the
+   claps sit on the beat, and whether a second take needs the same value.
+6. Switch off and on: song, sample and vocal are still there; `vocal.wav`
+   plays on a computer.
+7. Record a take with the DSi in DS mode or on a DS Lite, if possible, and
+   compare the microphone noise.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

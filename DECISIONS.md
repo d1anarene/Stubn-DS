@@ -356,6 +356,20 @@ every special well, so this says little about human players.
 **Scaled sprites** are written straight into the rows instead of one clipped
 rectangle per pixel: about 2.5 times fewer instructions, which also helps the duel.
 
+## D27 — Stubn Studio: a software mixer on the ARM9 (2026-12-26)
+
+The DS can mix 16 channels in hardware, but starting notes from the ARM9 goes
+through a message queue to the ARM7, so timing can wobble, and there are no
+effects. Stubn Studio mixes in software instead and plays the result through
+one Maxmod stereo stream. Steps land on the exact sample, tests check the very
+samples the console plays, and effects and WAV export can use the same code.
+The cost is processor time: about 14 % (at most 20 %) for the demo song in
+DeSmuME, which is not cycle-accurate; HW-26 measures it on the console.
+
+The microphone uses libnds' driver, which reads the 16-bit codec in DSi mode
+and the 12-bit converter otherwise. It runs at half the output rate from the
+same clock. Sounds are synthesized at start-up, so there is nothing to license.
+
 ## DSpico artwork
 
 Use Pico Launcher's [custom theme format](https://github.com/LNH-team/pico-launcher/blob/develop/docs/Themes.md)

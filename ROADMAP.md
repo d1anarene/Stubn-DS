@@ -203,6 +203,18 @@ Design and setup: `docs/apps/stubn-home.md`.
   screen), ROM `home.nds`
 - ⏳ Rooms, climate and covers, Gen1 Shelly; hardware check
 
+## M13 — Stubn Studio: make music on the DS 🔄
+
+Guide: `docs/apps/stubn-studio.md`.
+
+- ✅ Prototype: software mixer, 8-track step sequencer, synthesized sounds,
+  microphone sampler, vocal track streamed to and from the card
+- ✅ Real ROM run in DeSmuME (py-desmume): boots, plays, buttons and touch;
+  sound identical to the desktop mixer
+- ⏳ Microphone, card speed and DSi mode on hardware (HW-26)
+- ⏳ Then: several patterns and song arrangement, piano roll, mixer page,
+  effects, sample slicing, WAV export
+
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)
@@ -219,8 +231,9 @@ Design and setup: `docs/apps/stubn-home.md`.
 
 ## Known limitations / blockers
 
-- No emulator in the development container: on-device/emulator behaviour is
-  verified via desktop previews; melonDS and hardware checks are listed in
+- `py-desmume` (PyPI) boots the ROMs in the development container, but without
+  an SD card, microphone input or DSi mode; everything else is verified via
+  desktop previews; melonDS and hardware checks are listed in
   HARDWARE_TESTS.md.
 - melonDS is not available in the development container; the tutorial was
   verified by end-to-end tests and rendered previews.
