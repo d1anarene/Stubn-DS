@@ -86,7 +86,13 @@ void Match::revealContract(int hand, Rank schlag, Suit trump) {
     }
 }
 
-bool Match::submit(int seat, const Action& action) { return push({static_cast<std::int8_t>(seat), action}); }
+bool Match::submit(int seat, const Action& action) {
+    // Older saves and redacted logs may contain only a value. Live calls
+    // must always identify a particular card in the announcer's hand.
+    if ((action.kind == Action::Kind::AnnounceSchlag || action.kind == Action::Kind::AnnounceTrump) &&
+        !action.hasCard) return false;
+    return push({static_cast<std::int8_t>(seat), action});
+}
 
 bool Match::nextHand() { return push({LogEntry::kNextHand, Action::accept()}); }
 

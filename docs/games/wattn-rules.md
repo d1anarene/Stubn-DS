@@ -33,6 +33,17 @@ No Kritische (Maxi, Belli, Spitz) in South Tyrol [P][Wiki].
 | The next hand is dealt by the player who just announced the Schlag (dealer moves left) | [W] | `dealer_rotates_left…` |
 | Open Watten: both announcements are public | [S] | — |
 
+### Calling from the hand in Kortnen DS
+
+Choose one of your five cards with left/right and confirm with A, or tap
+the same card twice. Vorhand chooses the rank and the dealer chooses the
+suit. Both callers briefly see each other's chosen cards before the first
+lead. Neither card leaves the hand. Partners see only the public contract
+in open play. In Blindwatten they see neither call during the hand.
+
+At the end of a hand or match, the opponents are on the left and the local
+team is on the right, regardless of seat.
+
 ## Card ranking (highest first) [W][S][P]
 
 1. **Guater** (Guate/Gute) — the trump one rank above the Schlag; with Schlag

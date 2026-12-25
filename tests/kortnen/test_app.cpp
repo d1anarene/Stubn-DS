@@ -5,6 +5,7 @@
 #include "app.hpp"
 #include "help_strings.hpp"
 #include "art.hpp"
+#include "themes.hpp"
 #include "stubn/ui/theme.hpp"
 #include "sound.hpp"
 #include "wattn_screen.hpp"
@@ -189,8 +190,11 @@ TEST(full_match_through_the_ui_with_touch_only) {
         const WattnScreen& w = h.app.wattn();
         stubn::gfx::Point p{};
         switch (w.mode()) {
-            case WattnScreen::Mode::ChooseSchlag: p = WattnScreen::schlagRects()[pick++ % 9].center(); break;
-            case WattnScreen::Mode::ChooseTrump: p = WattnScreen::trumpRects()[pick++ % 4].center(); break;
+            case WattnScreen::Mode::ChooseSchlag:
+            case WattnScreen::Mode::ChooseTrump:
+                p = WattnScreen::handRects(5)[pick++ % 5].center();
+                h.tap(p);
+                break;
             case WattnScreen::Mode::AnswerRaise: p = WattnScreen::answerRects()[0].center(); break;
             case WattnScreen::Mode::HandResult: p = WattnScreen::continueRect().center(); break;
             case WattnScreen::Mode::MatchResult: p = WattnScreen::resultRects()[WattnScreen::kResultMenu].center(); break;
@@ -406,10 +410,11 @@ TEST(navigating_with_buttons_makes_sounds) {
 }
 
 TEST(cached_felt_matches_drawn_pattern) {
-    namespace col = stubn::ui::tokens::color;
+    const auto& felt = themes::table(0);
+    themes::select(0, 0, 0);
     std::vector<stubn::gfx::Color> a(256 * 192, 0), b(256 * 192, 1);
     stubn::gfx::Canvas ca(a.data(), 256, 192), cb(b.data(), 256, 192);
-    cb.fillPattern(cb.bounds(), col::felt, stubn::gfx::mix(col::felt, col::feltDark, 110), 4);
+    cb.fillPattern(cb.bounds(), felt.surface, felt.pattern, felt.patternPeriod);
     art::drawFelt(ca);  // first call fills the cache
     CHECK(a == b);
     std::fill(a.begin(), a.end(), 0);

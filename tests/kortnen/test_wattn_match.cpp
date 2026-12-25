@@ -46,7 +46,8 @@ TEST(submit_rejects_illegal_and_wrong_seat) {
     const int vorhand = m.game().vorhand();
     CHECK(!m.submit((vorhand + 1) % 4, Action::schlag(Rank::Ass)));
     CHECK(m.log().empty());
-    CHECK(m.submit(vorhand, Action::schlag(Rank::Ass)));
+    CHECK(!m.submit(vorhand, Action::schlag(Rank::Ass)));
+    CHECK(m.submit(vorhand, Action::schlag(m.game().hand(vorhand).cards()[0])));
     CHECK_EQ(m.log().size(), std::size_t{1});
     CHECK(!m.nextHand());  // hand not over
 }

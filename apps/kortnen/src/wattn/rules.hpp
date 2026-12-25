@@ -111,6 +111,10 @@ struct Action {
     Rank rank = Rank::Seven;
     Suit suit = Suit::Herz;
 
+    // Value-only calls are used by public logs and older saved games.
+    bool hasCard = false;
+    static Action schlag(Card c) { return {Kind::AnnounceSchlag, c, c.rank, c.suit, true}; }
+    static Action trump(Card c) { return {Kind::AnnounceTrump, c, c.rank, c.suit, true}; }
     static Action schlag(Rank r) { return {Kind::AnnounceSchlag, {}, r, Suit::Herz}; }
     static Action trump(Suit s) { return {Kind::AnnounceTrump, {}, Rank::Seven, s}; }
     static Action play(Card c) { return {Kind::Play, c, Rank::Seven, Suit::Herz}; }
@@ -223,6 +227,12 @@ public:
     const Rules& rules() const { return rules_; }
     Phase phase() const { return phase_; }
     int currentSeat() const { return current_; }
+    std::optional<Card> shownTo(int seat) const {
+        if (!trump_) return {};
+        if (seat == dealer_) return schlagCard_;
+        if (seat == vorhand()) return trumpCard_;
+        return {};
+    }
     int dealer() const { return dealer_; }
     int vorhand() const { return nextSeat(dealer_); }
     const Hand& hand(int seat) const { return hands_[static_cast<std::size_t>(seat)]; }
@@ -270,6 +280,7 @@ private:
     int dealer_;
     int current_ = 0;
     std::array<Hand, kSeats> hands_{};
+    std::optional<Card> schlagCard_, trumpCard_;
     std::optional<Rank> schlag_;
     std::optional<Suit> trump_;
     Trick trick_{};

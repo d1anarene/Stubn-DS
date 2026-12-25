@@ -62,7 +62,7 @@ MatchSetup setupFor(TableMode mode, const Rules& rules, std::uint64_t seed) {
     return s;
 }
 
-// Host packet layout (protocol 2). Bytes 0..19: magic, version, state, mode,
+// Host packet layout (protocol 3). Bytes 0..19: magic, version, state, mode,
 // seat tokens. Lobby: [20] page, [21] commitment mask, page body from 32.
 // Match: [20] body kind, [21] finished hands, [22..23] their contracts,
 // [24..31] rules and log window, body from 32.
@@ -78,17 +78,17 @@ constexpr std::uint8_t kBodyReveal = 1;
 // Private block (one guest per frame), after 12 log entries.
 constexpr std::size_t kPrivate = kHeaderSize + 3 * kMaxEntriesPerPacket;  // 68
 constexpr std::size_t kPrivateCipher = kPrivate + 3;
-constexpr std::size_t kPrivatePlain = 8;  // 5 cards, 2 peeks, announcements
+constexpr std::size_t kPrivatePlain = 9;  // 5 cards, 2 peeks, contract, counterpart
 constexpr std::size_t kPrivateMac = kPrivateCipher + kPrivatePlain;
 static_assert(kPrivateMac + 16 <= kHostPacketSize);
 constexpr std::uint8_t kHiddenPayload = 0xFF;
 constexpr std::uint8_t kNoCard = 0xFF;
 
 // Client packet layout: [2] bit 0 intent, bits 1..7 table view (lobby) or verdict (match), [3]
-// chunk id, [4..7] token, [8..9] log ack, [10..13] pending action, [14] private deals known, [15]
+// chunk id, [4..7] token, [8..9] log ack, [10..13] pending action, [14] requested hand, [15]
 // roster epoch, [16..31] rotating 16-byte chunk (name, key halves, commitment, sealed secret).
 constexpr std::size_t kChunkId = 3;
-constexpr std::size_t kDealsKnown = 14;
+constexpr std::size_t kRequestedHand = 14;
 constexpr std::size_t kEpoch = 15;
 constexpr std::size_t kChunk = 16;
 enum Chunk : std::uint8_t {
@@ -248,10 +248,24 @@ Verification verifyMatch(const MatchSetup& setup, std::span<const LogEntry> log,
         if (full.seats[static_cast<std::size_t>(e.seat)] == SeatKind::Cpu) {
             if (m.game().currentSeat() != e.seat) return Verification::Failed;
             CpuPlayer cpu(Match::cpuSeed(full.seed, i, e.seat), full.difficulty);
-            if (encodeAction(cpu.decide(m.game().view(e.seat))) != encodeAction(e.action))
+            Action expected = cpu.decide(m.game().view(e.seat));
+            if (isAnnouncement(expected) && !e.action.hasCard) expected.hasCard = false;
+            if (encodeAction(expected) != encodeAction(e.action))
                 return Verification::Failed;
         }
-        if (!m.submit(e.seat, e.action)) return Verification::Failed;
+        Action replay = e.action;
+        if (isAnnouncement(replay) && !replay.hasCard) {
+            // The public log omits the exact card. Check that the real hand
+            // contained the announced value before replaying it.
+            for (Card card : m.game().hand(e.seat).cards()) {
+                if (replay.kind == Action::Kind::AnnounceSchlag && card.rank == replay.rank)
+                    replay = Action::schlag(card);
+                if (replay.kind == Action::Kind::AnnounceTrump && card.suit == replay.suit)
+                    replay = Action::trump(card);
+                if (replay.hasCard) break;
+            }
+        }
+        if (!m.submit(e.seat, replay)) return Verification::Failed;
     }
     if (m.game().phase() != Phase::MatchOver || m.game().scores() != claimedScores)
         return Verification::Failed;
@@ -287,10 +301,16 @@ std::array<std::uint8_t, 2> encodeAction(const Action& a) {
         default:
             break;
     }
+    if (isAnnouncement(a) && a.hasCard) payload = static_cast<std::uint8_t>(0x80 + a.card.index());
     return {static_cast<std::uint8_t>(a.kind), payload};
 }
 
 std::optional<Action> decodeAction(std::uint8_t kind, std::uint8_t payload) {
+    if (payload >= 0x80 && payload < 0x80 + cards::kWattenDeckSize) {
+        const Card card = Card::fromIndex(payload - 0x80);
+        if (kind == static_cast<unsigned>(Action::Kind::AnnounceSchlag)) return Action::schlag(card);
+        if (kind == static_cast<unsigned>(Action::Kind::AnnounceTrump)) return Action::trump(card);
+    }
     switch (static_cast<Action::Kind>(kind)) {
         case Action::Kind::AnnounceSchlag:
             if (payload >= cards::kRankCount) return std::nullopt;
@@ -446,7 +466,7 @@ void HostSession::receive(int link, std::span<const std::uint8_t> p) {
     c->link = link;
     c->silentFrames = 0;
     c->ack = get16(&p[8]);
-    c->dealsKnown = p[kDealsKnown];
+    c->requestedHand = p[kRequestedHand];
     if (state_ == HostState::Playing && ((p[2] >> 1) & 3) <= static_cast<int>(Verification::Failed))
         c->verdict = static_cast<Verification>((p[2] >> 1) & 3);
     if (state_ == HostState::Lobby) {
@@ -460,6 +480,15 @@ void HostSession::receive(int link, std::span<const std::uint8_t> p) {
     if (!match_ || !(p[2] & 1)) return;
     const std::uint16_t base = get16(&p[12]);
     std::optional<Action> a = decodeAction(p[10], p[11]);
+    // An announcement intent carries a hand position, never a face-up card.
+    if (p[10] == static_cast<unsigned>(Action::Kind::AnnounceSchlag) ||
+        p[10] == static_cast<unsigned>(Action::Kind::AnnounceTrump)) {
+        const auto cards = match_->game().hand(c->seat).cards();
+        if (p[11] >= cards.size()) return;
+        const Card card = cards[p[11]];
+        a = p[10] == static_cast<unsigned>(Action::Kind::AnnounceSchlag)
+                ? Action::schlag(card) : Action::trump(card);
+    }
     // Only act on intents made against the current log: anything older was
     // already handled (or overtaken) and must not be applied twice.
     if (a && base == match_->log().size() && match_->submit(c->seat, *a)) match_->runCpus();
@@ -544,8 +573,7 @@ void HostSession::writePrivateBlock(std::uint8_t* out) const {
     if (n == 0) return;
     const Client& c = *active[frame_ % static_cast<std::uint32_t>(n)];
     const int current = match_->handsDealt() - 1;
-    const int hand = std::min<int>(c.dealsKnown, current);
-    const Game& g = match_->game();
+    const int hand = std::min<int>(c.requestedHand, current);
     const auto seat = static_cast<std::size_t>(c.seat);
 
     std::array<std::uint8_t, kPrivatePlain> plain{};
@@ -555,18 +583,27 @@ void HostSession::writePrivateBlock(std::uint8_t* out) const {
     const HandPeeks& pk = match_->dealtPeeks(hand);
     plain[5] = pk.count[seat] > 0 ? static_cast<std::uint8_t>(pk.cards[seat][0].index()) : kNoCard;
     plain[6] = pk.count[seat] > 1 ? static_cast<std::uint8_t>(pk.cards[seat][1].index()) : kNoCard;
-    // Blindwatten: the announcers tell each other Schlag and Trumpf; only
-    // they get the values, here, while the hand is on.
+    // A guest may still be replaying a previous deal. Recover its calls
+    // from the log, so a dropped packet cannot skip the private reveal.
     int version = 0;
-    if (hand == current && g.rules().blind && g.knowsContract(c.seat)) {
-        if (g.schlag()) {
-            plain[7] = static_cast<std::uint8_t>(0x80 | static_cast<unsigned>(*g.schlag()));
-            ++version;
-        }
-        if (g.trump()) {
+    plain[8] = kNoCard;
+    int index = 0;
+    const LogEntry* first = nullptr;
+    for (const auto& entry : match_->log()) {
+        if (entry.seat == LogEntry::kNextHand) {
+            if (++index > hand) break;
+        } else if (index == hand && entry.action.kind == Action::Kind::AnnounceSchlag) {
+            first = &entry;
+            if (c.seat != entry.seat && nextSeat(c.seat) != entry.seat) break;
+            plain[7] = static_cast<std::uint8_t>(0x80 | static_cast<unsigned>(entry.action.rank));
+            version = 1;
+        } else if (first && entry.action.kind == Action::Kind::AnnounceTrump) {
             plain[7] = static_cast<std::uint8_t>(plain[7] | 0x40 |
-                                                 (static_cast<unsigned>(*g.trump()) << 4));
-            ++version;
+                                                (static_cast<unsigned>(entry.action.suit) << 4));
+            const Card other = first->seat == c.seat ? entry.action.card : first->action.card;
+            plain[8] = static_cast<std::uint8_t>(other.index());
+            version = 2;
+            break;
         }
     }
     out[0] = static_cast<std::uint8_t>(c.seat);
@@ -665,7 +702,9 @@ HostBuffer HostSession::buildPacket() const {
         if (e.seat == LogEntry::kNextHand) ++hand;
         std::uint8_t* q = &b[kHeaderSize + 3 * i];
         q[0] = static_cast<std::uint8_t>(e.seat);
-        auto enc = encodeAction(e.action);
+        Action publicAction = e.action;
+        publicAction.hasCard = false;
+        auto enc = encodeAction(publicAction);
         q[1] = enc[0];
         q[2] = enc[1];
         if (e.action.kind == Action::Kind::Play && e.seat != LogEntry::kNextHand &&
@@ -823,6 +862,7 @@ void ClientSession::readPrivate(const std::uint8_t* block) {
         privateHand_ = hand;
         privateVersion_ = static_cast<std::uint8_t>(version);
         privateAnnounce_ = plain[7];
+        privateCard_ = plain[8];
     }
 }
 
@@ -862,6 +902,11 @@ void ClientSession::readLog(std::span<const std::uint8_t> p) {
             std::optional<Action> a = decodeAction(q[1], payload);
             if (!a) break;
             e.action = *a;
+            const Game& g = match_->game();
+            if (a->kind == Action::Kind::AnnounceTrump && (me == g.dealer() || me == g.vorhand())) {
+                if (privateHand_ != handIndex_ || privateVersion_ < 2) break;
+                if (privateCard_ < cards::kWattenDeckSize) e.shownCard = Card::fromIndex(privateCard_);
+            }
         }
         if (!match_->appendFromHost(e)) break;
         if (e.seat == LogEntry::kNextHand) ++handIndex_;
@@ -976,7 +1021,9 @@ ClientBuffer ClientSession::buildPacket() const {
     b[1] = kProtocolVersion;
     put32(&b[4], token_);
     put16(&b[8], static_cast<std::uint16_t>(match_ ? match_->log().size() : 0));
-    b[kDealsKnown] = static_cast<std::uint8_t>(deals_.size());
+    // Request the next private deal only once this one is fully replayed.
+    const bool next = match_ && match_->game().phase() == Phase::HandOver;
+    b[kRequestedHand] = static_cast<std::uint8_t>(handIndex_ + (next ? 1 : 0));
     b[kEpoch] = epoch_;
     // The view includes our *current* commitment: the host must not start
     // while it still shows one we have replaced.
@@ -992,6 +1039,12 @@ ClientBuffer ClientSession::buildPacket() const {
         auto enc = encodeAction(*intent_);
         b[10] = enc[0];
         b[11] = enc[1];
+        if (isAnnouncement(*intent_) && match_ && seat() >= 0) {
+            b[11] = kNoCard;
+            const auto cards = match_->game().hand(seat()).cards();
+            for (std::size_t i = 0; i < cards.size(); ++i)
+                if (intent_->hasCard && cards[i] == intent_->card) b[11] = static_cast<std::uint8_t>(i);
+        }
         put16(&b[12], intentBase_);
     } else {
         b[10] = kNoAction;

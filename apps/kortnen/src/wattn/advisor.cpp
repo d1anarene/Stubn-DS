@@ -83,16 +83,18 @@ Advice adviseSchlag(const PlayerView& v) {
     }
     // Holding the Weli and calling it as Schlag makes it the top card.
     if (count[0] > 0) score[0] += 3;
-    int best = static_cast<int>(Rank::Seven);
+    int best = static_cast<int>(v.hand.front().rank);
     for (int r = 0; r < cards::kRankCount; ++r) {
         // Prefer higher ranks on ties: their Blinde/trumps are stronger.
-        if (score[static_cast<std::size_t>(r)] >= score[static_cast<std::size_t>(best)]) best = r;
+        if (count[static_cast<std::size_t>(r)] && score[static_cast<std::size_t>(r)] >= score[static_cast<std::size_t>(best)]) best = r;
     }
     const Rank rank = static_cast<Rank>(best);
     Reason why = rank == Rank::Six              ? Reason::SchlagWeli
                  : count[static_cast<std::size_t>(best)] >= 2 ? Reason::SchlagPair
                                                               : Reason::SchlagHigh;
-    return {Action::schlag(rank), why, count[static_cast<std::size_t>(best)]};
+    Card choice = v.hand.front();
+    for (Card c : v.hand) if (c.rank == rank) choice = c;
+    return {Action::schlag(choice), why, count[static_cast<std::size_t>(best)]};
 }
 
 Advice adviseTrump(const PlayerView& v) {
@@ -118,10 +120,14 @@ Advice adviseTrump(const PlayerView& v) {
         if (guater) why[static_cast<std::size_t>(s)] = Reason::TrumpGuater;
         else if (rechter) why[static_cast<std::size_t>(s)] = Reason::TrumpRechter;
     }
-    int best = 0;
-    for (int s = 1; s < cards::kSuitCount; ++s)
-        if (score[static_cast<std::size_t>(s)] > score[static_cast<std::size_t>(best)]) best = s;
-    return {Action::trump(static_cast<Suit>(best)), why[static_cast<std::size_t>(best)],
+    Card choice = v.hand.front();
+    for (Card c : v.hand) {
+        const auto value = score[static_cast<std::size_t>(c.suit)];
+        const auto bestValue = score[static_cast<std::size_t>(choice.suit)];
+        if (value > bestValue || (value == bestValue && c.suit < choice.suit)) choice = c;
+    }
+    const int best = static_cast<int>(choice.suit);
+    return {Action::trump(choice), why[static_cast<std::size_t>(best)],
             trumps[static_cast<std::size_t>(best)]};
 }
 

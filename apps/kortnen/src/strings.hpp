@@ -30,6 +30,7 @@ enum class Text {
     PlayingFor,
     ChooseSchlag,
     ChooseTrump,
+    ConfirmCall,
     PlayACard,
     IsThinking,
     OpponentsRaise,
