@@ -20,6 +20,7 @@ struct Duel {
 private:
     int thinkIn_ = 10;
     unsigned choice_ = 0;
+    bool reeling_ = false;
     Intent held_{};
 };
 

@@ -8,6 +8,7 @@ void Duel::nextRound() {
     winner = -1;
     held_ = {};
     thinkIn_ = 10;
+    reeling_ = false;
 }
 
 void Duel::judge(int health0, int health1) {
@@ -21,9 +22,12 @@ void Duel::judge(int health0, int health1) {
 }
 
 Intent Duel::opponent(const Fight& fight) {
-    if (--thinkIn_ > 0) return held_;
     const Fighter& player = fight.fighter(0);
     const Fighter& cpu = fight.fighter(1);
+    // A blow interrupts whatever was planned, after a moment to react.
+    if (cpu.stun > 0 && !reeling_ && thinkIn_ > 6) thinkIn_ = 6;
+    reeling_ = cpu.stun > 0;
+    if (--thinkIn_ > 0) return held_;
     const int gap = cpu.x > player.x ? cpu.x - player.x : player.x - cpu.x;
     const unsigned beat = choice_++ % 7;
     // Decisions use visible poses and spacing at intervals. Movement and
@@ -53,6 +57,12 @@ Intent Duel::opponent(const Fight& fight) {
             thinkIn_ = 6;
             return held_;
         }
+    }
+    // Hit: often come out of it with the guard up, high or low as the blows came.
+    if (cpu.stun > 0 && cpu.dazed == 0 && (beat & 1) != 0) {
+        (isLowAttack(player.move) ? held_.crouch : held_.block) = true;
+        thinkIn_ = cpu.stun + 10;
+        return held_;
     }
     const int kickReach = artPx(*cpu.art, cpu.art->move(Move::Kick).reach);
     if (cpu.meter >= kMaxMeter && !player.knockedOut() && (beat == 1 || beat == 6)) {
@@ -97,8 +107,44 @@ Intent Duel::opponent(const Fight& fight) {
             return press;
         }
     }
+    // In the air: strike once the opponent comes into reach.
+    if (cpu.height() > 0) {
+        thinkIn_ = 2;
+        press.kick = cpu.move == Move::Jump && gap < kickReach + 24;
+        return press;
+    }
+    // Someone comes flying in: guard, or let them fall short.
+    if (player.height() > 0 && gap < kickReach + 60 && beat != 0) {
+        if (beat == 4)
+            held_.back = true;
+        else
+            held_.block = true;
+        thinkIn_ = 6;
+        return held_;
+    }
+    // Someone runs in: a kick takes a moment, so start it before they arrive;
+    // or wait for them behind the guard.
+    if (player.move == Move::Walk && gap > kickReach - 12 && gap < kickReach + 32 &&
+        (beat == 2 || beat == 3 || beat == 5)) {
+        if (beat == 3) {
+            held_.block = true;
+            thinkIn_ = 12;
+            return held_;
+        }
+        press.kick = true;
+        thinkIn_ = static_cast<int>(clipLength(cpu.art->move(Move::Kick).clip)) + 2;
+        return press;
+    }
     if (gap > kickReach - 4) {
         held_.forward = true;
+        // Runs cover 45 pixels in ten frames: look again sooner up close.
+        if (gap < kickReach + 45) thinkIn_ = 5;
+        if (beat == 5 && gap > 100 && gap < 150) {  // a running jump
+            press = held_;
+            press.jump = true;
+            thinkIn_ = 5;
+            return press;
+        }
     } else if (isAttack(player.move) && player.moveTick >= 3 && beat != 0) {
         if (isLowAttack(player.move)) {
             if (beat == 3)
@@ -115,8 +161,8 @@ Intent Duel::opponent(const Fight& fight) {
         const bool low = player.move == Move::Block || beat == 2;
         const Move jab = low ? Move::LowPunch : Move::Punch;
         press.crouch = low;
-        press.kick =
-            player.move == Move::Crouch || gap > artPx(*cpu.art, cpu.art->move(jab).reach) || beat == 5;
+        press.kick = player.move == Move::Crouch ||
+                     gap > artPx(*cpu.art, cpu.art->move(jab).reach) || beat == 5;
         press.punch = !press.kick;
         const Move move = press.kick ? (low ? Move::LowKick : Move::Kick) : jab;
         thinkIn_ = static_cast<int>(clipLength(cpu.art->move(move).clip)) + 8;
