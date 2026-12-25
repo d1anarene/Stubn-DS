@@ -5,6 +5,16 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 
 ## Pending
 
+### HW-23 — Alpenglow screens and calls (Wattn protocol 3)
+1. Use matching ROMs on both consoles. Take turns as dealer and Vorhand.
+2. Select a card with the D-pad and A, then try two taps on another deal.
+   Check that two cards with the same rank remain distinguishable.
+3. Each caller should see the exact opposite card before the lead. Check
+   that partners see no card in open or blind play. Verify all five remain.
+4. Confirm opponents on the left and local scores on the right on both systems.
+5. Check menu focus, editor contrast, light controls and arena readability.
+- Result pending
+
 ### HW-1 — Kortnen DS boots on DSi via DSpico (v0.1.0)
 1. Copy `kortnen.nds` to the DSpico microSD card, launch it from the menu.
 2. Expect: title screen on top (logo, suits, plaque "Stubn DS · v0.1.0"), menu
@@ -237,6 +247,14 @@ Gen2 relay; `home.cfg` as in `docs/apps/stubn-home.md`.
    connection; *Nochmal* connects again.
 8. Leave it running for 30 minutes: still responsive, no freeze.
 - Result: _not yet tested_
+
+### HW-22 — Alpenglow and Raiffeisen
+1. Select Alpenglow on DSpico. Check the theme preview, grid focus, list
+   contrast and cover position. Try both touch and buttons.
+2. Check all four icons for transparent corners with and without overrides.
+3. In Kortnen, select the Raiffeisen back with both decks. Check the
+   face-down pile and unchanged faces, then reboot and verify persistence.
+- Result pending
 
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.

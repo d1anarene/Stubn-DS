@@ -3,6 +3,10 @@
 Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later.
 Milestones are internal checkpoints; work continues across them.
 
+- ✅ Alpenglow inside all four apps, hand-based calls and private card exchange
+  in Wattn protocol 3, opponents on the left in results (HW-23)
+- ✅ Alpenglow Pico Launcher theme and four transparent ROM icons (HW-22)
+
 ## M1 — Toolchain, monorepo, bootable ROM ✅
 
 - ✅ Inspect environment; BlocksDS 1.25.0 via official Docker image (amd64/arm64)
@@ -98,7 +102,7 @@ Milestones are internal checkpoints; work continues across them.
   save games validated by replay, broken/incompatible saves handled
 - ✅ Theme system (`packages/theme`): deck, back and table per player, local only
 - ✅ "Tirol" deck in the style of the Salzburg pattern (`packages/carddeck`,
-  text pixel art → generated sprites, CI check); lattice backs
+  text pixel art → generated sprites, CI check); lattice backs and a green Raiffeisen back
 - ✅ Animations: cards dealt into the hand, cards flying to the table, tricks
   sliding to the winner, screen fades, pressed-button feedback
 - ✅ Readability pass: bold Arabic index, 11 px suit symbols with distinct

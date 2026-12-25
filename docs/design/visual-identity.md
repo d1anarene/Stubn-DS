@@ -1,16 +1,15 @@
 # Stubn DS visual identity
 
 *Stubn* (dialect for *Stube*) is the warm, wood-panelled parlour of a South
-Tyrolean farmhouse, where cards are played after dinner. Every Stubn DS screen
-should feel like sitting in that room: tactile, warm, legible, a little
-playful. Modern retro: crisp pixel art at 1:1, no blur, no gradients except
-dithered textures, generous spacing.
+Tyrolean farmhouse, where cards are played after dinner. The Alpenglow theme connects all four apps
+with a violet sky, dark blue panels and mint focus rings. Kortnen keeps its
+pine window frame, brass trim, ivory cards and a deep green felt table.
 
 ![Title screen](../images/kortnen-title.png)
 
 ## Screens
 
-- **Top screen = the wall.** Cream plaster above Zirbe (stone-pine) panelling.
+- **Top screen = the wall.** Sunset over the Dolomites above pine panelling.
   Information, scores, the "story" of the game.
 - **Bottom screen = the table.** Green felt. Everything you touch.
 
@@ -39,7 +38,7 @@ the traditional Salzburg / Tyrolean pattern, with **readability at the native
   raises it, König holds it before his chest). They are the base of the
   figure animations. The Ass sits in a laurel wreath;
   the Weli on a golden picture so it is recognised instantly;
-- backs with a diamond lattice and a Kortnen "K" medallion.
+- backs with a diamond lattice and a Kortnen "K" medallion or a green Raiffeisen motif.
 
 Cards are 40×56 px on the table and 46×64 px in the hand (up from 36×50 and
 42×60; five hand cards still fit side by side). Artwork is drawn 1:1 or at
@@ -58,39 +57,37 @@ available as **Schlicht**. `make preview` writes `deck-0.png` (native 1:1) and
 | --- | --- | --- |
 | `ink` | `#2A211C` | Text, outlines |
 | `inkSoft` | `#5C4A3E` | Secondary text |
-| `paper` | `#F4EAD5` | Plaster, secondary buttons, cards |
+| `paper` | `#F4EAD5` | Card stock and warm text |
 | `paperShade` | `#E6D7B8` | Paper shadows, dividers |
 | `white` | `#FFFBF2` | Highlights, text on red |
-| `woodLight`/`wood`/`woodDark`/`woodDeep` | `#E0B47E` `#BF8550` `#7E4F2C` `#4E2F1B` | Panelling, footers, lips |
+| `woodLight`/`wood`/`woodDark`/`woodDeep` | `#E0B47E` `#BF8550` `#7E4F2C` `#4E2F1B` | Panelling and trim |
 | `feltLight`/`felt`/`feltDark` | `#3E8A63` `#2D6B4B` `#1D4A33` | Table surfaces |
-| `red`/`redDark` | `#C8352E` `#8E211D` | Primary actions, Herz, logo shadow |
-| `brass`/`brassDark` | `#E8B64C` `#A87A22` | Focus ring, plaques, Schelln |
+| `red`/`redDark` | `#C8352E` `#8E211D` | Herz, logo shadow |
+| `brass`/`brassDark` | `#E8B64C` `#A87A22` | Plaques, Schelln |
 
 Colors are stored in the DS 15-bit format; values are rounded to 5 bits per
 channel.
 
 ### Evening palette (`stubn::ui::tokens::evening`)
 
-The games live in the warm Stube by day. Tool apps such as Stubn Home show
-the same room **in the evening**: dark blue-grey surfaces with lamp light
-for whatever is switched on. Each kind of thing has one colour, so a tile's
-state can be read from across the room.
+All four apps use the same evening palette. Home reserves warm lamp light
+for devices that are on. Raafn uses two distinct life bars. Code uses a
+subdued version of the mountain scene below the last line of source.
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `night` | `#141A2A` | Screen background |
-| `raised` | `#222B42` | Cards, tiles, buttons |
-| `line` | `#35405E` | Borders, empty bars, badges |
-| `text` / `muted` | `#EEF1F7` `#8E99B4` | Text, secondary text |
-| `lamp` / `lampDeep` | `#FFC254` `#C98A1E` | Lights that are on, the main action |
-| `mint` | `#5CD6A0` | Switches that are on, Wi-Fi connected |
-| `sky` | `#6CB8FF` | Sensors |
-| `violet` | `#B592FF` | Scenes and scripts |
-| `alert` | `#FF6B6B` | Errors |
+| `night` | `#101830` | Screen background |
+| `raised` | `#242E51` | Cards, tiles, buttons |
+| `line` | `#495782` | Borders, empty bars, badges |
+| `text` / `muted` | `#F8F8FF` `#B9BFE9` | Text, secondary text |
+| `lamp` / `lampDeep` | `#FFCA71` `#C98A1E` | Lights that are on |
+| `mint` | `#65FFDC` | Focus, primary pills, Wi-Fi connected |
+| `sky` | `#79CEFF` | Sensors |
+| `violet` | `#C4A1FF` | Scenes and scripts |
+| `alert` | `#FF8191` | Errors |
 
-Used by Stubn Home and Stubn Code. Buttons here are flat rounded pills
-(`ui::drawPill`, no wooden lip), focus is a 2-px white ring, and text on
-`lamp`/`mint` is `night`. In the Zirbl editor the syntax colours come from
+The game buttons use rose red for the main action. Home and Code use
+mint pills with dark text. In the Zirbl editor the syntax colours come from
 the same palette: keywords `sky`, text in quotes `mint`, numbers `lamp`,
 comments `muted`.
 
@@ -109,27 +106,24 @@ Spacing scale `xs 2 · sm 4 · md 8 · lg 12 · xl 16 · xxl 24` px. Corner radi
 
 ## Components
 
-- **Button** — ink outline, face, 3-px lip in a darker shade. Pressing sinks
-  the face into the lip. Primary = red with white text (one per screen);
-  Secondary = paper with ink text.
-- **Focus ring** — 2-px brass ring around the focused control. Always visible
-  when using buttons so physical navigation is never ambiguous.
-- **Footer hints** — dark wood strip on the bottom screen with D-pad / (A) /
-  (B) badges explaining controls in the current language.
+- **Buttons** use rounded indigo surfaces and a contrasting edge. Pressing
+  a button darkens its face.
+- **Focus** follows physical navigation with a mint outline.
+- **Footer hints** use a dark strip with D-pad and key badges.
 - **Suit symbols** — Herz (red), Schelln (brass), Laab (green), Oachl
   (wood): the four suits of the German-suited deck used for Watten, drawn as
   11×11 pixel art with ink outlines.
 
 ## Teaching and help
 
-- **Team colours** — red = your team, green = the others: stripes on seat
+- **Team colours** — red = your team, blue = the others: stripes on seat
   plaques, dots in the header, lobby markers.
 - **Announcer chips** — on the plaque corner: "?" while announcing, then the
   called rank (Schlag) or suit (Trumpf). The dealer keeps the little deck.
 - **Role ribbons** — hand cards show *Guater*, *Rechter* or *Blinde* on a red/
   wood band; other trumps get a brass frame.
 - **Tip star** — a small brass star marks the recommended choice (help on).
-- **Coach panel** (`stubn::ui::drawCoachPanel`) — paper card with a brass
+- **Coach panel** (`stubn::ui::drawCoachPanel`) — midnight panel with a brass
   title tab on the touchscreen above the hand; the table stays visible and a
   pulsing frame (`drawHighlight`) points at what is being explained.
 - **Status bar** — two lines at the top of the touchscreen: what's happening,
@@ -138,10 +132,10 @@ Spacing scale `xs 2 · sm 4 · md 8 · lg 12 · xl 16 · xxl 24` px. Corner radi
 
 ![Lesson step](../images/tutorial-ranking.png) ![Required move](../images/tutorial-move.png)
 
-## Motion (planned)
+## Motion
 
-Short, snappy, physical: cards slide with ease-out over 6–10 frames, buttons
-respond on the same frame, nothing blocks input for more than a few frames.
+The two announcers see the other caller’s card for 108 frames before
+the opening lead. The hand stays visible and both players keep all five cards.
 
 ## Teams
 
