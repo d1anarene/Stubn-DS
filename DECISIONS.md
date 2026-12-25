@@ -334,6 +334,28 @@ in quarters: both are drawn at 7/4 instead of 6/4, and their reach grows with
 them (a kick from 57 to 66 pixels). Laurin stays the smallest: he is a dwarf king.
 The poses now take 1.14 MB (before 0.92 MB) and the ROM 1.6 MB.
 
+## D26 — Raafn: the summit brawl is a mode with its own rules (2026-12-25)
+
+**Separate from the duel.** Knockback, platforms, four players and passing
+through each other contradict nearly every rule in `Fight`. `Brawl` shares the
+art, the specials' table and the drawn effects, not the rules. The duel is
+unchanged.
+
+**One size, no zoom.** Zooming the camera would mean scaling the background in
+software every frame. Legends are drawn at half the duel's size, the camera
+only moves, and a coloured dot shows who is out of view.
+
+**Third jump on Special.** Special after the second jump works with one stylus;
+a button combination alone would not.
+
+**Balance.** Power counts half in the brawl because weight and reach already
+favour the strong legends. In simulated CPU matches most legends win 30 to 70 %;
+the Tatzelwurm (83 %) and the Schlernhexe (22 %) stand out. The CPU does not use
+every special well, so this says little about human players.
+
+**Scaled sprites** are written straight into the rows instead of one clipped
+rectangle per pixel: about 2.5 times fewer instructions, which also helps the duel.
+
 ## DSpico artwork
 
 Use Pico Launcher's [custom theme format](https://github.com/LNH-team/pico-launcher/blob/develop/docs/Themes.md)

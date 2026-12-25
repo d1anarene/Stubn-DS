@@ -31,7 +31,8 @@ namespace {
 constexpr int kW = gfx::kScreenWidth;
 constexpr int kH = gfx::kScreenHeight;
 constexpr int kKoPause = 150;     // frames before the partner gets up again
-constexpr int kTitleButtons = 5;  // duel, training, music, sounds, language
+constexpr int kTitleButtons = 5;  // duel, training, music, sounds, language (5: brawl)
+constexpr int kBrawlButton = 5;
 constexpr int kArrowMemory = 15;   // frames an arrow pad still counts for the next tap
 
 void play(Sfx sfx) {
@@ -47,6 +48,10 @@ bool inside(const Rect& r, gfx::Point p) {
 App::App(std::string settingsPath)
     : stage_(static_cast<std::size_t>(kWorldWidth * kH)),
       fight_(oetziArt, 0, laurinArt, 0),
+      brawl_([] {
+          const FighterArt* arts[] = {&oetziArt, &laurinArt};
+          return raafn::Brawl(0, arts, 2);
+      }()),
       settingsPath_(std::move(settingsPath)) {
     if (!settingsPath_.empty()) {
         if (auto s = decodeSettings(stubn::storage::readFile(settingsPath_))) {
@@ -77,7 +82,7 @@ void App::saveSettings() {
 }
 
 void App::updateMusic() {
-    if (screen_ == Screen::Title || screen_ == Screen::Select)
+    if (screen_ == Screen::Title || screen_ == Screen::Select || screen_ == Screen::ArenaSelect)
         stubn::audio::playMusic(static_cast<int>(Music::Menu));
     else
         stubn::audio::playMusic(static_cast<int>(Music::Fight1) + fightTrack_, false);
@@ -172,6 +177,8 @@ Rect App::fighterCard(int i) {
 }
 
 Rect App::titleButton(int i) {
+    if (i == 0) return {12, 37, 114, 25};
+    if (i == kBrawlButton) return {130, 37, 114, 25};
     return {43, 37 + i * 27, 170, 25};
 }
 
@@ -193,6 +200,8 @@ Redraw App::update(const InputFrame& in) {
     ++tick_;
     if (screen_ == Screen::Title) return updateTitle(in);
     if (screen_ == Screen::Select) return updateSelect(in);
+    if (screen_ == Screen::ArenaSelect) return updateArenaSelect(in);
+    if (screen_ == Screen::Brawl) return updateBrawl(in);
     return updateArena(in);
 }
 
@@ -240,19 +249,27 @@ Redraw App::updateSelect(const InputFrame& in) {
     if (!go) return {};
     stubn::audio::cue(stubn::audio::Cue::Confirm);
     saveSettings();
-    enterArena(mode_);
+    if (mode_ == Screen::Brawl) openArenaSelect();
+    else enterArena(mode_);
     return {true, true};
 }
 
 Redraw App::updateTitle(const InputFrame& in) {
     int activate = -1;
     if (in.isRepeated(stubn::ui::kButtonUp | stubn::ui::kButtonDown)) {
-        focus_ = (focus_ + (in.isRepeated(stubn::ui::kButtonUp) ? kTitleButtons - 1 : 1)) %
+        const int row = focus_ == kBrawlButton ? 0 : focus_;  // it shares the duel's row
+        focus_ = (row + (in.isRepeated(stubn::ui::kButtonUp) ? kTitleButtons - 1 : 1)) %
                  kTitleButtons;
         stubn::audio::cue(stubn::audio::Cue::Move);
         return {false, true};
     }
     if (in.isPressed(stubn::ui::kButtonA)) activate = focus_;
+    if ((focus_ == 0 && in.isPressed(stubn::ui::kButtonRight)) ||
+        (focus_ == kBrawlButton && in.isPressed(stubn::ui::kButtonLeft))) {
+        focus_ = focus_ == 0 ? kBrawlButton : 0;
+        stubn::audio::cue(stubn::audio::Cue::Move);
+        return {false, true};
+    }
     int step = 0;  // volume buttons: -1 / +1, 0 = one up, wrapping to off
     if ((focus_ == 2 || focus_ == 3) &&
         in.isRepeated(stubn::ui::kButtonLeft | stubn::ui::kButtonRight)) {
@@ -260,7 +277,7 @@ Redraw App::updateTitle(const InputFrame& in) {
         step = in.isRepeated(stubn::ui::kButtonLeft) ? -1 : 1;
     }
     if (in.touchPressed) {
-        for (int i = 0; i < kTitleButtons; ++i) {
+        for (int i = 0; i <= kBrawlButton; ++i) {
             const Rect r = titleButton(i);
             if (!inside(r, in.touch)) continue;
             activate = focus_ = i;
@@ -275,8 +292,10 @@ Redraw App::updateTitle(const InputFrame& in) {
         return v < 0 ? 0 : (v > stubn::audio::kMaxVolume ? stubn::audio::kMaxVolume : v);
     };
     if (activate >= 0 && activate != 3) stubn::audio::cue(stubn::audio::Cue::Confirm);
-    if (activate == 0 || activate == 1) {
-        mode_ = activate == 0 ? Screen::Duel : Screen::Training;
+    if (activate == 0 || activate == 1 || activate == kBrawlButton) {
+        mode_ = activate == 0   ? Screen::Duel
+                : activate == 1 ? Screen::Training
+                                : Screen::Brawl;
         showMoves_ = false;
         screen_ = Screen::Select;
         return {true, true};
@@ -301,13 +320,43 @@ Redraw App::updateTitle(const InputFrame& in) {
     return {};
 }
 
-Redraw App::updateArena(const InputFrame& in) {
-    // Touch: a pad is held while the stylus is on it.
-    std::uint32_t touchPads = 0;
+std::uint32_t App::touchedPads(const InputFrame& in) {
+    std::uint32_t pads = 0;
     if (in.touching || in.touchPressed) {
         for (int p = 0; p < static_cast<int>(Pad::Count); ++p)
-            if (inside(padRect(static_cast<Pad>(p)), in.touch)) touchPads |= 1u << p;
+            if (inside(padRect(static_cast<Pad>(p)), in.touch)) pads |= 1u << p;
     }
+    return pads;
+}
+
+int App::rememberedArrow(const InputFrame& in, std::uint32_t touchPads, bool steering) {
+    // One stylus cannot hold an arrow and tap a jump or strike. Leaving the
+    // arrow still stops at once, but a jump, punch or kick tapped right after
+    // it starts out of the run.
+    auto pad = [&](Pad p) { return (touchPads >> static_cast<int>(p)) & 1u; };
+    if (pad(Pad::Left) || pad(Pad::Right)) {
+        arrow_ = pad(Pad::Left) ? Pad::Left : Pad::Right;
+        arrowTicks_ = kArrowMemory;
+        return 0;
+    }
+    if (arrowTicks_ == 0) return 0;
+    --arrowTicks_;
+    if (!in.touchPressed || touchPads == 0) return 0;
+    arrowTicks_ = 0;  // used up, or something else was tapped
+    const bool move = pad(Pad::Jump) || pad(Pad::Punch) || pad(Pad::Kick);
+    return !move || steering ? 0 : (arrow_ == Pad::Right ? 1 : -1);
+}
+
+void App::rotateMusic() {
+    // Fight tracks end after a few minutes; the next one follows.
+    if (!stubn::audio::musicFinished()) return;
+    fightTrack_ = fightTrack_ + 1 == kFightTracks ? 0 : fightTrack_ + 1;
+    updateMusic();
+}
+
+Redraw App::updateArena(const InputFrame& in) {
+    // Touch: a pad is held while the stylus is on it.
+    const std::uint32_t touchPads = touchedPads(in);
     auto pad = [&](Pad p) { return (touchPads >> static_cast<int>(p)) & 1u; };
     if (in.isPressed(stubn::ui::kButtonStart | stubn::ui::kButtonSelect) ||
         (in.touchPressed && pad(Pad::Back))) {
@@ -316,11 +365,7 @@ Redraw App::updateArena(const InputFrame& in) {
         updateMusic();
         return {true, true};
     }
-    // Fight tracks end after a few minutes; the next one follows.
-    if (stubn::audio::musicFinished()) {
-        fightTrack_ = fightTrack_ + 1 == kFightTracks ? 0 : fightTrack_ + 1;
-        updateMusic();
-    }
+    rotateMusic();
 
     if (screen_ == Screen::Duel && duel_.roundOver) {
         for (int i = 0; i < 2; ++i) fight_.fighter(i).advanceFrame();
@@ -361,23 +406,10 @@ Redraw App::updateArena(const InputFrame& in) {
         p0.crouch = (gap < 0 ? -gap : gap) < 60;
     }
 
-    // Arrow memory: one stylus cannot hold an arrow and tap a jump or strike.
-    // Leaving the arrow still stops at once, but a jump, punch or kick tapped
-    // right after it starts out of the run.
-    if (pad(Pad::Left) || pad(Pad::Right)) {
-        arrow_ = pad(Pad::Left) ? Pad::Left : Pad::Right;
-        arrowTicks_ = kArrowMemory;
-    } else if (arrowTicks_ > 0) {
-        --arrowTicks_;
-        const bool move = pad(Pad::Jump) || pad(Pad::Punch) || pad(Pad::Kick);
-        if (in.touchPressed && touchPads != 0) {
-            if (move && !left && !right) {
-                p0.running = true;
-                p0.forward = (arrow_ == Pad::Right) == me.facingRight;
-                p0.back = !p0.forward;
-            }
-            arrowTicks_ = 0;  // used up, or something else was tapped
-        }
+    if (const int arrow = rememberedArrow(in, touchPads, left || right)) {
+        p0.running = true;
+        p0.forward = (arrow > 0) == me.facingRight;
+        p0.back = !p0.forward;
     }
 
     const Intent opponent = screen_ == Screen::Duel ? duel_.opponent(fight_) : Intent{};
@@ -450,7 +482,11 @@ void App::draw(Canvas& top, Canvas& bottom, Redraw what) {
         if (what.any()) drawSelect(top, bottom);
         return;
     }
-    if (what.top) drawArenaTop(top);
+    if (screen_ == Screen::ArenaSelect) {
+        if (what.any()) drawArenaSelect(top, bottom);
+        return;
+    }
+    if (what.top) screen_ == Screen::Brawl ? drawBrawlTop(top) : drawArenaTop(top);
     if (what.bottom) drawArenaBottom(bottom);
 }
 
@@ -494,6 +530,8 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
                                  std::string(tr(lang_, Text::LanguageName));
     stubn::ui::drawButton(bottom, titleButton(0), tr(lang_, Text::DuelMode), ButtonVariant::Primary,
                           {focus_ == 0, false});
+    stubn::ui::drawButton(bottom, titleButton(kBrawlButton), tr(lang_, Text::BrawlMode),
+                          ButtonVariant::Primary, {focus_ == kBrawlButton, false});
     stubn::ui::drawButton(bottom, titleButton(1), tr(lang_, Text::Training),
                           ButtonVariant::Secondary, {focus_ == 1, false});
     auto volume = [&](Text name, int level) {
@@ -557,6 +595,8 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
     if (mode_ == Screen::Duel)
         footer = std::string(tr(lang_, Text::Versus)) + " " +
                  std::string(fighterName(lang_, rosterArt(rival()).id));
+    else if (mode_ == Screen::Brawl)
+        footer = tr(lang_, Text::BrawlMode);
     else
         footer = tr(lang_, pick_ == kFighters - 1 ? Text::Boss : Text::Training);
     top.hline(98, 163, 146, glow::line);
@@ -757,7 +797,8 @@ void App::drawArenaBottom(Canvas& bottom) {
         drawKey(bottom, r, kKey, false);
         gfx::drawTextIn(bottom, font, tr(lang_, Text::Back), {r.x, r.y, r.w, r.h - 2}, col::paper);
     }
-    if (duel_.roundOver) {
+    if (screen_ == Screen::Brawl && brawl_.over()) return drawBrawlResult(bottom);
+    if (screen_ != Screen::Brawl && duel_.roundOver) {
         gfx::drawTextIn(bottom, font, tr(lang_, Text::FirstToTwo), {88, 4, 160, 25}, col::paper,
                         gfx::Align::Right);
         Text result = Text::DrawRound;
@@ -776,9 +817,13 @@ void App::drawArenaBottom(Canvas& bottom) {
     }
 
     // The mode, in the header.
-    const Fighter& me = fight_.fighter(0);
+    const bool brawling = screen_ == Screen::Brawl;
+    const int cooldown = brawling ? brawl_.brawler(0).cooldown : fight_.fighter(0).cooldown;
+    const int charge = brawling ? brawl_.brawler(0).meter : fight_.fighter(0).meter;
     gfx::drawTextIn(bottom, font,
-                    tr(lang_, screen_ == Screen::Duel ? Text::FirstToTwo : Text::Training),
+                    tr(lang_, brawling                   ? Text::LeapHint
+                              : screen_ == Screen::Duel ? Text::FirstToTwo
+                                                         : Text::Training),
                     {70, 3, 180, 26}, gfx::mix(col::paper, kPanel, 55), gfx::Align::Right);
     bottom.hline(0, 32, kW, kPanelLine);
 
@@ -834,7 +879,7 @@ void App::drawArenaBottom(Canvas& bottom) {
     // Special (X): ice blue, dim while it recharges.
     {
         const Rect r = padRect(Pad::Special);
-        const bool ready = me.cooldown == 0;
+        const bool ready = cooldown == 0;
         drawKey(bottom, r, ready ? gfx::hex(0x3A8FC0) : kKey, held(Pad::Special));
         const int y = r.y + (held(Pad::Special) ? 2 : 0);
         gfx::drawTextIn(bottom, font, tr(lang_, Text::Special), {r.x + 14, y, r.w - 16, r.h - 2},
@@ -845,11 +890,11 @@ void App::drawArenaBottom(Canvas& bottom) {
     // Super (Y): the button fills up with the meter and glows when full.
     {
         const Rect r = padRect(Pad::Super);
-        const bool full = me.meter >= kMaxMeter;
+        const bool full = charge >= kMaxMeter;
         drawKey(bottom, r, kKey, held(Pad::Super));
         const int y = r.y + (held(Pad::Super) ? 2 : 0);
         const Rect face{r.x, y, r.w, r.h - 2};
-        const int fill = full ? face.w : face.w * me.meter / kMaxMeter;
+        const int fill = full ? face.w : face.w * charge / kMaxMeter;
         if (fill > 0) {
             bottom.setClip({face.x, face.y, fill, face.h});
             bottom.fillRoundRect(face, 6, full ? col::brass : gfx::mix(kIce, kKey, 45));

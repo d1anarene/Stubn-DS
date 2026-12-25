@@ -182,6 +182,40 @@ int main(int argc, char** argv) {
     l.frames(6);
     ok &= l.save(dir + "/raafn-thread.png", scale);
 
+    // The brawl: every arena's setup screen, then fights with 1 to 3 opponents.
+    for (int i = 0; i < raafn::kArenaCount; ++i) {
+        const std::string id = std::to_string(i);
+        Console b;
+        b.frame(ui::kButtonRight);
+        b.frame(ui::kButtonA);
+        b.frame(0);
+        b.frame(ui::kButtonA);  // Ötzi
+        b.frame(0);
+        for (int k = 0; k < i; ++k) {
+            b.frame(ui::kButtonDown);
+            b.frame(ui::kButtonRight);
+        }
+        ok &= b.save(dir + "/raafn-arena-" + id + ".png", scale);
+        b.frame(ui::kButtonA);
+        b.frames(20);
+        ok &= b.save(dir + "/raafn-brawl-start-" + id + ".png", scale);
+        b.frames(20, ui::kButtonRight);
+        b.frame(ui::kButtonRight | ui::kButtonUp);
+        b.frames(12, ui::kButtonRight);
+        b.frame(ui::kButtonRight | ui::kButtonB);
+        b.frames(6, ui::kButtonRight);
+        ok &= b.save(dir + "/raafn-brawl-kick-" + id + ".png", scale);
+        for (int k = 0; k < 40; ++k) {
+            b.frame(k & 1 ? ui::kButtonA : ui::kButtonB);
+            b.frames(17);
+        }
+        ok &= b.save(dir + "/raafn-brawl-" + id + ".png", scale);
+        for (int k = 0; k < 11000 && !b.app.brawl().over(); ++k)
+            b.app.update(b.tracker.next(0, false, {}));
+        b.app.draw(b.topCanvas, b.bottomCanvas, {true, true});
+        ok &= b.save(dir + "/raafn-brawl-over-" + id + ".png", scale);
+    }
+
     // Every other legend: the select grid, the first special and the ultimate.
     for (int i = 2; i < raafn::kLegendCount; ++i) {
         const std::string id = raafn::legend(i).id;

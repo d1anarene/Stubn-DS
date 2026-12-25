@@ -719,9 +719,7 @@ const gfx::Color kIce = gfx::hex(0xA8E8F0);
 const gfx::Color kIceDeep = gfx::hex(0x4A9CC8);
 const gfx::Color kGlow = gfx::hex(0xF06A4A);
 
-struct Colors {
-    gfx::Color main, edge;
-};
+using Colors = SpecialLook;
 
 Colors colors(Look look) {
     switch (look) {
@@ -761,6 +759,10 @@ void frame(gfx::Canvas& c, int x, int y, int w, int h, gfx::Color color) {
     c.vline(x, y, h, color);
     c.vline(x + w - 1, y, h, color);
 }
+
+}  // namespace
+
+SpecialLook specialLook(Special s) { return colors(specialSpec(s).look); }
 
 void drawShot(gfx::Canvas& canvas, const Shot& s, std::uint32_t tick) {
     const SpecialSpec& sp = specialSpec(s.kind);
@@ -812,6 +814,8 @@ void drawShot(gfx::Canvas& canvas, const Shot& s, std::uint32_t tick) {
             break;
     }
 }
+
+namespace {
 
 // Midpoint circles keep the wavefront continuous even at small radii.
 void ring(gfx::Canvas& canvas, int x, int y, int radius, gfx::Color color) {
@@ -910,12 +914,11 @@ void drawCast(gfx::Canvas& canvas, const Fight& fight) {
     }
 }
 
-void drawImpact(gfx::Canvas& canvas, const Fight& fight) {
-    const Special special = fight.effect();
+}  // namespace
+
+void drawImpact(gfx::Canvas& canvas, Special special, int ticksLeft, int x, int dir) {
     const Colors c = colors(specialSpec(special).look);
-    const int age = kEffectTicks - fight.effectTicks();
-    const int x = fight.effectX();
-    const int dir = fight.effectDir();
+    const int age = kEffectTicks - ticksLeft;
     const int y = kGroundY - 44;
     const gfx::Color white = gfx::hex(0xFFFAEF);
     if (age < 10) ring(canvas, x, y, 4 + age * 4, white);
@@ -1024,8 +1027,6 @@ void drawImpact(gfx::Canvas& canvas, const Fight& fight) {
     }
 }
 
-}  // namespace
-
 void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = fight.fighter(i);
@@ -1099,7 +1100,9 @@ void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
         if (s.active) drawShot(canvas, s, tick);
     }
     if (fight.superFlash() > 0) drawCast(canvas, fight);
-    if (fight.effectTicks() > 0) drawImpact(canvas, fight);
+    if (fight.effectTicks() > 0) 
+        drawImpact(canvas, fight.effect(), fight.effectTicks(), fight.effectX(),
+                   fight.effectDir());
 }
 
 }  // namespace raafn

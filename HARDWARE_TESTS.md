@@ -227,6 +227,15 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    hit by mistake (note which ones are too close).
 - Result: _not yet tested_
 
+### HW-25 — Raafn summit brawl
+1. Play each arena with 3 opponents. Does it stay smooth, also during a Super?
+2. Are the small legends and the coloured pointers easy to follow?
+3. Jump, jump again, then X: the rescue leap brings you back from the edge.
+4. The same with the stylus only.
+5. Stand on the cable car: it carries you, and nobody slips through its roof.
+6. Leave to the title and start a duel: the usual Rosengarten is back.
+- Result pending
+
 ### HW-22 — Raafn movement
 1. Run and back off with Hofer, Ötzi and Krampus: three clearly different
    speeds, feet do not slide, the backstep is easy to tell from the run and

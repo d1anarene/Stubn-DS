@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Raafn DS
+- New mode "Gipfelsturm" (summit brawl): up to three CPU opponents on floating
+  platforms, damage in percent, knockback, three lives, double jump and rescue
+  leap; arenas Rosengarten, Seilbahn and Reschensee.
 - Fighters run half as fast again, and their steps match the ground they
   cover: no more sliding feet.
 - Backing off is a guarded backstep of its own for all eleven legends.
