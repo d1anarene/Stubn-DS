@@ -139,11 +139,11 @@ void Keyboard::draw(gfx::Canvas& canvas, std::string_view okLabel) const {
             const bool pressed = row == pressedRow_ && col == pressedCol_;
             std::string_view label = row == 3 && col == kOk ? okLabel : keyLabel(row, col);
             const bool special = row == 3;
-            if (focused) canvas.fillRoundRect(k.inset(-1), tokens::radius::sm + 1, c::brass);
+            if (focused) canvas.fillRoundRect(k.inset(-1), tokens::radius::sm + 1, tokens::evening::mint);
             canvas.fillRoundRect(k.translated(0, pressed ? 1 : 0), tokens::radius::sm,
-                                 special && col == kOk ? c::red : (pressed ? c::paperShade : c::paper));
+                                 special && col == kOk ? tokens::evening::ember : (pressed ? tokens::evening::line : tokens::evening::raised));
             gfx::drawTextIn(canvas, font, label, k.translated(0, pressed ? 1 : 0),
-                            special && col == kOk ? c::white : c::ink);
+                            c::white);
         }
     }
 }
