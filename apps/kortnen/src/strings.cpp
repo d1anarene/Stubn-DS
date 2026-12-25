@@ -143,7 +143,7 @@ constexpr std::array<Row, kTexts> kStrings{{
     {"Rückseite", "Dorso", "Card back", "Ruckseitn"},
     {"Tisch", "Tavolo", "Table", "Tisch"},
     {"Speichern & beenden", "Salva ed esci", "Save and exit", "Speichern & aufhearn"},
-    {"Neu starten", "Ricomincia", "Restart match", "Nei unfongen"},
+    {"Neu starten", "Ricomincia", "Restart match", "Nui unfongen"},
     {"Hauptmenü", "Menu principale", "Main menu", "Hauptmenü"},
     {"Revanche", "Rivincita", "Rematch", "Revanche"},
     {"Einstellungen", "Impostazioni", "Settings", "Einstellungen"},

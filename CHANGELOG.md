@@ -17,7 +17,7 @@
 
 ### Kortnen DS
 - Help and tutorial name the other team's real colour: blue, not green.
-- Dialect: "Nuis Spiel".
+- Dialect: "Nuis Spiel", "Nui unfongen".
 
 ## 0.9.0 — release candidate (2026-12-07)
 
