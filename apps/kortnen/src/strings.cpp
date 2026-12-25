@@ -158,7 +158,7 @@ constexpr std::array<Row, kTexts> kStrings{{
     {"Automatisch oder erst nach A\nzum nächsten Stich.", "Passare alla presa seguente da\nsolo o dopo aver premuto A.", "Move on to the next trick by\nitself or after pressing A.", "Von selber oder erscht nach A\nzum nächstn Stich."},
     {"Tipps, Erklärungen und\nempfohlene Karten.", "Consigli, spiegazioni e\ncarte consigliate.", "Tips, explanations and\nrecommended cards.", "Tipps, Erklärungen und\nempfohlene Kortn."},
     {"Karten, Tisch, Sprache, Ton\nund Animationen wählen.", "Scegli carte, tavolo, lingua,\nsuono e animazioni.", "Choose cards, table, language,\nsound and animations.", "Kortn, Tisch, Sproch, Ton\nund Animationen aussuachn."},
-    {"Los geht's!", "Si comincia!", "Let's play!", "Pack mas!"},
+    {"Los geht's!", "Si comincia!", "Let's play!", "Lous geats!"},
     {"Gespeichert.", "Salvato.", "Saved.", "Gspeichert."},
     {"Stiche", "Prese", "Tricks", "Stich"},
     {"noch {1}", "ancora {1}", "{1} to go", "no {1}"},
