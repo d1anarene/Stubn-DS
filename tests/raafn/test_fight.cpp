@@ -259,6 +259,25 @@ TEST(simultaneous_hits_trade_and_can_double_ko) {
     CHECK(fight.fighter(0).knockedOut() && fight.fighter(1).knockedOut());
 }
 
+TEST(mashing_punches_does_not_lock_the_opponent) {
+    for (bool Intent::*low : {&Intent::punch, &Intent::crouch}) {  // high, then low
+        Fight fight = closeFight();
+        Intent punch, guard;
+        punch.punch = punch.*low = true;
+        fight.update(punch, {});
+        (punch.crouch ? guard.crouch : guard.block) = true;
+        int hits = 0, blocked = 0;
+        for (int i = 0; i < 120; ++i) {
+            // Caught off guard, but holding the right defence from the first hit on.
+            const auto ev = fight.update(punch, hits > 0 ? guard : Intent{});
+            hits += ev.toFighter[1] == HitResult::Hit;
+            blocked += ev.toFighter[1] == HitResult::Blocked;
+        }
+        CHECK(hits <= 3);
+        CHECK(blocked >= 4);
+    }
+}
+
 TEST(late_inputs_are_buffered_but_early_inputs_expire) {
     Fight fight = closeFight();
     Intent kick, lowPunch;

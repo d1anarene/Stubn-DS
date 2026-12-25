@@ -1,7 +1,8 @@
 #pragma once
 
 // Fight rules: two fighters on a flat stage, platform-independent and
-// deterministic (one update per display frame, integer pixels).
+// deterministic (one update per display frame, integer pixels with a
+// fixed-point remainder for speeds in between).
 
 #include <cstdint>
 
@@ -143,15 +144,29 @@ inline constexpr int kStageLeft = 24;
 inline constexpr int kStageRight = kWorldWidth - 24;
 inline constexpr int kMinDistance = 38;   ///< Feet never get closer than this.
 inline constexpr int kMaxDistance = 180;  ///< ...nor further apart: both stay on screen.
-inline constexpr int kGroundY = 182;     ///< Soles on the top screen.
-inline constexpr int kMaxMeter = 100;    ///< Ultimate meter, filled by fighting.
-inline constexpr int kSuperFlash = 45;   ///< Frames the fight pauses for an ultimate.
-inline constexpr int kShotSpeed = 5;
+inline constexpr int kGroundY = 182;      ///< Soles on the top screen.
+inline constexpr int kMaxMeter = 100;     ///< Ultimate meter, filled by fighting.
+inline constexpr int kSuperFlash = 45;    ///< Frames the fight pauses for an ultimate.
+inline constexpr int kLungeSpeed = 5;     ///< Pixels per frame: a rush outruns every run.
+
+/// Speeds are 1/256 pixel per frame.
+inline constexpr int kSubpixelBits = 8;
+struct GroundSpeed {
+    int forward, back;
+};
+/// The walk and back clips are timed to these speeds (feet stay planted).
+constexpr GroundSpeed groundSpeed(int walk) {
+    if (walk < 0) return {768, 512};   // 3 and 2 pixels
+    if (walk > 0) return {1152, 768};  // 4.5 and 3 pixels
+    return {960, 640};                 // 3.75 and 2.5 pixels
+}
 
 struct Fighter {
     const FighterArt* art = nullptr;
     int costume = 0;
-    int x = 0;  ///< Feet centre on the stage.
+    int x = 0;     ///< Feet centre on the stage.
+    int vx = 0;    ///< Voluntary momentum in 1/256 pixel per frame (+: right).
+    int subX = 0;  ///< Part of a pixel not walked yet, with the sign of the movement.
     bool facingRight = true;
     Move move = Move::Idle;
     std::uint32_t moveTick = 0;
@@ -159,8 +174,9 @@ struct Fighter {
     int height() const;
     void advanceFrame();
     int health = kMaxHealth;
-    bool attackDone = false;  ///< The current attack already hit or missed.
-    Move bufferedMove = Move::Idle;
+    bool attackDone = false;         ///< The current attack already hit or missed.
+    int jumpBufferTicks = 0;         ///< A jump pressed slightly early...
+    Move bufferedMove = Move::Idle;  ///< ...and an attack: both can wait at once.
     int bufferTicks = 0;
     Special bufferedSpecial = Special::None;  ///< Special pressed slightly early.
     int specialBufferTicks = 0;
@@ -181,6 +197,8 @@ struct Fighter {
     /// Frame of the current move's clip.
     const gfx::AnimFrame& frame() const;
     void start(Move m);
+    void slide();  ///< Moves by the momentum.
+    void halt();   ///< Drops the momentum.
 };
 
 /// Total duration of `clip` in ticks.
@@ -227,6 +245,8 @@ private:
     void control(int i, const Intent& in, Events& ev);
     bool startSpecial(int i, Special s, Events& ev);
     HitResult checkAttack(Fighter& attacker, Fighter& target);
+    HitResult meets(const Fighter& a, const Fighter& t, const FighterMove& mv,
+                    const SpecialSpec& sp) const;
     HitResult strike(int attacker, int damage, bool blocked, Events& ev);
     void moveShot(int i, Events& ev);
     /// Freeze, daze, knock back or throw the opponent of `i` after a special hit.
