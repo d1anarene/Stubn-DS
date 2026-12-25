@@ -54,7 +54,7 @@ Intent Duel::opponent(const Fight& fight) {
             return held_;
         }
     }
-    const int kickReach = artPx(cpu.art->move(Move::Kick).reach);
+    const int kickReach = artPx(*cpu.art, cpu.art->move(Move::Kick).reach);
     if (cpu.meter >= kMaxMeter && !player.knockedOut() && (beat == 1 || beat == 6)) {
         press.ultimate = true;
         thinkIn_ = kSuperFlash + 20;
@@ -116,7 +116,7 @@ Intent Duel::opponent(const Fight& fight) {
         const Move jab = low ? Move::LowPunch : Move::Punch;
         press.crouch = low;
         press.kick =
-            player.move == Move::Crouch || gap > artPx(cpu.art->move(jab).reach) || beat == 5;
+            player.move == Move::Crouch || gap > artPx(*cpu.art, cpu.art->move(jab).reach) || beat == 5;
         press.punch = !press.kick;
         const Move move = press.kick ? (low ? Move::LowKick : Move::Kick) : jab;
         thinkIn_ = static_cast<int>(clipLength(cpu.art->move(move).clip)) + 8;

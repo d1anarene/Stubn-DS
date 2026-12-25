@@ -341,7 +341,7 @@ void Fight::control(int i, const Intent& in, Events& ev) {
     } else if (in.block) {
         next = Move::Block;
     } else if (in.forward != in.back) {
-        next = Move::Walk;
+        next = in.forward ? Move::Walk : Move::Back;
         const int dir = (in.forward == f.facingRight) ? 1 : -1;
         // Slow legends lose half a step, fast ones gain one.
         const int odd = (f.moveTick & 1) ? 1 : 0;
@@ -362,7 +362,7 @@ HitResult Fight::checkAttack(Fighter& a, Fighter& t) {
     const SpecialSpec& sp = specialSpec(a.special);
     if (sp.kind == SpecialKind::Projectile || sp.kind == SpecialKind::Drop)
         return HitResult::None;  // thrown, see moveShot
-    int reach = artPx(mv.reach);
+    int reach = artPx(*a.art, mv.reach);
     if (sp.kind == SpecialKind::Lash || sp.kind == SpecialKind::Daze ||
         sp.kind == SpecialKind::Throw)
         reach = sp.reach;
@@ -594,9 +594,9 @@ void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
     const int left = f.facingRight ? art.anchor - fr.dx : art.width - 1 - art.anchor + fr.dx;
     // Placed so the feet's centre and the soles stay put whatever the frame.
     canvas.drawIndexedScaled(fr.pixels, art.width, art.height, art.width,
-                             art.palettes[f.costume & 1], f.x - artPx(left),
-                             groundY - f.height() + artPx(fr.dy) - artPx(art.height), kArtNum,
-                             kArtDen, !f.facingRight);
+                             art.palettes[f.costume & 1], f.x - artPx(art, left),
+                             groundY - f.height() + artPx(art, fr.dy) - artPx(art, art.height),
+                             art.scale, 4, !f.facingRight);
 }
 
 namespace {
@@ -915,12 +915,12 @@ void drawImpact(gfx::Canvas& canvas, const Fight& fight) {
 void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = fight.fighter(i);
-        const int top = kGroundY - f.height() - artPx(f.art->height) + 10;
-        const int head = kGroundY - f.height() - 80;
+        const int top = kGroundY - f.height() - artPx(*f.art, f.art->height) + 10;
+        const int head = kGroundY - f.height() - artPx(*f.art, 54);
         const int dir = f.facingRight ? 1 : -1;
         // Frozen: an ice block around the fighter.
         if (f.frozen > 0) {
-            const int w = 52;
+            const int w = artPx(*f.art, 35);
             const int x = f.x - w / 2;
             frame(canvas, x, top, w, kGroundY - top, kIce);
             frame(canvas, x + 2, top + 2, w - 4, kGroundY - top - 4, kIceDeep);

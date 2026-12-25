@@ -132,12 +132,12 @@ const Moveset& moveset(const FighterArt& art);
 inline constexpr int kMaxHealth = 100;
 inline constexpr int kPunchDamage = 8;
 inline constexpr int kKickDamage = 12;
-/// Fighter art is drawn at 3/2 its size. Positions are world pixels; the
-/// stage is wider than the screen and a camera follows the fight.
-inline constexpr int kArtNum = 3;
-inline constexpr int kArtDen = 2;
+/// Fighter art is drawn at 3/2 its size, giants at 7/4. Positions are world
+/// pixels; the stage is wider than the screen and a camera follows the fight.
 /// An art distance (e.g. reach) in world pixels. Rounds down, also below 0.
-constexpr int artPx(int v) { return (v * kArtNum) >> 1; }
+constexpr int artPx(const FighterArt& art, int v) {
+    return (v * art.scale) >> 2;
+}
 inline constexpr int kWorldWidth = 384;
 inline constexpr int kStageLeft = 24;
 inline constexpr int kStageRight = kWorldWidth - 24;

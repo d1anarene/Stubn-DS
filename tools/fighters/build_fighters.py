@@ -14,8 +14,9 @@ tools/pixelart/pixelart.py; one character per pixel, `.` transparent):
                     PART X Y [flip|rot90|rot270]  top-left of the part in the frame
                   move MOVE loop|once [active N reach R]
                     frame MS POSE [DX DY] DX/DY move the fighter in that frame
-                Moves: idle, walk, punch, kick, hit, block, ko, jump, crouch,
-                low-punch and low-kick. An attack's frame
+                Moves: idle, walk (forward), back (guarded backstep), punch,
+                kick, hit, block, ko, jump, crouch, low-punch, low-kick
+                and super. An attack's frame
                 `active` (0-based) hits if the opponent is within `reach` px.
 
 A fighter can build on another one (placeholder art for new legends):
@@ -24,6 +25,7 @@ A fighter can build on another one (placeholder art for new legends):
                           and moves; own part files and palette lines
                           replace or add to them, later statements win
   margin N                N more rows at the top of every frame (tall hats)
+  scale N                 drawn at N/4 of the art size (default 6: 1.5 times)
   shift PART DX DY        move PART in every pose (e.g. a bigger head)
   attach PART TO DX DY back|front [flip]
                           draw PART with every TO (behind or in front of
@@ -44,7 +46,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pixelart"))
 from pixelart import blit, c_bytes, ds_color, load_image, to_rgb, write_gif, write_png, zoom  # noqa: E402
 
-MOVES = ["idle", "walk", "punch", "kick", "hit", "block", "ko", "jump", "crouch", "low-punch", "low-kick", "super"]
+MOVES = ["idle", "walk", "back", "punch", "kick", "hit", "block", "ko", "jump", "crouch", "low-punch", "low-kick", "super"]
 TICKS_PER_SECOND = 60
 
 
@@ -128,7 +130,7 @@ def load_fighter(fdir, root=None):
                     fail(f"{fid}/{name}: unknown colour '{ch}' at {x},{y}")
 
     size = anchor = None
-    margin = 0
+    margin, scale = 0, 6
     pose_defs, moves, attach, shift = {}, {}, [], {}
     pose = move = None
     art_dir = os.path.join(fdir, "poses")
@@ -144,6 +146,10 @@ def load_fighter(fdir, root=None):
             anchor = int(tok[1])
         elif tok[0] == "margin":
             margin = int(tok[1])  # extra rows on top (taller heads and hats)
+        elif tok[0] == "scale":
+            scale = int(tok[1])
+            if not 1 <= scale <= 12:
+                fail(f"{where}: scale must be 1 to 12 quarters")
         elif tok[0] == "attach":
             # attach PART TO DX DY back|front [flip]: drawn with every TO
             attach.append((tok[1], tok[2], int(tok[3]), int(tok[4]), tok[5], tok[6:]))
@@ -230,7 +236,7 @@ def load_fighter(fdir, root=None):
         if a >= len(moves[m]["frames"]):
             fail(f"{fid}: move {m}: active frame {a} does not exist")
     return {"id": fid, "colors": colors, "p2": p2, "order": order, "size": size, "anchor": anchor,
-            "poses": poses, "moves": moves}
+            "scale": scale, "poses": poses, "moves": moves}
 
 
 def load_all(root):
@@ -284,7 +290,7 @@ def write_cpp(fighters, out):
             f"{f['moves'][m]['active']}, {f['moves'][m]['reach']}}}"
             for m in MOVES)
         w, h = f["size"]
-        L.append(f'constexpr FighterArt k_{fid}{{"{f["id"]}", {w}, {h}, {f["anchor"]}, '
+        L.append(f'constexpr FighterArt k_{fid}{{"{f["id"]}", {w}, {h}, {f["anchor"]}, {f["scale"]}, '
                  f"{{k_{fid}_pal0, k_{fid}_pal1}},\n    {{{moves}}}}};")
         L.append(f"// {f['id']}: {len(used)} poses, about {len(used) * w * h} bytes.")
     L.append("}  // namespace")

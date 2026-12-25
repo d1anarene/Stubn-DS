@@ -1,8 +1,18 @@
+# One step takes as long as the fighter needs to cover it: see "Movement" in
+# docs/games/raafn.md before changing times or speeds.
 move walk loop
-  frame 85 stride 0 -2
-  frame 65 pass
-  frame 85 stride 0 -1
-  frame 65 pass
+  frame 67 stride 0 -2
+  frame 50 run-land
+  frame 50 pass
+  frame 50 run-push
+  frame 67 stride 0 -1
+  frame 50 run-land
+  frame 50 pass
+  frame 50 run-push
+move back loop
+  frame 67 back-open -9 0
+  frame 67 back-draw -9 0
+  frame 50 back-reach -9 0
 move super once
   frame 100 coil
   frame 150 charge

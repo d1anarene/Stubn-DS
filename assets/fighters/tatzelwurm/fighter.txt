@@ -1,5 +1,8 @@
 base oetzi
 
+# Bigger than people: drawn at 7/4 instead of 3/2.
+scale 7
+
 attach tail torso -10 12 back
 
 pose ko
