@@ -39,8 +39,9 @@ if(NINTENDO_DS)
         NAME "Raafn DS"
         SUBTITLE "Südtirol Legends"
         AUTHOR "Stubn DS"
-        ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.bmp"
+        ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.png"
     )
+    set_property(TARGET raafn APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon.png")
 else()
     add_executable(raafn-preview src/host/preview.cpp)
     target_link_libraries(raafn-preview PRIVATE raafn_core)

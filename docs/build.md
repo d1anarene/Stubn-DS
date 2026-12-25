@@ -81,7 +81,7 @@ Same as macOS: install CMake and a C++20 compiler, then either Docker
 `$BLOCKSDS/cmake/BlocksDS.cmake`, the official BlocksDS CMake toolchain. It
 compiles ARM9 code for the ARM946E-S (Thumb mode via `NDS_ARCH_THUMB=ON`),
 links libnds, and `nds_create_rom()` calls `ndstool` to combine our ARM9 binary
-with BlocksDS' default ARM7 binary, the banner icon (`apps/kortnen/icon.bmp`)
+with BlocksDS' default ARM7 binary, the banner icon (`apps/kortnen/icon.png`)
 and title strings into a `.nds` file.
 
 ## Editor setup
@@ -92,9 +92,9 @@ shared code, or `build/ds` while working on DS-only code.
 
 ## Assets
 
-- Banner icon: edit `assets/icons/kortnen-icon.txt` (32×32 pixel art,
-  ≤ 16 colors) and run
-  `python3 tools/icons/make_icon.py assets/icons/kortnen-icon.txt apps/kortnen/icon.bmp`.
+- Edit `assets/icons/<app>-icon.txt` (32×32 pixels, ≤ 16 colors) and run
+  `make icons`. Commit both the transparent PNG for BlocksDS and the 4-bit
+  BMP for Pico Launcher. The first palette entry is transparent.
 - Sound effects: synthesized by `python3 tools/audio/make_sfx.py assets/sfx`
   (original sounds, no samples). The build packs `assets/sfx/*.wav` with
   `mmutil` into a Maxmod sound bank (`SFX_<NAME>` ids) and embeds it with `bin2c`.

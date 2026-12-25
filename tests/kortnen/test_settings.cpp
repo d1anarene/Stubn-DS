@@ -5,6 +5,7 @@
 #include "savegame.hpp"
 #include "settings.hpp"
 #include "test.hpp"
+#include "themes.hpp"
 
 using namespace kortnen;
 
@@ -33,6 +34,18 @@ TEST(settings_round_trip_with_every_field) {
     s.matchesWon = 299;
     auto d = decodeSettings(encodeSettings(s));
     CHECK(d.has_value() && *d == s);
+}
+
+TEST(raiffeisen_back_is_independent_of_the_deck) {
+    for (int deck = 0; deck < themes::deckCount(); ++deck) {
+        Settings s;
+        s.deckTheme = deck;
+        s.backTheme = 3;
+        CHECK(s.backTheme < themes::backCount());
+        CHECK(themes::backName(s.backTheme, Language::English) == "Raiffeisen");
+        auto saved = decodeSettings(encodeSettings(s));
+        CHECK(saved && saved->deckTheme == deck && saved->backTheme == s.backTheme);
+    }
 }
 
 TEST(corrupted_or_foreign_settings_are_rejected) {

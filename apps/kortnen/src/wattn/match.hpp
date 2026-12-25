@@ -24,6 +24,8 @@ struct LogEntry {
     /// Replicas only: who took the trick this play completes (needed while
     /// the contract is hidden), or -1.
     std::int8_t trickWinner = -1;
+    // Private to a replica, attached only to the second call.
+    std::optional<Card> shownCard{};
 };
 
 struct MatchSetup;

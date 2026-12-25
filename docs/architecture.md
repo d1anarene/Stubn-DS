@@ -109,14 +109,16 @@ WattnScreen ─ HostPort ─ net::HostSession ─┐            ┌─ net::Clie
   size it was made against, and a rotating 16-byte chunk (name, public key
   halves, commitment, sealed random bytes). The host ignores stale actions,
   so nothing is applied twice.
-- **Fair play (protocol 2, `docs/design/fair-play.md`).** Nobody picks the
+- **Fair play (protocol 3, `docs/design/fair-play.md`).** Nobody picks the
   shuffle: every console commits to 16 random bytes (`BLAKE2b(token ‖ bytes)`)
   and the guests reveal theirs to the host, encrypted, only after every
   commitment is on the table; the seed is a hash over all of them. Guests
   never get the seed during the match. Their replica `Match` holds only
   their own cards (sent in the private block, XChaCha20-Poly1305 with an
   X25519 session key) and placeholders for everyone else; other players'
-  cards arrive when they are played. In Blindwatten the announcements stay
+  cards arrive when they are played. The two callers also receive the
+  counterpart's exact card in their private block after both calls. The
+  client requests its current deal until it has replayed the hand. In Blindwatten the announcements stay
   hidden in the log (`0xFF`) until the hand is over, the trick winner rides
   along with each card, and only the two announcers get the values,
   privately. When the match is over and everyone has the whole log, the host

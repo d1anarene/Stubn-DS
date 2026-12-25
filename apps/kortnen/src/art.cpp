@@ -9,6 +9,7 @@
 
 #include "stubn/gfx/font.hpp"
 #include "stubn/ui/theme.hpp"
+#include "stubn/ui/widgets.hpp"
 
 namespace kortnen::art {
 
@@ -31,23 +32,23 @@ void drawStubeWall(Canvas& canvas, int panelTop) {
     const int w = canvas.width();
     const int h = canvas.height();
 
-    // Plaster with a faint diagonal texture.
-    canvas.fillPattern({0, 0, w, panelTop}, c::paper, stubn::gfx::mix(c::paper, c::paperShade, 128), 7);
+    canvas.clear(stubn::ui::tokens::evening::night);
+    stubn::ui::drawAlps(canvas);
 
     // Panelling: a dark rail, then vertical Zirbe planks.
     canvas.fillRect({0, panelTop, w, 3}, c::woodDeep);
-    canvas.fillRect({0, panelTop + 3, w, 2}, c::woodDark);
+    canvas.hline(0, panelTop + 2, w, c::brass);
     const int plankTop = panelTop + 5;
     constexpr int kPlank = 32;
     for (int x = 0; x < w; x += kPlank) {
-        Color face = (x / kPlank) % 2 == 0 ? c::wood : stubn::gfx::mix(c::wood, c::woodLight, 80);
+        Color face = (x / kPlank) % 2 == 0 ? c::woodDark : stubn::gfx::mix(c::woodDark, c::wood, 48);
         canvas.fillRect({x, plankTop, kPlank, h - plankTop}, face);
-        canvas.vline(x, plankTop, h - plankTop, c::woodDark);
-        canvas.vline(x + 1, plankTop, h - plankTop, c::woodLight);
+        canvas.vline(x, plankTop, h - plankTop, c::woodDeep);
+        canvas.vline(x + 1, plankTop, h - plankTop, c::wood);
         // A few knots and grain lines, deterministic per plank.
         int grain = x + 9 + (x * 7) % 13;
-        canvas.vline(grain, plankTop + 6, 18, stubn::gfx::mix(face, c::woodDark, 90));
-        canvas.vline(grain + 6, plankTop + 20, 14, stubn::gfx::mix(face, c::woodDark, 70));
+        canvas.vline(grain, plankTop + 6, 18, stubn::gfx::mix(face, c::woodDeep, 90));
+        canvas.vline(grain + 6, plankTop + 20, 14, stubn::gfx::mix(face, c::woodDeep, 70));
     }
 }
 
@@ -65,9 +66,9 @@ void drawLogo(Canvas& canvas, int y) {
     // The font cell starts 2 rows above the capitals.
     const int textY = y - 2 * kScale;
 
-    // Straight-down drop shadow in Tyrolean red, then the ink wordmark.
-    stubn::gfx::drawText(canvas, font, kWord, x, textY + kScale, c::red, kScale);
-    stubn::gfx::drawText(canvas, font, kWord, x, textY, c::ink, kScale);
+    // Ivory lettering with a red enamel shadow.
+    stubn::gfx::drawText(canvas, font, kWord, x, textY + 2, c::redDark, kScale);
+    stubn::gfx::drawText(canvas, font, kWord, x, textY, c::white, kScale);
 
     // "DS" badge aligned to the cap height (7 * 3 = 21 px).
     Rect badge{x + wordW + kGap, y + 1, kBadgeW, 19};
@@ -203,8 +204,8 @@ void useThemes(int deck, int back, int table) {
 
 Rect drawFooter(Canvas& canvas, int height) {
     Rect r{0, canvas.height() - height, canvas.width(), height};
-    canvas.fillRect(r, c::woodDeep);
-    canvas.hline(0, r.y, r.w, c::woodDark);
+    canvas.fillRect(r, stubn::ui::tokens::evening::night);
+    canvas.hline(0, r.y, r.w, c::brassDark);
     return r;
 }
 

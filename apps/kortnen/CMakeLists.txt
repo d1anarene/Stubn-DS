@@ -56,8 +56,9 @@ if(NINTENDO_DS)
         NAME "Kortnen DS"
         SUBTITLE "Kortnspiel aus Südtirol"
         AUTHOR "Stubn DS"
-        ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.bmp"
+        ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.png"
     )
+    set_property(TARGET kortnen APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon.png")
 else()
     add_executable(kortnen-preview src/host/preview.cpp)
     target_link_libraries(kortnen-preview PRIVATE kortnen_core)

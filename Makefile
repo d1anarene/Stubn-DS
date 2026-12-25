@@ -9,9 +9,11 @@ JOBS ?= $(shell getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 PREVIEW_DIR ?= build/preview
 ROM := build/ds/apps/kortnen/kortnen.nds
 
-.PHONY: help test host preview ds ds-docker docker-image dist format clean
+.PHONY: icons pico help test host preview ds ds-docker docker-image dist format clean
 
 help:
+	@echo "make icons       Regenerate the four ROM and Pico icons"
+	@echo "make pico        Package Alpenglow and icon overrides (Pillow >= 10.1)"
 	@echo "make test        Build and run native unit tests (sanitizers on)"
 	@echo "make preview     Render Kortnen DS, Raafn DS, Stubn Code and Stubn Home screens to PNG in $(PREVIEW_DIR)"
 	@echo "make ds          Build the .nds ROM with a local BlocksDS install"
@@ -19,6 +21,16 @@ help:
 	@echo "make dist        Copy built ROMs into dist/"
 	@echo "make format      Format C++ sources with clang-format"
 	@echo "make clean       Remove build outputs"
+
+icons:
+	@set -e; for app in kortnen raafn code home; do \
+		for ext in png bmp; do \
+			python3 tools/icons/make_icon.py assets/icons/$$app-icon.txt apps/$$app/icon.$$ext; \
+		done; \
+	done
+
+pico: icons
+	python3 tools/pico/alpenglow.py
 
 host:
 	cmake --preset host

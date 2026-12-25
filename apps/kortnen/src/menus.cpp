@@ -42,17 +42,17 @@ std::array<Rect, N> stackedButtons(int top, int h, int gap) {
     return r;
 }
 
-/// Paper card on the Stube wall with a heading and a paragraph.
+/// Panel on the Stube wall with a heading and a paragraph.
 void drawInfoCard(Canvas& canvas, std::string_view title, std::string_view body) {
     art::drawStubeWall(canvas, 160);
     Rect card{20, 14, canvas.width() - 40, 136};
-    canvas.fillRoundRect(card.translated(0, 2), tok::radius::md, col::paperShade);
-    canvas.fillRoundRect(card, tok::radius::md, col::ink);
-    canvas.fillRoundRect(card.inset(1), tok::radius::md - 1, col::white);
-    stubn::gfx::drawTextIn(canvas, font(), title, {card.x, card.y + 8, card.w, 20}, col::red);
-    canvas.hline(card.x + 24, card.y + 32, card.w - 48, col::paperShade);
+    canvas.fillRoundRect(card, 10, tok::evening::line);
+    canvas.fillRoundRect(card.inset(1), 9, tok::evening::night);
+    canvas.hline(42, card.y, 36, tok::evening::mint);
+    stubn::gfx::drawTextIn(canvas, font(), title, {card.x, card.y + 8, card.w, 20}, tok::evening::mint);
+    canvas.hline(card.x + 24, card.y + 32, card.w - 48, tok::evening::line);
     stubn::gfx::drawTextIn(canvas, font(), stubn::gfx::wrapText(font(), body, card.w - 20),
-                           {card.x + 8, card.y + 38, card.w - 16, card.h - 46}, col::ink);
+                           {card.x + 8, card.y + 38, card.w - 16, card.h - 46}, col::paper);
 }
 
 template <typename E>
@@ -105,17 +105,17 @@ MenuOutcome TitleScreen::update(const InputFrame& input, Context& ctx) {
 }
 
 void TitleScreen::drawTop(Canvas& canvas, const Context& ctx) const {
-    constexpr int kPanelTop = 124;
-    art::drawStubeWall(canvas, kPanelTop);
-    constexpr int kSuitScale = 2, kSuitSize = 11 * kSuitScale, kSuitGap = 14;
-    int sx = (canvas.width() - (4 * kSuitSize + 3 * kSuitGap)) / 2;
-    for (art::Suit s : {art::Suit::Herz, art::Suit::Schelln, art::Suit::Laab, art::Suit::Oachl}) {
-        art::drawSuit(canvas, s, sx, 12, kSuitScale);
-        sx += kSuitSize + kSuitGap;
+    art::drawStubeWall(canvas, 138);
+    // A view through the pine frame above the table.
+    for (int x : {0, 248}) {
+        canvas.fillRect({x, 0, 8, 138}, col::woodDeep);
+        canvas.vline(x + 3, 0, 138, col::wood);
     }
-    art::drawLogo(canvas, 48);
-    stubn::gfx::drawTextIn(canvas, font(), tr(ctx.settings.language, Text::Tagline), {0, 80, canvas.width(), 34},
-                           col::inkSoft);
+    canvas.fillRoundRect({36, 82, 184, 70}, 10, col::brass);
+    canvas.fillRoundRect({37, 83, 182, 68}, 9, tok::evening::night);
+    art::drawLogo(canvas, 92);
+    stubn::gfx::drawTextIn(canvas, font(), tr(ctx.settings.language, Text::Tagline), {40, 117, 176, 30},
+                           col::paper);
     std::string plaque = std::string("Stubn DS · v") + KORTNEN_VERSION;
     int pw = stubn::gfx::measureText(font(), plaque) + 2 * tok::space::md;
     Rect p{(canvas.width() - pw) / 2, 160, pw, 15};
@@ -129,15 +129,20 @@ void TitleScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
     const Language lang = ctx.settings.language;
     art::drawFelt(canvas);
     auto rects = itemRects();
-    // The game: a big red button with the four suits.
+    // Brass inlay and the four hand-painted suits above the game list.
+    canvas.hline(38, 19, 40, col::brassDark);
+    canvas.hline(178, 19, 40, col::brassDark);
+    for (int i = 0; i < 4; ++i) {
+        const int x = 86 + i * 23;
+        canvas.fillRoundRect({x, 9, 16, 20}, 3, col::paper);
+        art::drawSuit(canvas, static_cast<art::Suit>(i), x + 2, 13);
+    }
     const Rect w = rects[kWattn];
     stubn::ui::drawButton(canvas, w, "", stubn::ui::ButtonVariant::Primary,
                           {menu_.focused() == kWattn, menu_.pressed() == kWattn});
     const int sink = menu_.pressed() == kWattn ? 2 : 0;
     stubn::gfx::drawTextIn(canvas, font(), tr(lang, Text::WattnTitle), {w.x, w.y + sink, w.w, w.h - 3}, col::white,
                            stubn::gfx::Align::Center, 2);
-    art::drawSuit(canvas, art::Suit::Herz, w.x + 10, w.y + 9 + sink);
-    art::drawSuit(canvas, art::Suit::Laab, w.right() - 21, w.y + 9 + sink);
     const std::string language = str(lang, Text::LanguageLabel) + ": " + str(lang, Text::LanguageName);
     stubn::ui::drawButton(canvas, rects[kLanguage], language, stubn::ui::ButtonVariant::Secondary,
                           {menu_.focused() == kLanguage, menu_.pressed() == kLanguage});
@@ -451,7 +456,7 @@ MenuOutcome AppearanceScreen::update(const InputFrame& input, Context& ctx) {
 void AppearanceScreen::drawTop(Canvas& canvas, const Context& ctx) const {
     // Live preview: a few cards of the chosen deck and the back on the table.
     art::drawFelt(canvas);
-    canvas.fillRect({0, 0, canvas.width(), 18}, col::woodDeep);
+    canvas.fillRect({0, 0, canvas.width(), 18}, tok::evening::night);
     stubn::gfx::drawTextIn(canvas, font(), tr(ctx.settings.language, Text::Appearance), {0, 1, canvas.width(), 16},
                            col::paper);
     using cards::Card;

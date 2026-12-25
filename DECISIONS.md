@@ -333,3 +333,11 @@ boss, was one of the smallest. `scale` in `fighter.txt` sets the drawing scale
 in quarters: both are drawn at 7/4 instead of 6/4, and their reach grows with
 them (a kick from 57 to 66 pixels). Laurin stays the smallest: he is a dwarf king.
 The poses now take 1.14 MB (before 0.92 MB) and the ROM 1.6 MB.
+
+## DSpico artwork
+
+Use Pico Launcher's [custom theme format](https://github.com/LNH-team/pico-launcher/blob/develop/docs/Themes.md)
+so existing navigation and loading stay with the launcher. Pillow is only
+needed to regenerate the optional theme package. The pinned ndstool
+reorders BMP palettes and treats their first color as opaque. Generate
+alpha PNGs for ROMs and indexed BMPs for Pico from the same pixel grids.

@@ -177,6 +177,8 @@ void Game::startHand() {
     }
     resume_ = -1;
 
+    schlagCard_.reset();
+    trumpCard_.reset();
     schlag_.reset();
     trump_.reset();
     contractHidden_ = false;
@@ -258,9 +260,11 @@ bool Game::isLegal(int seat, const Action& a) const {
     if (a.kind != Action::Kind::Raise && a.kind != Action::Kind::Concede && seat != current_) return false;
     switch (a.kind) {
         case Action::Kind::AnnounceSchlag:
-            return phase_ == Phase::AnnounceSchlag;
+            return phase_ == Phase::AnnounceSchlag &&
+                   (!a.hasCard || (a.card.rank == a.rank && hand(seat).contains(a.card)));
         case Action::Kind::AnnounceTrump:
-            return phase_ == Phase::AnnounceTrump;
+            return phase_ == Phase::AnnounceTrump &&
+                   (!a.hasCard || (a.card.suit == a.suit && hand(seat).contains(a.card)));
         case Action::Kind::Play:
             return legalPlays(seat).contains(a.card) && hands_[static_cast<std::size_t>(seat)].contains(a.card);
         case Action::Kind::Raise:
@@ -319,11 +323,13 @@ bool Game::applyChecked(int seat, const Action& a) {
     switch (a.kind) {
         case Action::Kind::AnnounceSchlag:
             schlag_ = a.rank;
+            if (a.hasCard) schlagCard_ = a.card;
             phase_ = Phase::AnnounceTrump;
             current_ = dealer_;
             break;
         case Action::Kind::AnnounceTrump:
             trump_ = a.suit;
+            if (a.hasCard) trumpCard_ = a.card;
             phase_ = Phase::Play;
             current_ = trick_.leader;
             if (vierDecider_ >= 0) {

@@ -21,8 +21,9 @@ if(NINTENDO_DS)
         NAME "Stubn Code"
         SUBTITLE "Kleine Programme schreiben"
         AUTHOR "Stubn DS"
-        ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.bmp"
+        ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.png"
     )
+    set_property(TARGET code APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon.png")
 else()
     add_executable(code-preview src/host/preview.cpp)
     target_link_libraries(code-preview PRIVATE code_core)

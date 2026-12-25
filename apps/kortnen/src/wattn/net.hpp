@@ -9,7 +9,7 @@
 // most one pending action of its own, and a rotating lobby chunk). Lost packets
 // need no special handling: the next frame repeats the same information.
 //
-// Fair play (protocol 2, docs/design/fair-play.md): nobody chooses the shuffle
+// Fair play (protocol 3, docs/design/fair-play.md): nobody chooses the shuffle
 // alone (commit-reveal of random bytes from every console), guests receive only
 // their own cards (encrypted per guest after an X25519 key exchange), and at
 // the end every guest replays the whole match from the revealed seed and
@@ -26,7 +26,7 @@
 
 namespace kortnen::wattn::net {
 
-inline constexpr std::uint8_t kProtocolVersion = 2;
+inline constexpr std::uint8_t kProtocolVersion = 3;
 inline constexpr std::size_t kHostPacketSize = 96;
 inline constexpr std::size_t kClientPacketSize = 32;
 /// Player names travel as up to 12 UTF-8 bytes (10 firmware characters).
@@ -144,7 +144,7 @@ private:
         std::uint8_t sealedParts = 0;
         bool revealed = false;
         Secret secret{};
-        std::uint8_t dealsKnown = 0;  ///< Private deals the guest has.
+        std::uint8_t requestedHand = 0;  ///< Private deal the guest is replaying.
         std::uint8_t epoch = 0xFF;    ///< Roster epoch the guest's commitment was made for.
         std::uint8_t view = 0;        ///< Digest of the commitments the guest has seen.
         Verification verdict = Verification::Pending;  ///< The guest's check of the match.
@@ -251,6 +251,7 @@ private:
     // Hidden information of the current hand (Blindwatten knowers).
     int privateHand_ = -1;
     std::uint8_t privateVersion_ = 0;
+    std::uint8_t privateCard_ = 0xFF;
     std::uint8_t privateAnnounce_ = 0;
     int handIndex_ = 0;        ///< Hand of the current log position.
     std::vector<Deal> deals_;  ///< Our private deals, by hand.

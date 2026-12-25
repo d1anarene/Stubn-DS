@@ -19,6 +19,7 @@ namespace raafn {
 
 namespace col = stubn::ui::tokens::color;
 namespace tok = stubn::ui::tokens;
+namespace glow = tok::evening;
 using gfx::Canvas;
 using gfx::Rect;
 using stubn::gfx::fonts::stubnSans;
@@ -467,8 +468,10 @@ void App::drawStage(Canvas& top, int camera) const {
 void App::drawTitle(Canvas& top, Canvas& bottom) {
     drawStage(top, (kWorldWidth - kW) / 2);
     const auto& font = stubnSans();
-    top.fillRoundRect({40, 4, 176, 50}, tok::radius::md, col::ink);
-    gfx::drawTextIn(top, font, "Raafn DS", {40, 8, 176, 26}, col::brass, gfx::Align::Center, 2);
+    top.fillRoundRect({40, 4, 176, 50}, 10, glow::line);
+    top.fillRoundRect({41, 5, 174, 48}, 9, glow::night);
+    top.hline(106, 4, 44, glow::mint);
+    gfx::drawTextIn(top, font, "RAAFN DS", {40, 8, 176, 26}, glow::mint, gfx::Align::Center, 2);
     gfx::drawTextIn(top, font, tr(lang_, Text::Tagline), {40, 34, 176, 18}, col::paper);
     Fighter hero;
     hero.art = &oetziArt;
@@ -479,10 +482,14 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
     hero.x = 184;
     drawFighter(top, hero);
 
-    bottom.clear(gfx::hex(0x382F40));
-    bottom.fillRect({0, 0, kW, 33}, gfx::hex(0x2A2431));
-    bottom.hline(0, 32, kW, gfx::hex(0x8B6B66));
-    gfx::drawTextIn(bottom, font, "Raafn DS", {0, 2, kW, 30}, col::paper, gfx::Align::Center, 2);
+    stubn::ui::drawDusk(bottom);
+    bottom.fillRect({0, 0, kW, 33}, glow::night);
+    bottom.hline(0, 32, kW, glow::line);
+    gfx::drawTextIn(bottom, font, tr(lang_, Text::Select), {0, 2, kW, 28}, glow::muted);
+    for (int i = 0; i < 3; ++i) {
+        bottom.hline(39 + i * 7, 16, 5, glow::mint);
+        bottom.hline(198 + i * 7, 16, 5, glow::alert);
+    }
     const std::string language = std::string(tr(lang_, Text::LanguageLabel)) + ": " +
                                  std::string(tr(lang_, Text::LanguageName));
     stubn::ui::drawButton(bottom, titleButton(0), tr(lang_, Text::DuelMode), ButtonVariant::Primary,
@@ -502,9 +509,9 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
                    music ? stubn::audio::musicVolume() : stubn::audio::effectsVolume()),
             ButtonVariant::Secondary, {focus_ == i, false});
         const int cy = r.y + (r.h - tok::size::buttonDepth) / 2;
-        bottom.fillRect({r.x + 10, cy - 1, 9, 3}, col::ink);        // "-"
-        bottom.fillRect({r.right() - 19, cy - 1, 9, 3}, col::ink);  // "+"
-        bottom.fillRect({r.right() - 16, cy - 4, 3, 9}, col::ink);
+        bottom.fillRect({r.x + 10, cy - 1, 9, 3}, glow::mint);        // "-"
+        bottom.fillRect({r.right() - 19, cy - 1, 9, 3}, glow::mint);  // "+"
+        bottom.fillRect({r.right() - 16, cy - 4, 3, 9}, glow::mint);
     }
     stubn::ui::drawButton(bottom, titleButton(4), language, ButtonVariant::Secondary,
                           {focus_ == 4, false});
@@ -516,7 +523,7 @@ void App::drawTitle(Canvas& top, Canvas& bottom) {
         stubn::ui::drawButtonHint(bottom, 8, kH - 18, "A", tr(lang_, Text::Select), col::paper,
                                   col::paper, col::woodDeep);
     }
-    gfx::drawTextIn(bottom, font, "v" RAAFN_VERSION, {kW - 80, kH - 18, 74, 14}, gfx::hex(0x8B7F96),
+    gfx::drawTextIn(bottom, font, "v" RAAFN_VERSION, {kW - 80, kH - 18, 74, 14}, glow::muted,
                     gfx::Align::Right);
 }
 
@@ -526,21 +533,21 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
     const FighterArt& art = rosterArt(pick_);
     const Legend& fighter = legend(pick_);
     const auto name = fighterName(lang_, art.id);
-    top.fillRoundRect({4, 4, 248, 29}, tok::radius::md, col::ink);
-    gfx::drawTextIn(top, font, name, {4, 4, 248, 29}, col::brass, gfx::Align::Center, 2);
+    top.fillRoundRect({4, 4, 248, 29}, tok::radius::md, glow::night);
+    gfx::drawTextIn(top, font, name, {4, 4, 248, 29}, glow::mint, gfx::Align::Center, 2);
     Fighter hero;
     hero.art = &art;
     hero.x = 45;
     drawFighter(top, hero);
     const Rect panel{90, 39, 162, 148};
-    top.fillRoundRect(panel, tok::radius::md, col::ink);
+    top.fillRoundRect(panel, tok::radius::md, glow::night);
     const auto bio = gfx::wrapText(font, fighterBio(lang_, pick_), 146);
     gfx::drawTextIn(top, font, bio, {98, 42, 146, 62}, col::paper, gfx::Align::Left);
-    top.hline(98, 106, 146, col::inkSoft);
+    top.hline(98, 106, 146, glow::line);
     auto stat = [&](int y, Text label, std::string_view value) {
         const Rect row{98, y, 146, 16};
-        gfx::drawTextIn(top, font, tr(lang_, label), row, col::paperShade, gfx::Align::Left);
-        gfx::drawTextIn(top, font, value, row, col::brass, gfx::Align::Right);
+        gfx::drawTextIn(top, font, tr(lang_, label), row, glow::muted, gfx::Align::Left);
+        gfx::drawTextIn(top, font, value, row, glow::mint, gfx::Align::Right);
     };
     stat(110, Text::Health, std::to_string(kMaxHealth));
     stat(127, Text::Power, std::to_string(fighter.power) + "%");
@@ -552,12 +559,12 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
                  std::string(fighterName(lang_, rosterArt(rival()).id));
     else
         footer = tr(lang_, pick_ == kFighters - 1 ? Text::Boss : Text::Training);
-    top.hline(98, 163, 146, col::inkSoft);
+    top.hline(98, 163, 146, glow::line);
     gfx::drawTextIn(top, font, footer, {94, 164, 154, 21}, col::paper);
 
-    bottom.clear(gfx::hex(0x382F40));
-    bottom.fillRect({0, 0, kW, 33}, gfx::hex(0x2A2431));
-    bottom.hline(0, 32, kW, gfx::hex(0x8B6B66));
+    stubn::ui::drawDusk(bottom);
+    bottom.fillRect({0, 0, kW, 33}, glow::night);
+    bottom.hline(0, 32, kW, glow::line);
     stubn::ui::drawButton(bottom, padRect(Pad::Back), tr(lang_, Text::Back),
                           ButtonVariant::Secondary, {});
     stubn::ui::drawButton(bottom, selectButton(), tr(lang_, Text::Select), ButtonVariant::Primary,
@@ -574,8 +581,8 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
             const Special move = attacks[i];
             const auto& spec = specialSpec(move);
             const int y = 36 + i * 52;
-            const auto accent = i == 2 ? col::brass : gfx::hex(0x94DCD5);
-            bottom.fillRoundRect({4, y, 248, 49}, tok::radius::md, col::ink);
+            const auto accent = i == 2 ? col::brass : glow::mint;
+            bottom.fillRoundRect({4, y, 248, 49}, tok::radius::md, glow::night);
             gfx::drawTextIn(bottom, font, keys[i], {10, y + 2, 86, 15}, accent, gfx::Align::Left);
             const auto title = specialName(lang_, move);
             const int titleX = std::max(128 - gfx::measureText(font, title) / 2,
@@ -588,7 +595,7 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
                 gfx::drawTextIn(bottom, font, damage, {10, y + 2, 236, 15}, accent, gfx::Align::Right);
             }
             const auto desc = gfx::wrapText(font, specialDescription(lang_, move), 236);
-            gfx::drawTextIn(bottom, font, desc, {10, y + 18, 236, 28}, col::paperShade,
+            gfx::drawTextIn(bottom, font, desc, {10, y + 18, 236, 28}, glow::muted,
                             gfx::Align::Left);
         }
         return;
@@ -596,11 +603,11 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
     for (int i = 0; i < kFighters; ++i) {
         const Rect r = fighterCard(i);
         const bool on = i == pick_;
-        bottom.fillRoundRect(r, tok::radius::md, on ? col::brass : gfx::hex(0x2A2431));
+        bottom.fillRoundRect(r, tok::radius::md, on ? glow::mint : glow::line);
         const Rect inner{r.x + 3, r.y + 3, r.w - 6, r.h - 6};
         bottom.fillRoundRect(
             inner, tok::radius::md,
-            i == kFighters - 1 ? gfx::hex(0x4A2E36) : gfx::hex(on ? 0x5A4E68 : 0x30293C));
+            i == kFighters - 1 ? gfx::hex(0x4A2E36) : (on ? glow::active : glow::raised));
         // Portrait: head and shoulders of the idle pose at 1x.
         const FighterArt& legend = rosterArt(i);
         const gfx::AnimFrame& fr = legend.move(Move::Idle).clip.frames[0];
@@ -614,15 +621,15 @@ void App::drawSelect(Canvas& top, Canvas& bottom) {
 void App::drawArenaTop(Canvas& top) {
     drawStage(top, camera_);
     const auto& font = stubnSans();
-    top.fillRect({0, 0, kW, 31}, gfx::hex(0x30293C));
+    top.fillRect({0, 0, kW, 31}, glow::night);
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = fight_.fighter(i);
         const Rect bar{i == 0 ? 7 : 143, 17, 106, 7};
-        top.fillRect(bar, col::ink);
+        top.fillRect(bar, glow::line);
         const int fill = (bar.w - 2) * f.health / kMaxHealth;
         const int x = i == 0 ? bar.x + 1 : bar.right() - 1 - fill;
-        top.fillRect({x, bar.y + 1, fill, 5}, f.health > 25 ? col::brass : col::red);
-        top.hline(x, bar.y + 1, fill, col::paperShade);
+        top.fillRect({x, bar.y + 1, fill, 5}, f.health > 25 ? (i == 0 ? glow::mint : glow::alert) : glow::ember);
+        top.hline(x, bar.y + 1, fill, glow::muted);
         const auto name = i == 1 && screen_ == Screen::Training ? tr(lang_, Text::Sparring)
                                                                 : fighterName(lang_, f.art->id);
         gfx::drawTextIn(top, font, name, {bar.x, 1, bar.w, 14}, col::white,
@@ -630,17 +637,17 @@ void App::drawArenaTop(Canvas& top) {
         if (screen_ == Screen::Duel) {
             for (int n = 0; n < 2; ++n)
                 top.fillRect({i == 0 ? bar.x + n * 9 : bar.right() - 7 - n * 9, 26, 7, 2},
-                             duel_.wins[i] > n ? col::brass : col::inkSoft);
+                             duel_.wins[i] > n ? col::brass : glow::line);
         }
         // Ultimate meter.
         const Rect meter{bar.x, 29, bar.w, 2};
         const int filled = meter.w * f.meter / kMaxMeter;
-        top.fillRect(meter, col::inkSoft);
+        top.fillRect(meter, glow::line);
         const bool full = f.meter >= kMaxMeter;
         top.fillRect({i == 0 ? meter.x : meter.right() - filled, meter.y, filled, meter.h},
-                     full && (tick_ & 8) ? gfx::hex(0xFFFFFF) : gfx::hex(0x6FD0F0));
+                     full && (tick_ & 8) ? gfx::hex(0xFFFFFF) : glow::sky);
         const int w = 26 - f.height() / 4;
-        top.fillRoundRect({f.x - camera_ - w / 2, kGroundY - 2, w, 5}, 2, gfx::hex(0x775650));
+        top.fillRoundRect({f.x - camera_ - w / 2, kGroundY - 2, w, 5}, 2, glow::dusk);
     }
     if (screen_ == Screen::Duel) {
         const int seconds = (duel_.remaining + 59) / 60;
@@ -665,7 +672,7 @@ void App::drawArenaTop(Canvas& top) {
         const int start = glacier ? (f.x - camera_ < 128 ? 134 : 4) : 28;
         const int direction = glacier ? (start == 4 ? -1 : 1) : (f.facingRight ? -1 : 1);
         const Rect banner{start + direction * slide * slide * 6, 36, width, 25};
-        top.fillRoundRect(banner, tok::radius::md, col::ink);
+        top.fillRoundRect(banner, tok::radius::md, glow::night);
         top.hline(banner.x + 4, 60, (width - 8) * (kSuperFlash - time) / kSuperFlash, col::brass);
         const auto name = specialName(lang_, f.special);
         gfx::drawTextIn(top, font, name, banner, col::brass, gfx::Align::Center,
@@ -687,7 +694,7 @@ void App::drawArenaTop(Canvas& top) {
         top.vline(x, impact_.y + radius, 3, color);
     }
     if (screen_ == Screen::Training && fight_.fighter(1).knockedOut()) {
-        top.fillRoundRect({88, 56, 80, 32}, tok::radius::md, col::ink);
+        top.fillRoundRect({88, 56, 80, 32}, tok::radius::md, glow::night);
         gfx::drawTextIn(top, font, tr(lang_, Text::KnockOut), {88, 56, 80, 32}, col::brass,
                         gfx::Align::Center, 2);
     }
@@ -696,12 +703,12 @@ void App::drawArenaTop(Canvas& top) {
 namespace {
 
 // The fight controller: a dark arcade panel.
-constexpr gfx::Color kPanel = gfx::hex(0x211B29);
-constexpr gfx::Color kPanelLine = gfx::hex(0x3A3046);
-constexpr gfx::Color kKey = gfx::hex(0x4A3F58);  ///< D-pad arms, block
-constexpr gfx::Color kKeyHeld = gfx::hex(0x6A5A7E);
-constexpr gfx::Color kKeyShade = gfx::hex(0x17131D);
-constexpr gfx::Color kIce = gfx::hex(0x6FD0F0);  ///< Ultimate meter
+constexpr gfx::Color kPanel = glow::night;
+constexpr gfx::Color kPanelLine = glow::line;
+constexpr gfx::Color kKey = glow::raised;  ///< D-pad arms, block
+constexpr gfx::Color kKeyHeld = glow::active;
+constexpr gfx::Color kKeyShade = glow::night;
+constexpr gfx::Color kIce = glow::sky;  ///< Ultimate meter
 
 /// A flat key with a 2 px shadow that disappears while held.
 void drawKey(Canvas& c, Rect r, gfx::Color face, bool held) {
@@ -800,9 +807,9 @@ void App::drawArenaBottom(Canvas& bottom) {
                     gfx::mix(col::paper, kPanel, 55));
 
     // Punch and kick: the big round buttons.
-    drawRound(bottom, padRect(Pad::Punch), col::red, col::redDark, tr(lang_, Text::Punch),
+    drawRound(bottom, padRect(Pad::Punch), glow::ember, col::redDark, tr(lang_, Text::Punch),
               col::white, "A", held(Pad::Punch));
-    drawRound(bottom, padRect(Pad::Kick), col::brass, col::brassDark, tr(lang_, Text::Kick),
+    drawRound(bottom, padRect(Pad::Kick), glow::mint, glow::active, tr(lang_, Text::Kick),
               col::ink, "B", held(Pad::Kick));
 
     // Low attacks: the same colours, darker.
@@ -810,7 +817,7 @@ void App::drawArenaBottom(Canvas& bottom) {
         const bool punch = p == Pad::LowPunch;
         const Rect r = padRect(p);
         drawKey(bottom, r,
-                held(p) ? kKeyHeld : gfx::mix(punch ? col::redDark : col::brassDark, kKey, 40),
+                held(p) ? kKeyHeld : gfx::mix(punch ? col::redDark : glow::active, kKey, 40),
                 held(p));
         const int y = r.y + (held(p) ? 2 : 0);
         const std::string_view label = tr(lang_, punch ? Text::LowPunch : Text::LowKick);
@@ -818,7 +825,7 @@ void App::drawArenaBottom(Canvas& bottom) {
         const bool arrow = gfx::measureText(font, label) <= r.w - 20;
         if (arrow) {
             drawTriangle(bottom, {r.x + 9, y + 10}, 0, 1,
-                         punch ? gfx::mix(col::red, col::white, 40) : col::brass);
+                         punch ? glow::alert : glow::mint);
         }
         const int tx = arrow ? r.x + 16 : r.x;
         gfx::drawTextIn(bottom, font, label, {tx, y, r.right() - tx, r.h - 2}, col::paper);

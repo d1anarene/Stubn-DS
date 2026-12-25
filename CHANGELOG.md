@@ -17,7 +17,15 @@
   and jump-ins and uses running jumps.
 - The Yeti and the Tatzelwurm are bigger than people, with a longer reach.
 
+### All apps
+- Alpenglow look: violet evening sky, dark blue panels, mint focus.
+- Transparent ROM icons and a matching Pico Launcher theme (`make pico`).
+
 ### Kortnen DS
+- Schlag and trumps are called with a card from the hand; the two callers then
+  briefly see each other's card. Wireless protocol 3: all consoles need the
+  same version.
+- A green Raiffeisen card back.
 - Help and tutorial name the other team's real colour: blue, not green.
 - Dialect: "Nuis Spiel", "Nui unfongen".
 

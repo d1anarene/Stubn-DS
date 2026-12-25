@@ -421,7 +421,7 @@ void App::draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what) {
         }
     }
     if (what.bottom) {
-        bottom.clear(eve::night);
+        ui::drawDusk(bottom);
         switch (screen_) {
             case Screen::Status:
                 drawStatusBottom(bottom);
@@ -437,7 +437,9 @@ void App::draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what) {
 }
 
 void App::drawHeader(gfx::Canvas& c) const {
-    gfx::drawTextIn(c, font(), "Stubn Home", {8, 4, 120, 16}, eve::muted, Align::Left);
+    c.fillRect({0, 0, 256, 24}, eve::dusk);
+    c.hline(8, 23, 66, eve::mint);
+    gfx::drawTextIn(c, font(), "Stubn Home", {8, 4, 88, 16}, eve::text, Align::Left);
     std::string wifi;
     gfx::Color dot = eve::muted;
     switch (net_.wifi()) {
@@ -460,7 +462,7 @@ void App::drawHeader(gfx::Canvas& c) const {
     wifi = fit(wifi, 128);
     const int w = gfx::measureText(font(), wifi) + 28;
     const Rect chip{248 - w, 4, w, 16};
-    c.fillRoundRect(chip, 8, eve::raised);
+    c.fillRoundRect(chip, 8, eve::night);
     c.drawMask(mask(kWifi), chip.x + 6, chip.y + 4, dot);
     gfx::drawTextIn(c, font(), wifi, {chip.x + 20, chip.y, w - 24, 16}, eve::text, Align::Left);
 }
@@ -514,8 +516,10 @@ void App::drawDevice(gfx::Canvas& c) const {
         (dev.kind == Kind::Switch || dev.kind == Kind::Light) && s.on && s.status == Status::Ok;
     const bool lit = on || dev.kind == Kind::Sensor || dev.kind == Kind::Action;
 
-    // Icon in a circle: in the device's colour when on.
-    c.fillRoundRect({8, 30, 44, 44}, 22, lit ? accent : eve::raised);
+    // A compact device badge with a live state ring.
+    c.fillRoundRect({6, 28, 48, 48}, 16, lit ? accent : eve::line);
+    c.fillRoundRect({7, 29, 46, 46}, 15, eve::night);
+    c.fillRoundRect({8, 30, 44, 44}, 14, lit ? accent : eve::raised);
     c.drawMask(iconFor(dev.kind), 18, 40, lit ? eve::night : eve::muted, 2);
 
     const std::string name = house_->displayName(d);
@@ -528,7 +532,22 @@ void App::drawDevice(gfx::Canvas& c) const {
 
     // The state, large, on a card.
     const Rect card{8, 84, 240, 64};
-    c.fillRoundRect(card, 10, eve::raised);
+    c.fillRoundRect(card, 10, eve::line);
+    c.fillRoundRect(card.inset(1), 9, eve::raised);
+    // A small sunset beside short readings. Lights follow their actual level.
+    if (!isTrouble(s.status) && gfx::measureText(font(), stateText(d), 3) < 122) {
+        const int sun = dev.kind == Kind::Light && on ? 112 - s.brightness * 18 / 100 : 96;
+        c.fillCircle({193, sun}, 21, lit ? accent : eve::line);
+        for (int i = 0; i < 3; ++i) c.hline(191, sun + 11 + i * 4, 25, eve::raised);
+        for (int i = 0; i < 22; ++i) {
+            c.hline(176 - i, 108 + i, 2 * i + 1, eve::line);
+            c.hline(176 + i / 2, 108 + i, i / 2 + 1, eve::violet);
+            c.hline(214 - i, 108 + i, 2 * i + 1, eve::night);
+        }
+        c.hline(154, 130, 82, eve::raised);
+        c.hline(173, 98, 5, eve::muted);
+        c.vline(175, 96, 5, eve::muted);
+    }
     if (isTrouble(s.status)) {
         // No state to show: the card explains why.
         const std::string why = gfx::wrapText(font(), statusText(lang_, s.status), card.w - 32);
@@ -557,7 +576,7 @@ void App::drawDevice(gfx::Canvas& c) const {
     } else {
         const std::string where =
             dev.backend == Backend::Shelly ? "Shelly " + dev.host : std::string(dev.entity);
-        gfx::drawTextIn(c, font(), fit(where, 240), {8, y, 240, 14}, eve::line, Align::Left);
+        gfx::drawTextIn(c, font(), fit(where, 240), {8, y, 240, 14}, eve::muted, Align::Left);
     }
 
     int x = 8;
@@ -578,17 +597,18 @@ void App::drawTile(gfx::Canvas& c, int slot, int d) const {
     const gfx::Color accent = accentFor(dev.kind);
     const bool on =
         (dev.kind == Kind::Switch || dev.kind == Kind::Light) && s.on && s.status == Status::Ok;
-    const gfx::Color face = on ? accent : eve::raised;
-    const gfx::Color ink = on ? eve::night : eve::text;
-    const gfx::Color soft = on ? gfx::mix(eve::night, accent, 70) : eve::muted;
+    const gfx::Color face = on ? gfx::mix(eve::night, accent, 44) : eve::raised;
+    const gfx::Color ink = eve::text;
+    const gfx::Color soft = on ? accent : eve::muted;
 
     if (d == focus_) {
-        c.fillRoundRect(t, 10, eve::text);
+        c.fillRoundRect(t, 10, eve::mint);
         c.fillRoundRect(t.inset(2), 8, face);
     } else {
-        c.fillRoundRect(t.inset(1), 9, face);
+        c.fillRoundRect(t.inset(1), 9, eve::line);
+        c.fillRoundRect(t.inset(2), 8, face);
     }
-    c.drawMask(iconFor(dev.kind), t.x + 8, t.y + 7, on ? eve::night : accent);
+    c.drawMask(iconFor(dev.kind), t.x + 8, t.y + 7, accent);
     gfx::drawTextIn(c, font(), fit(house_->displayName(d), t.w - 32),
                     {t.x + 24, t.y + 6, t.w - 32, 14}, ink, Align::Left);
 
@@ -599,9 +619,9 @@ void App::drawTile(gfx::Canvas& c, int slot, int d) const {
     if (isTrouble(s.status)) stateColor = eve::alert;
     gfx::drawTextIn(c, font(), fit(stateText(d), stateWidth), {t.x + 8, t.y + 26, stateWidth, 18},
                     stateColor, Align::Left);
-    if (s.busy) c.fillRoundRect({t.x + t.w - 12, t.y + 8, 5, 5}, 2, on ? eve::night : eve::lamp);
+    if (s.busy) c.fillRoundRect({t.x + t.w - 12, t.y + 8, 5, 5}, 2, eve::lamp);
     if (light) {
-        const gfx::Color btn = on ? gfx::mix(accent, eve::night, 75) : eve::line;
+        const gfx::Color btn = on ? gfx::mix(accent, eve::night, 165) : eve::line;
         for (const Rect& b : {dimDown(slot), dimUp(slot)}) {
             c.fillRoundRect(b.inset(1), 8, btn);
         }
@@ -623,7 +643,7 @@ void App::drawDevicesBottom(gfx::Canvas& c) const {
         const int w = n * 12 - 4;
         const int x0 = 164 - w / 2;
         for (int p = 0; p < n; ++p) {
-            c.fillRoundRect({x0 + p * 12, 13, 8, 8}, 4, p == page() ? eve::text : eve::line);
+            c.fillRoundRect({x0 + p * 12, 13, 8, 8}, 4, p == page() ? eve::mint : eve::line);
         }
     }
     const int first = page() * kTilesPerPage;
