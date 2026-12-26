@@ -20,18 +20,6 @@ using namespace wattn;
 // ---------------------------------------------------------------------------
 // Layout
 
-std::array<Rect, 9> WattnScreen::schlagRects() {
-    std::array<Rect, 9> r{};
-    for (int i = 0; i < 9; ++i) r[static_cast<std::size_t>(i)] = {12 + (i % 3) * 80, 32 + (i / 3) * 29, 72, 25};
-    return r;
-}
-
-std::array<Rect, 4> WattnScreen::trumpRects() {
-    std::array<Rect, 4> r{};
-    for (int i = 0; i < 4; ++i) r[static_cast<std::size_t>(i)] = {10 + i * 60, 40, 54, 50};
-    return r;
-}
-
 std::array<Rect, 2> WattnScreen::answerRects() { return {{{20, 56, 100, 28}, {136, 56, 100, 28}}}; }
 
 std::array<Rect, WattnScreen::kPauseItems> WattnScreen::pauseRects() {
@@ -88,9 +76,7 @@ Rect WattnScreen::tableCardRect(int pos) {
 // State
 
 WattnScreen::WattnScreen()
-    : schlag_(9, FocusList::Axis::Grid, 3),
-      trump_(4, FocusList::Axis::Horizontal),
-      hand_(kHandSize, FocusList::Axis::Horizontal),
+    : hand_(kHandSize, FocusList::Axis::Horizontal),
       answer_(2, FocusList::Axis::Horizontal),
       continue_(1),
       pause_(kPauseItems),
@@ -113,6 +99,8 @@ void WattnScreen::start(MatchPort* port, TableGuide* guide) {
     if (!setup.deals.empty()) view_->setNextDeal(setup.deals[0], setup.peeks.empty() ? nullptr : &setup.peeks[0]);
     view_->startHand();
     shown_ = 0;
+    revealFrames_ = 0;
+    counterpart_.reset();
     submittedAt_ = 0;
     bubbles_ = {};
     timer_ = cpuDelay_;
@@ -227,6 +215,7 @@ TableGuide::Env WattnScreen::env(const Context& ctx, const SeatNamer& namer) {
 }
 
 WattnScreen::Mode WattnScreen::mode() const {
+    if (revealFrames_) return Mode::Reveal;
     if (paused_) return Mode::Paused;
     if (coach_.active()) return Mode::Coaching;
     if (showTrick_) return Mode::ShowTrick;
@@ -269,6 +258,7 @@ void WattnScreen::onHumanTurnStart(const Context& ctx) {
     const Game& g = *view_;
     const int me = port_->localSeat();
     hand_.setCount(g.hand(me).size());
+    if (g.phase() == Phase::AnnounceSchlag || g.phase() == Phase::AnnounceTrump) hand_.setFocused(0);
     selected_ = -1;
     if (g.phase() == Phase::Play) {
         // Put the focus on the first card that may be played (or the required one).
@@ -285,8 +275,11 @@ void WattnScreen::onHumanTurnStart(const Context& ctx) {
     if (g.phase() == Phase::RaisePending) answer_.setFocused(0);
     if (tutorial_) {
         if (auto req = tutorial_->required(g, me)) {
-            if (req->kind == Action::Kind::AnnounceSchlag) schlag_.setFocused(static_cast<int>(req->rank));
-            if (req->kind == Action::Kind::AnnounceTrump) trump_.setFocused(static_cast<int>(req->suit));
+            if (req->kind == Action::Kind::AnnounceSchlag || req->kind == Action::Kind::AnnounceTrump) {
+                auto cards = g.hand(me).cards();
+                for (std::size_t i = 0; i < cards.size(); ++i)
+                    if (cards[i] == req->card) hand_.setFocused(static_cast<int>(i));
+            }
             if (req->kind == Action::Kind::Fold) answer_.setFocused(1);
         }
     }
@@ -312,7 +305,15 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ct
         Bubble& b = bubbles_[static_cast<std::size_t>(e.seat)];
         switch (a.kind) {
             case Action::Kind::AnnounceSchlag: b = {Bubble::Kind::Schlag, a.rank, {}, kBubbleTime}; break;
-            case Action::Kind::AnnounceTrump: b = {Bubble::Kind::Trump, {}, a.suit, kBubbleTime}; break;
+            case Action::Kind::AnnounceTrump:
+                b = {Bubble::Kind::Trump, {}, a.suit, kBubbleTime};
+                counterpart_ = e.shownCard ? e.shownCard : g.shownTo(port_->localSeat());
+                if (counterpart_) {
+                    revealFrames_ = 108;
+                    helpOpen_ = false;
+                    bubbles_ = {};
+                }
+                break;
             case Action::Kind::Raise:
                 b = {Bubble::Kind::Raise, {}, {}, kBubbleTime};
                 playSfx(Sfx::Knock);  // knocking on the table is how you raise
@@ -381,10 +382,10 @@ void WattnScreen::handleRaiseButton(const InputFrame& input, Outcome& out) {
     }
 }
 
-void WattnScreen::handlePlay(const InputFrame& input, Outcome& out) {
+void WattnScreen::handleCard(const InputFrame& input, Outcome& out) {
     const Game& g = *view_;
     const int me = port_->localSeat();
-    handleRaiseButton(input, out);
+    if (g.phase() == Phase::Play) handleRaiseButton(input, out);
     if (submittedAt_ != 0) return;
 
     const int count = g.hand(me).size();
@@ -403,8 +404,11 @@ void WattnScreen::handlePlay(const InputFrame& input, Outcome& out) {
         out.redraw.bottom = true;
         return;
     }
-    if (g.isLegal(me, Action::play(card)) && allowed(Action::play(card))) {
-        submit(Action::play(card), out.redraw);
+    const Action choice = g.phase() == Phase::AnnounceSchlag ? Action::schlag(card)
+                        : g.phase() == Phase::AnnounceTrump ? Action::trump(card)
+                                                            : Action::play(card);
+    if (g.isLegal(me, choice) && allowed(choice)) {
+        submit(choice, out.redraw);
     } else {
         selected_ = r.activated;  // show why it can't be played
         out.redraw.bottom = true;
@@ -449,6 +453,15 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
     if (!handAnnounced_ && caughtUp() && anim_.kind != Animation::Kind::Deal) {
         handAnnounced_ = true;
         if (guide) guide->onHandShown(env(ctx, namer));
+    }
+
+    // Stop local playback even if the authority has already played the lead.
+    if (revealFrames_ > 0) {
+        if (--revealFrames_ == 0) {
+            counterpart_.reset();
+            out.redraw = {true, true};
+        }
+        return out;
     }
 
     // Explanations come first: everything waits until they are read.
@@ -603,24 +616,10 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
     }
 
     switch (g.phase()) {
-        case Phase::AnnounceSchlag: {
-            auto r = schlag_.update(input, schlagRects());
-            out.redraw.bottom = out.redraw.bottom || r.changed;
-            if (r.activated >= 0) {
-                const Action a = Action::schlag(static_cast<Rank>(r.activated));
-                if (allowed(a)) submit(a, out.redraw);
-            }
+        case Phase::AnnounceSchlag:
+        case Phase::AnnounceTrump:
+            handleCard(input, out);
             break;
-        }
-        case Phase::AnnounceTrump: {
-            auto r = trump_.update(input, trumpRects());
-            out.redraw.bottom = out.redraw.bottom || r.changed;
-            if (r.activated >= 0) {
-                const Action a = Action::trump(static_cast<Suit>(r.activated));
-                if (allowed(a)) submit(a, out.redraw);
-            }
-            break;
-        }
         case Phase::RaisePending: {
             auto r = answer_.update(input, answerRects());
             out.redraw.bottom = out.redraw.bottom || r.changed;
@@ -629,7 +628,7 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
             break;
         }
         case Phase::Play:
-            handlePlay(input, out);
+            handleCard(input, out);
             break;
         default:
             break;
@@ -663,11 +662,13 @@ std::optional<Rect> WattnScreen::requiredRect() const {
     const Mode m = mode();
     switch (req->kind) {
         case Action::Kind::AnnounceSchlag:
-            if (m == Mode::ChooseSchlag) return schlagRects()[static_cast<std::size_t>(req->rank)];
+        case Action::Kind::AnnounceTrump: {
+            if (m != Mode::ChooseSchlag && m != Mode::ChooseTrump) break;
+            const auto cards = view_->hand(port_->localSeat()).cards();
+            for (std::size_t i = 0; i < cards.size(); ++i)
+                if (cards[i] == req->card) return handRects(kHandSize)[i].translated(0, hand_.focused() == static_cast<int>(i) ? -8 : 0);
             break;
-        case Action::Kind::AnnounceTrump:
-            if (m == Mode::ChooseTrump) return trumpRects()[static_cast<std::size_t>(req->suit)];
-            break;
+        }
         case Action::Kind::Accept:
             if (m == Mode::AnswerRaise) return answerRects()[0];
             break;

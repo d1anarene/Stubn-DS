@@ -125,8 +125,8 @@ void drawRanking(Canvas& canvas, Language lang, const Game& g) {
 
 void WattnScreen::drawHeader(Canvas& canvas, Language lang) const {
     const Game& g = *view_;
-    canvas.fillRect({0, 0, canvas.width(), kHeaderH}, col::woodDeep);
-    canvas.hline(0, 15, canvas.width(), col::woodDark);
+    canvas.fillRect({0, 0, canvas.width(), kHeaderH}, tok::evening::night);
+    canvas.hline(0, 15, canvas.width(), tok::evening::line);
     canvas.hline(0, kHeaderH, canvas.width(), col::woodDark);
     const int us = teamOf(port_->localSeat());
     const auto score = [&](int team) { return g.scores()[static_cast<std::size_t>(team)]; };
@@ -134,13 +134,13 @@ void WattnScreen::drawHeader(Canvas& canvas, Language lang) const {
 
     // Row 1: match score (left) and what this round is worth (right).
     int x = 5;
-    drawTeamMark(canvas, x, 3, true);
-    x = stubn::gfx::drawText(canvas, font(), std::string(tr(lang, Text::TeamUs)), x + 13, 1, col::paper);
-    x = stubn::gfx::drawText(canvas, font(), num(score(us)), x + 5, 1, col::white);
+    drawTeamMark(canvas, x, 3, false);
+    x = stubn::gfx::drawText(canvas, font(), std::string(tr(lang, Text::TeamThem)), x + 13, 1, col::paper);
+    x = stubn::gfx::drawText(canvas, font(), num(score(1 - us)), x + 5, 1, col::white);
     x = stubn::gfx::drawText(canvas, font(), ":", x + 4, 1, col::woodLight);
-    x = stubn::gfx::drawText(canvas, font(), num(score(1 - us)), x + 4, 1, col::white);
-    x = stubn::gfx::drawText(canvas, font(), std::string(tr(lang, Text::TeamThem)), x + 5, 1, col::paper);
-    drawTeamMark(canvas, x + 4, 3, false);
+    x = stubn::gfx::drawText(canvas, font(), num(score(us)), x + 4, 1, col::white);
+    x = stubn::gfx::drawText(canvas, font(), std::string(tr(lang, Text::TeamUs)), x + 5, 1, col::paper);
+    drawTeamMark(canvas, x + 4, 3, true);
     const std::string goal = "/ " + num(g.rules().targetScore);
     stubn::gfx::drawText(canvas, font(), goal, x + 20, 1, col::woodLight);
     const std::string value = std::string(tr(lang, Text::PlayingFor)) + " " + num(g.handValue());
@@ -148,7 +148,7 @@ void WattnScreen::drawHeader(Canvas& canvas, Language lang) const {
 
     // Row 2: tricks of this round and how many more we need (left), contract (right).
     const bool live = g.phase() != Phase::HandOver && g.phase() != Phase::MatchOver;
-    std::string trickLine = std::string(tr(lang, Text::Tricks)) + " " + num(tricks(us)) + ":" + num(tricks(1 - us));
+    std::string trickLine = std::string(tr(lang, Text::Tricks)) + " " + num(tricks(1 - us)) + ":" + num(tricks(us));
     x = stubn::gfx::drawText(canvas, font(), trickLine, 5, 16, col::paper) + 6;
     for (int p = 0; p < kTricksToWin; ++p) {
         canvas.fillRoundRect({x, 19, 6, 6}, 2, p < tricks(us) ? teamColor(true) : col::woodDark);
@@ -223,7 +223,7 @@ void WattnScreen::drawPlaques(Canvas& canvas, Language lang) const {
         const bool trickWinner = showTrick_ && anim_.kind == Animation::Kind::None && g.lastTrick().winner == s;
         if (trickWinner) canvas.fillRoundRect(p.inset(-2), tok::radius::sm + 2, (coach_.frame() / 16) % 2 ? col::red : col::white);
         canvas.fillRoundRect(p.translated(0, 1), tok::radius::sm, col::feltDark);
-        canvas.fillRoundRect(p, tok::radius::sm, active ? col::brass : col::paper);
+        canvas.fillRoundRect(p, tok::radius::sm, active ? tok::evening::mint : col::paper);
         // Team mark (shape and colour) on the left, name in the rest.
         drawTeamMark(canvas, p.x + 3, p.y + 3, teamOf(s) == us);
         stubn::gfx::drawTextIn(canvas, font(), seatName(lang, s), {p.x + 12, p.y, p.w - 14, p.h}, col::ink);
@@ -318,29 +318,35 @@ void WattnScreen::drawBubbles(Canvas& canvas, Language lang) const {
     }
 }
 
+// Keep the opponent on the left on every console, including seats 1 and 3.
+static void drawScores(Canvas& canvas, Language lang, const Game& g, int us, int top, bool showTricks) {
+    canvas.vline(128, top + 3, showTricks ? 65 : 45, tok::evening::line);
+    for (int side : {0, 1}) {
+        const auto team = static_cast<std::size_t>(side ? us : 1 - us);
+        const int x = 24 + side * 108;
+        stubn::gfx::drawTextIn(canvas, font(), tr(lang, side ? Text::TeamUs : Text::TeamThem),
+                               {x, top, 100, 14}, side ? tok::evening::mint : tok::evening::sky);
+        stubn::gfx::drawTextIn(canvas, font(), num(g.scores()[team]), {x, top + 16, 100, 32},
+                               col::white, stubn::gfx::Align::Center, 3);
+        if (showTricks) {
+            const auto tricks = std::string(tr(lang, Text::Tricks)) + "  " + num(g.tricksWon()[team]);
+            stubn::gfx::drawTextIn(canvas, font(), tricks, {x, top + 54, 100, 14}, tok::evening::muted);
+        }
+    }
+}
+
 void WattnScreen::drawResult(Canvas& canvas, Language lang) const {
     const Game& g = *view_;
     const int us = teamOf(port_->localSeat());
     const bool usWon = g.handWinner() == us;
-    Rect panel{28, 44, 200, 108};
-    canvas.fillRoundRect(panel.translated(0, 3), tok::radius::md, col::feltDark);
-    canvas.fillRoundRect(panel, tok::radius::md, col::ink);
-    canvas.fillRoundRect(panel.inset(1), tok::radius::md - 1, col::paper);
-    // Winning team in its colour, then points, tricks and the match score.
-    canvas.fillRect({panel.x + 1, panel.y + 1, panel.w - 2, 4}, teamColor(usWon));
-    stubn::gfx::drawTextIn(canvas, font(), tr(lang, usWon ? Text::HandWon : Text::HandLost), {panel.x, panel.y + 8, panel.w, 16},
-                           usWon ? col::red : col::inkSoft);
-    stubn::gfx::drawTextIn(canvas, font(), "+" + num(g.handValue()) + " " + std::string(tr(lang, Text::Points)),
-                           {panel.x, panel.y + 26, panel.w, 26}, col::ink, stubn::gfx::Align::Center, 2);
-    const auto tricks = [&](int t) { return g.tricksWon()[static_cast<std::size_t>(t)]; };
-    stubn::gfx::drawTextIn(canvas, font(),
-                           std::string(tr(lang, Text::Tricks)) + " " + num(tricks(us)) + ":" + num(tricks(1 - us)),
-                           {panel.x, panel.y + 58, panel.w, 14}, col::inkSoft);
-    canvas.hline(panel.x + 20, panel.y + 76, panel.w - 40, col::paperShade);
-    const std::string match = std::string(tr(lang, Text::TeamUs)) + " " + num(g.scores()[static_cast<std::size_t>(us)]) +
-                              " : " + num(g.scores()[static_cast<std::size_t>(1 - us)]) + " " +
-                              std::string(tr(lang, Text::TeamThem)) + "   (" + num(g.rules().targetScore) + ")";
-    stubn::gfx::drawTextIn(canvas, font(), match, {panel.x, panel.y + 82, panel.w, 16}, col::ink);
+    const Rect panel{20, 42, 216, 112};
+    canvas.fillRoundRect(panel, 10, col::brassDark);
+    canvas.fillRoundRect(panel.inset(1), 9, tok::evening::night);
+    const auto title = std::string(tr(lang, usWon ? Text::HandWon : Text::HandLost)) +
+                       "  +" + num(g.handValue()) + " " + std::string(tr(lang, Text::Points));
+    stubn::gfx::drawTextIn(canvas, font(), title, {20, 47, 216, 18}, col::brass);
+    canvas.hline(34, 69, 188, tok::evening::line);
+    drawScores(canvas, lang, g, us, 74, true);
 }
 
 void WattnScreen::drawMatchResult(Canvas& canvas, const Context& ctx) const {
@@ -350,27 +356,19 @@ void WattnScreen::drawMatchResult(Canvas& canvas, const Context& ctx) const {
     const bool usWon = g.matchWinner() == us;
     art::drawStubeWall(canvas, 160);
     Rect card{20, 14, canvas.width() - 40, 136};
-    canvas.fillRoundRect(card.translated(0, 2), tok::radius::md, col::paperShade);
-    canvas.fillRoundRect(card, tok::radius::md, col::ink);
-    canvas.fillRoundRect(card.inset(1), tok::radius::md - 1, col::white);
-    canvas.fillRect({card.x + 1, card.y + 1, card.w - 2, 5}, teamColor(usWon));
-    stubn::gfx::drawTextIn(canvas, font(), tr(lang, usWon ? Text::MatchWon : Text::MatchLost), {card.x, card.y + 12, card.w, 20},
-                           usWon ? col::red : col::inkSoft, stubn::gfx::Align::Center, 2);
-    // Both suits that won flank the score for a little ceremony.
-    if (usWon) {
-        art::drawSuit(canvas, art::Suit::Herz, card.x + 14, card.y + 44, 2);
-        art::drawSuit(canvas, art::Suit::Herz, card.right() - 36, card.y + 44, 2);
-    }
-    const std::string score = num(g.scores()[static_cast<std::size_t>(us)]) + " : " + num(g.scores()[static_cast<std::size_t>(1 - us)]);
-    stubn::gfx::drawTextIn(canvas, font(), score, {card.x, card.y + 42, card.w, 30}, col::ink, stubn::gfx::Align::Center, 3);
+    canvas.fillRoundRect(card, 10, col::brassDark);
+    canvas.fillRoundRect(card.inset(1), 9, tok::evening::night);
+    stubn::gfx::drawTextIn(canvas, font(), tr(lang, usWon ? Text::MatchWon : Text::MatchLost),
+                           {card.x, card.y + 9, card.w, 23}, col::brass, stubn::gfx::Align::Center, 2);
+    drawScores(canvas, lang, g, us, 49, false);
     const std::string names = ctx.playerName().empty() ? std::string(tr(lang, Text::TeamUs)) : ctx.playerName();
     stubn::gfx::drawTextIn(canvas, font(), names + " & " + seatName(lang, (port_->localSeat() + 2) % kSeats),
-                           {card.x, card.y + 80, card.w, 14}, col::inkSoft);
+                           {card.x, card.y + 88, card.w, 14}, tok::evening::muted);
     const Settings& st = ctx.settings;
     stubn::gfx::drawTextIn(canvas, font(),
                            std::string(tr(lang, Text::Matches)) + ": " + num(st.matchesPlayed) + ", " + num(st.matchesWon) +
                                " " + std::string(tr(lang, Text::Won)),
-                           {card.x, card.y + 104, card.w, 14}, col::inkSoft);
+                           {card.x, card.y + 104, card.w, 14}, tok::evening::muted);
     // Networked matches: did every console reproduce this result?
     const ResultCheck check = port_->resultCheck();
     if (check != ResultCheck::None) {
@@ -378,7 +376,7 @@ void WattnScreen::drawMatchResult(Canvas& canvas, const Context& ctx) const {
                        : check == ResultCheck::Failed  ? Text::ResultNotConfirmed
                                                        : Text::ResultChecking;
         stubn::gfx::drawTextIn(canvas, font(), tr(lang, t), {card.x, card.y + 119, card.w, 14},
-                               check == ResultCheck::Failed ? col::red : col::inkSoft);
+                               check == ResultCheck::Failed ? tok::evening::alert : tok::evening::muted);
     }
 }
 
@@ -435,16 +433,30 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
     const Language lang = ctx.settings.language;
     art::drawFelt(canvas);
     drawHeader(canvas, lang);
+    if (revealFrames_ && counterpart_) {
+        const int other = localSeat() == g.dealer() ? g.vorhand() : g.dealer();
+        const auto title = seatName(lang, other) + "  ·  " +
+                           std::string(tr(lang, other == g.dealer() ? Text::Trump : Text::Schlag));
+        canvas.fillRoundRect({32, 39, 192, 144}, 12, tok::evening::night);
+        stubn::gfx::drawTextIn(canvas, font(), title, {32, 45, 192, 19}, tok::evening::mint);
+        art::drawCard(canvas, *counterpart_, {105, 72, art::kHandCardW, art::kHandCardH});
+        stubn::gfx::drawTextIn(canvas, font(), cardName(lang, *counterpart_), {32, 145, 192, 23}, col::paper);
+        return;
+    }
+    const bool resultTime = !showTrick_ && caughtUp() && anim_.kind == Animation::Kind::None;
+    if (resultTime && g.phase() == Phase::HandOver) {
+        drawResult(canvas, lang);
+        return;
+    }
     drawPlaques(canvas, lang);
     drawTrick(canvas);
     drawBubbles(canvas, lang);
     drawCardCounts(canvas);
-    const bool resultTime = !showTrick_ && caughtUp() && anim_.kind == Animation::Kind::None;
     if (resultTime && g.phase() == Phase::MatchOver) {
         drawMatchResult(canvas, ctx);
         return;
     }
-    if (resultTime && g.phase() == Phase::HandOver) drawResult(canvas, lang);
+
 
     if (const auto* msg = coach_.current(); msg && msg->highlight && msg->highlight->topScreen) {
         stubn::ui::drawHighlight(canvas, msg->highlight->rect, coach_.frame());
@@ -468,6 +480,7 @@ std::string WattnScreen::statusText(Language lang, bool assist) const {
     const Game& g = *view_;
     const int me = port_->localSeat();
     const SeatNamer namer = [&](int s) { return seatName(lang, s); };
+    if (mode() == Mode::Reveal) return {};
     if (tutorial_ && mode() != Mode::ShowTrick) {
         std::string text = tutorial_->instruction(g, me, lang);
         if (!text.empty()) return text;
@@ -534,11 +547,12 @@ void WattnScreen::drawHand(Canvas& canvas, const std::optional<Advice>& tip) con
         const Card card = cards[static_cast<std::size_t>(i)];
         Rect r = rects[static_cast<std::size_t>(i)];
         if (dealing && i == dealt - 1) r = r.translated(0, (kDealStep - anim_.frame % kDealStep) * 8);
-        const bool interactive = m == Mode::Play;
+        const bool calling = m == Mode::ChooseSchlag || m == Mode::ChooseTrump;
+        const bool interactive = m == Mode::Play || calling;
         const bool focused = interactive && (hand_.focused() == i || selected_ == i);
         const bool pressed = interactive && hand_.pressed() == i;
         if (focused) r = r.translated(0, pressed ? -4 : -8);
-        if (focused) canvas.fillRoundRect(r.inset(-2), 5, selected_ == i ? col::red : col::brass);
+        if (focused) canvas.fillRoundRect(r.inset(-2), 5, selected_ == i ? col::brass : tok::evening::mint);
         std::uint32_t tick = 0;
         const auto motion = handMotion(i, tick);
         art::drawCard(canvas, card, r, motion, tick);
@@ -559,8 +573,9 @@ void WattnScreen::drawHand(Canvas& canvas, const std::optional<Advice>& tip) con
                 canvas.strokeRect(r.inset(2), col::brass);
             }
         }
-        if (interactive && !legal.contains(card)) canvas.tint(r, col::feltDark, 120);
-        if (tip && tip->action.kind == Action::Kind::Play && tip->action.card == card)
+        if ((m == Mode::Play && !legal.contains(card)) ||
+            (calling && !allowed(m == Mode::ChooseSchlag ? Action::schlag(card) : Action::trump(card)))) canvas.tint(r, col::feltDark, 120);
+        if (tip && (tip->action.kind == Action::Kind::Play || calling) && tip->action.card == card)
             drawTipStar(canvas, r.center().x - 3, r.y - 9);
     }
 }
@@ -574,32 +589,22 @@ void WattnScreen::drawDecisions(Canvas& canvas, Language lang, const std::option
         if (req && !allowed(a)) canvas.tint(r.inset(-2), col::feltDark, 140);
     };
     switch (m) {
-        case Mode::ChooseSchlag: {
-            auto rs = schlagRects();
-            for (int i = 0; i < 9; ++i) {
-                const Rect r = rs[static_cast<std::size_t>(i)];
-                stubn::ui::drawButton(canvas, r, rankName(lang, static_cast<Rank>(i)), ButtonVariant::Secondary,
-                                      {schlag_.focused() == i, schlag_.pressed() == i});
-                dimIfLocked(r, Action::schlag(static_cast<Rank>(i)));
-                if (tip && tip->action.kind == Action::Kind::AnnounceSchlag && static_cast<int>(tip->action.rank) == i)
-                    drawTipStar(canvas, r.right() - 8, r.y - 2);
-            }
-            break;
-        }
+        case Mode::ChooseSchlag:
         case Mode::ChooseTrump: {
-            auto rs = trumpRects();
-            for (int i = 0; i < 4; ++i) {
-                const Rect r = rs[static_cast<std::size_t>(i)];
-                const bool pressed = trump_.pressed() == i;
-                stubn::ui::drawButton(canvas, r, "", ButtonVariant::Secondary, {trump_.focused() == i, pressed});
-                const int sink = pressed ? 2 : 0;
-                art::drawSuit(canvas, static_cast<Suit>(i), r.x + (r.w - 22) / 2, r.y + 5 + sink, 2);
-                stubn::gfx::drawTextIn(canvas, font(), suitName(lang, static_cast<Suit>(i)),
-                                       {r.x, r.y + 30 + sink, r.w, 12}, col::ink);
-                dimIfLocked(r, Action::trump(static_cast<Suit>(i)));
-                if (tip && tip->action.kind == Action::Kind::AnnounceTrump && static_cast<int>(tip->action.suit) == i)
-                    drawTipStar(canvas, r.right() - 8, r.y - 2);
-            }
+            const bool rank = m == Mode::ChooseSchlag;
+            const Card card = g.hand(localSeat()).cards()[static_cast<std::size_t>(hand_.focused())];
+            const std::string label = std::string(tr(lang, rank ? Text::Schlag : Text::Trump)) + "  " +
+                std::string(rank ? rankName(lang, card.rank) : suitName(lang, card.suit));
+            canvas.fillRoundRect({32, 36, 192, 62}, 9, tok::evening::night);
+            const int scale = stubn::gfx::measureText(font(), label, 2) <= 184 ? 2 : 1;
+            stubn::gfx::drawTextIn(canvas, font(), label, {32, 41, 192, 26}, tok::evening::mint,
+                                   stubn::gfx::Align::Center, scale);
+            const auto hint = selected_ >= 0 ? tr(lang, Text::ConfirmCall) : tr(lang, Text::HintConfirm);
+            if (selected_ >= 0)
+                stubn::gfx::drawTextIn(canvas, font(), hint, {32, 71, 192, 18}, col::paper);
+            else
+                stubn::ui::drawButtonHint(canvas, 120 - stubn::gfx::measureText(font(), hint) / 2,
+                                          75, "A", hint, col::paper, tok::evening::mint, col::ink);
             break;
         }
         case Mode::AnswerRaise: {
@@ -683,19 +688,20 @@ void WattnScreen::drawBottom(Canvas& canvas, const Context& ctx) const {
     art::drawFelt(canvas);
 
     // Status bar: two lines of explanation, and the "?" help button.
-    canvas.fillRect({0, 0, canvas.width(), kStatusH}, col::feltDark);
+    canvas.fillRect({0, 0, canvas.width(), kStatusH}, tok::evening::night);
     const std::string status = statusText(lang, assist);
     if (!status.empty()) {
         const std::string wrapped = stubn::gfx::wrapText(font(), status, 222);
         stubn::gfx::drawTextIn(canvas, font(), wrapped, {2, 1, 226, kStatusH - 2}, col::paper);
     }
-    if (!coach_.active()) {
+    if (!coach_.active() && !revealFrames_) {
         const Rect hb = helpButtonRect();
         canvas.fillRoundRect(hb, tok::radius::sm, helpOpen_ ? col::brass : col::paper);
         stubn::gfx::drawTextIn(canvas, font(), "?", hb, col::ink);
     }
 
     drawHand(canvas, tip);
+    if (revealFrames_) return;
     drawDecisions(canvas, lang, tip, assist);
 
     if (auto rr = requiredRect(); rr && !coach_.active() && !paused_) {

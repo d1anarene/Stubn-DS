@@ -40,8 +40,8 @@ Coach::Result Coach::update(const InputFrame& input) {
 void drawCoachPanel(gfx::Canvas& canvas, const gfx::Rect& r, const CoachMessage& m, std::string_view hint) {
     const gfx::Font& font = gfx::fonts::stubnSans();
     canvas.fillRoundRect(r.translated(0, 2), tokens::radius::md, c::feltDark);
-    canvas.fillRoundRect(r, tokens::radius::md, c::ink);
-    canvas.fillRoundRect(r.inset(1), tokens::radius::md - 1, c::white);
+    canvas.fillRoundRect(r, tokens::radius::md, tokens::evening::line);
+    canvas.fillRoundRect(r.inset(1), tokens::radius::md - 1, tokens::evening::night);
 
     // Title tab in brass, like the plaque on the title screen.
     int y = r.y + 4;
@@ -53,11 +53,11 @@ void drawCoachPanel(gfx::Canvas& canvas, const gfx::Rect& r, const CoachMessage&
         y = tab.bottom() + 3;
     }
     const int textW = r.w - 2 * tokens::space::md;
-    gfx::drawText(canvas, font, gfx::wrapText(font, m.body, textW), r.x + tokens::space::md, y, c::ink);
+    gfx::drawText(canvas, font, gfx::wrapText(font, m.body, textW), r.x + tokens::space::md, y, c::paper);
 
     if (!hint.empty()) {
         const int w = gfx::measureText(font, hint) + 9 + tokens::space::sm;
-        drawButtonHint(canvas, r.right() - w - tokens::space::md, r.bottom() - 14, "A", hint, c::inkSoft, c::red,
+        drawButtonHint(canvas, r.right() - w - tokens::space::md, r.bottom() - 14, "A", hint, tokens::evening::muted, c::red,
                        c::white);
     }
 }

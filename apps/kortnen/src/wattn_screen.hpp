@@ -37,6 +37,7 @@ public:
         Waiting,  ///< Someone else is about to act.
         ChooseSchlag,
         ChooseTrump,
+        Reveal,
         Play,
         AnswerRaise,
         ShowTrick,
@@ -86,8 +87,6 @@ public:
     int selectedCard() const { return selected_; }
 
     // Layout, exposed for tests, tutorials and scripted previews.
-    static std::array<stubn::gfx::Rect, 9> schlagRects();
-    static std::array<stubn::gfx::Rect, 4> trumpRects();
     static std::array<stubn::gfx::Rect, 2> answerRects();
     static std::array<stubn::gfx::Rect, kPauseItems> pauseRects();
     static stubn::gfx::Rect continueRect();
@@ -124,7 +123,7 @@ private:
     int screenPos(int seat) const;
     TableGuide* activeGuide(const Context& ctx);
     TableGuide::Env env(const Context& ctx, const SeatNamer& namer);
-    void handlePlay(const stubn::ui::InputFrame& input, Outcome& out);
+    void handleCard(const stubn::ui::InputFrame& input, Outcome& out);
     void handleRaiseButton(const stubn::ui::InputFrame& input, Outcome& out);
 
     // Drawing helpers (wattn_screen_draw.cpp).
@@ -193,8 +192,8 @@ private:
     bool manualTricks_ = false;
     bool animate_ = true;
 
-    stubn::ui::FocusList schlag_;
-    stubn::ui::FocusList trump_;
+    std::optional<cards::Card> counterpart_;
+    int revealFrames_ = 0;
     stubn::ui::FocusList hand_;
     stubn::ui::FocusList answer_;
     stubn::ui::FocusList continue_;

@@ -3,6 +3,10 @@
 Status legend: ✅ done · 🔄 in progress · ⏳ next · 💤 later.
 Milestones are internal checkpoints; work continues across them.
 
+- ✅ Alpenglow inside all four apps, hand-based calls and private card exchange
+  in Wattn protocol 3, opponents on the left in results (HW-23)
+- ✅ Alpenglow Pico Launcher theme and four transparent ROM icons (HW-24)
+
 ## M1 — Toolchain, monorepo, bootable ROM ✅
 
 - ✅ Inspect environment; BlocksDS 1.25.0 via official Docker image (amd64/arm64)
@@ -98,7 +102,7 @@ Milestones are internal checkpoints; work continues across them.
   save games validated by replay, broken/incompatible saves handled
 - ✅ Theme system (`packages/theme`): deck, back and table per player, local only
 - ✅ "Tirol" deck in the style of the Salzburg pattern (`packages/carddeck`,
-  text pixel art → generated sprites, CI check); lattice backs
+  text pixel art → generated sprites, CI check); lattice backs and a green Raiffeisen back
 - ✅ Animations: cards dealt into the hand, cards flying to the table, tricks
   sliding to the winner, screen fades, pressed-button feedback
 - ✅ Readability pass: bold Arabic index, 11 px suit symbols with distinct
@@ -145,12 +149,19 @@ Concept and roster: `docs/games/raafn.md`.
     (`docs/design/fighter-sprites.md`)
   - ✅ Revised sprites, animated Supers, profiles and move guides for all eleven
   - ✅ Separate visual clips for all 22 regular specials and weapon effects
+
+  - ✅ Movement: speeds matched to the stride, guarded backstep, momentum in
+    jumps and strikes, sizes checked (decision D25)
+  - ⏳ Movement checked on hardware (HW-22)
+  - ✅ Summit brawl: platforms, knockback, lives, up to 4 legends, 3 arenas (D26)
+  - ⏳ Summit brawl checked on hardware (HW-25)
+  - ✅ Stylus alone: the arrow is remembered for a jump, punch or kick
   - ⏳ Balance pass on hardware (HW-19)
 - ✅ Six-chapter Story with Bozner Lauben, Törggele parlour, Sellajoch,
   the Ötzi glacier and Schlern after the Rosengarten
 - ✅ Separate touch buttons for both specials at any distance
 - ⏳ Guest fighters once their details and written consent are in
-- ✅ Two consoles over local wireless with rematches (physical test pending, HW-23)
+- ✅ Two consoles over local wireless with rematches (physical test pending, HW-28)
 
 ## M10 — Fair play and ratings ⏳
 
@@ -193,6 +204,18 @@ Design and setup: `docs/apps/stubn-home.md`.
   screen), ROM `home.nds`
 - ⏳ Rooms, climate and covers, Gen1 Shelly; hardware check
 
+## M13 — Stubn Studio: make music on the DS 🔄
+
+Guide: `docs/apps/stubn-studio.md`.
+
+- ✅ Prototype: software mixer, 8-track step sequencer, synthesized sounds,
+  microphone sampler, vocal track streamed to and from the card
+- ✅ Real ROM run in DeSmuME (py-desmume): boots, plays, buttons and touch;
+  sound identical to the desktop mixer
+- ⏳ Microphone, card speed and DSi mode on hardware (HW-26)
+- ⏳ Then: several patterns and song arrangement, piano roll, mixer page,
+  effects, sample slicing, WAV export
+
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes
 - Further traditional games (e.g. Perlaggen, Bieten, Jass variants)
@@ -203,14 +226,15 @@ Design and setup: `docs/apps/stubn-home.md`.
 
 1. Stubn Home: check on a DS and a DSi against a real Home Assistant (HW-20)
 2. Hardware/melonDS pass (HARDWARE_TESTS.md), fix findings
-3. Raafn story and wireless playtests (HW-22 and HW-23), Stubn Code files and sound
+3. Raafn story and wireless playtests (HW-27 and HW-28), Stubn Code files and sound
 4. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten
 5. Extract `packages/cards`, `packages/l10n` when a second app needs them
 
 ## Known limitations / blockers
 
-- No emulator in the development container: on-device/emulator behaviour is
-  verified via desktop previews; melonDS and hardware checks are listed in
+- `py-desmume` (PyPI) boots the ROMs in the development container, but without
+  an SD card, microphone input or DSi mode; everything else is verified via
+  desktop previews; melonDS and hardware checks are listed in
   HARDWARE_TESTS.md.
 - melonDS is not available in the development container; the tutorial was
   verified by end-to-end tests and rendered previews.

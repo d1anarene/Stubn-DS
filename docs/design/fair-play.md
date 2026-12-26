@@ -1,10 +1,16 @@
 # Fair play: anti-cheat and ratings for multiplayer
 
-Status (2026-12-03): **Kortnen protocol v2 implemented** (sections 2–3:
+Status: **Kortnen protocol v3 implemented** (sections 2–3:
 commit–reveal seed, encrypted private hands, replay verification; identity
 keys and signatures not yet). Ratings (section 5) and Raafn (section 4) are
 still design. Covers Kortnen DS (Wattn) and Raafn DS. Single-player needs
 none of this.
+
+Protocol 3 adds the private card exchange. A guest submits the index
+of a card in their own hand. The host resolves the index and keeps the
+exact card out of the public announcement. The ninth byte of each private
+block carries the other caller’s card after both calls, or 0xFF otherwise.
+All consoles at the table must use the same protocol version.
 
 ## 1. The honest starting point
 

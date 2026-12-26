@@ -275,3 +275,105 @@ The optional importer uses Pillow. The normal build and previews still use
 only the Python standard library. See the
 [OpenAI Terms of Use](https://openai.com/policies/row-terms-of-use/) for the
 terms governing output from the image service.
+
+## D25 — Raafn: momentum, a backstep, and speeds tied to the art (2026-12-25)
+
+**Speed and stride.** One step in the art covers 26 to 37 art pixels, about 50
+on screen, but the run clip allowed it only 9 frames at 2.5 pixels: the feet
+slid by half. Speeds went up by half (3 / 3.75 / 4.5 pixels per frame), and
+every legend's clip is now timed so that a step takes as long as the way it
+covers. Two in-between poses per step keep the planted foot near its mark.
+Ötzi bounds: his feet are off the ground in the long stride.
+
+**Fixed point.** `Fighter::x` stays an integer for all rules and drawing.
+`vx` and the remainder `subX` count 1/256 pixel; only shifts and adds. The
+magnitude is shifted, not the signed value, so left and right are exactly
+alike.
+
+**Momentum** belongs to the fighter, not to the move. That is what lets a
+strike continue a running jump. Grounded strikes lose it linearly (a rest is
+reached exactly, and the length of the slide is easy to foresee); low attacks,
+rushes and defence drop it. Steering in the air stops at 2 pixels per frame, so
+a jump from a standstill never becomes a running jump. Fighters still cannot
+jump over each other.
+
+**Arrow memory.** One stylus cannot hold an arrow and tap another pad. The app
+remembers the arrow for 15 frames and passes it on (`Intent::running`) only with
+a jump, punch or kick. Keeping the fighter running meanwhile would overshoot by
+50 pixels at every release. The touch layout is unchanged.
+
+**Two buffers.** Jump and attack wait separately. An attack up to three frames
+old still gives way to a jump, so the order of nearly simultaneous presses
+does not matter.
+
+**Consequences for the balance:**
+- Strikes and rushes now hit during the whole active pose, not only on its
+  first frame: at up to 9 pixels per frame of closing speed the fist passed
+  through opponents.
+- A strike from the air reaches a standing opponent from any height of the
+  jump. Before, a kick pressed right after the takeoff always missed.
+- Rushes cover 5 instead of 3 pixels per frame, faster than any run. The slower
+  shots gained 1 pixel per frame (icicle 6, snowball 4, sun cream 5), so
+  nobody overtakes their own shot or walks away from one.
+- Punches could be repeated forever: the stun was as long as the punch. From
+  the third hit of a combo on it is 9 instead of 14 frames. Real chains (punch,
+  kick, special, ultimate) still connect.
+- The CPU looks again sooner up close, meets runners with a kick, guards
+  against jump-ins, often leaves a reel with its guard up, and uses running
+  jumps itself. Simple scripted opponents over 660 rounds: running and
+  kicking wins 20 % (before 12 %), running and punching 67 % (before 99 %).
+
+**The backstep** (`move back`) is derived from each legend's block pose by
+`tools/fighters/derive_steps.py`: weight on the rear leg, leaning away, one
+foot lifted. The script bends finished sprites, so all eleven keep their style;
+its output is committed as ordinary poses that can be retouched.
+
+**Sizes.** The Yeti was hardly taller than a man, and the Tatzelwurm, the final
+boss, was one of the smallest. `scale` in `fighter.txt` sets the drawing scale
+in quarters: both are drawn at 7/4 instead of 6/4, and their reach grows with
+them (a kick from 57 to 66 pixels). Laurin stays the smallest: he is a dwarf king.
+The poses now take 1.14 MB (before 0.92 MB) and the ROM 1.6 MB.
+
+## D26 — Raafn: the summit brawl is a mode with its own rules (2026-12-25)
+
+**Separate from the duel.** Knockback, platforms, four players and passing
+through each other contradict nearly every rule in `Fight`. `Brawl` shares the
+art, the specials' table and the drawn effects, not the rules. The duel is
+unchanged.
+
+**One size, no zoom.** Zooming the camera would mean scaling the background in
+software every frame. Legends are drawn at half the duel's size, the camera
+only moves, and a coloured dot shows who is out of view.
+
+**Third jump on Special.** Special after the second jump works with one stylus;
+a button combination alone would not.
+
+**Balance.** Power counts half in the brawl because weight and reach already
+favour the strong legends. In simulated CPU matches most legends win 30 to 70 %;
+the Tatzelwurm (83 %) and the Schlernhexe (22 %) stand out. The CPU does not use
+every special well, so this says little about human players.
+
+**Scaled sprites** are written straight into the rows instead of one clipped
+rectangle per pixel: about 2.5 times fewer instructions, which also helps the duel.
+
+## D27 — Stubn Studio: a software mixer on the ARM9 (2026-12-26)
+
+The DS can mix 16 channels in hardware, but starting notes from the ARM9 goes
+through a message queue to the ARM7, so timing can wobble, and there are no
+effects. Stubn Studio mixes in software instead and plays the result through
+one Maxmod stereo stream. Steps land on the exact sample, tests check the very
+samples the console plays, and effects and WAV export can use the same code.
+The cost is processor time: about 14 % (at most 20 %) for the demo song in
+DeSmuME, which is not cycle-accurate; HW-26 measures it on the console.
+
+The microphone uses libnds' driver, which reads the 16-bit codec in DSi mode
+and the 12-bit converter otherwise. It runs at half the output rate from the
+same clock. Sounds are synthesized at start-up, so there is nothing to license.
+
+## DSpico artwork
+
+Use Pico Launcher's [custom theme format](https://github.com/LNH-team/pico-launcher/blob/develop/docs/Themes.md)
+so existing navigation and loading stay with the launcher. Pillow is only
+needed to regenerate the optional theme package. The pinned ndstool
+reorders BMP palettes and treats their first color as opaque. Generate
+alpha PNGs for ROMs and indexed BMPs for Pico from the same pixel grids.

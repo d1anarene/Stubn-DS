@@ -164,7 +164,7 @@ int main(int argc, char** argv) {
             {Mode::Waiting, "wattn-waiting"},         {Mode::ChooseTrump, "wattn-trump"},
             {Mode::Play, "wattn-play"},               {Mode::ShowTrick, "wattn-trick"},
             {Mode::AnswerRaise, "wattn-raise"},       {Mode::HandResult, "wattn-hand-result"},
-            {Mode::MatchResult, "wattn-match-result"},
+            {Mode::MatchResult, "wattn-match-result"}, {Mode::Reveal, "wattn-reveal"},
         };
         std::vector<bool> saved(wanted.size(), false);
         bool extras = false;
@@ -206,7 +206,7 @@ int main(int argc, char** argv) {
         bool requiredShot = false;
         for (int f = 0; f < 40000 && t.app.wattn().mode() != Mode::MatchResult; ++f) {
             const auto* msg = t.app.wattn().coach().current();
-            if (msg && msg->body != lastBody) {
+            if (msg && t.app.wattn().mode() == Mode::Coaching && msg->body != lastBody) {
                 lastBody = msg->body;
                 char name[64];
                 std::snprintf(name, sizeof(name), "/tutorial-%02d.png", ++shot);

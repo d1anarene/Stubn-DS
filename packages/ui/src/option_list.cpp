@@ -9,7 +9,7 @@
 
 namespace stubn::ui {
 
-namespace c = tokens::color;
+namespace c = tokens::evening;
 
 namespace {
 constexpr int kArrowW = 22;
@@ -133,31 +133,31 @@ void OptionList::draw(gfx::Canvas& canvas, std::span<const OptionRow> rows) cons
             drawButton(canvas, rr, r.label, r.primary ? ButtonVariant::Primary : ButtonVariant::Secondary,
                        {focused, pressedRow_ == i && touchOnRow_});
         } else {
-            if (focused) canvas.fillRoundRect(rr.inset(-2), tokens::radius::md + 2, c::brass);
-            canvas.fillRoundRect(rr, tokens::radius::md, c::ink);
-            canvas.fillRoundRect(rr.inset(1), tokens::radius::md - 1, c::paper);
-            gfx::drawTextIn(canvas, font, r.label, {rr.x + 8, rr.y, rr.w / 2, rr.h}, c::inkSoft, gfx::Align::Left);
+            if (focused) canvas.fillRoundRect(rr.inset(-1), tokens::radius::md + 2, c::mint);
+            canvas.fillRoundRect(rr, tokens::radius::md, focused ? c::mint : c::line);
+            canvas.fillRoundRect(rr.inset(1), tokens::radius::md - 1, focused ? c::active : c::raised);
+            gfx::drawTextIn(canvas, font, r.label, {rr.x + 8, rr.y, rr.w / 2, rr.h}, c::muted, gfx::Align::Left);
             // Value with arrows on the right half.
             const gfx::Rect val{rr.x + rr.w / 2, rr.y, rr.w / 2 - 6, rr.h};
             const int cy = rr.y + (rr.h - 5) / 2;
-            canvas.drawMask({3, 5, kLeftRows}, val.x, cy, r.enabled ? c::red : c::paperShade);
-            canvas.drawMask({3, 5, kRightRows}, val.right() - 3, cy, r.enabled ? c::red : c::paperShade);
-            gfx::drawTextIn(canvas, font, r.value, {val.x + 6, val.y, val.w - 12, val.h}, r.enabled ? c::ink : c::inkSoft);
+            canvas.drawMask({3, 5, kLeftRows}, val.x, cy, r.enabled ? c::mint : c::line);
+            canvas.drawMask({3, 5, kRightRows}, val.right() - 3, cy, r.enabled ? c::mint : c::line);
+            gfx::drawTextIn(canvas, font, r.value, {val.x + 6, val.y, val.w - 12, val.h}, r.enabled ? c::text : c::muted);
         }
-        if (!r.enabled) canvas.tint(rr, c::feltDark, 120);
+        if (!r.enabled) canvas.tint(rr, c::night, 120);
     }
     if (count > visibleRows()) {
         const gfx::Rect up = scrollUpRect(), down = scrollDownRect();
-        canvas.fillRoundRect(up, tokens::radius::sm, scroll_ > 0 ? c::paper : c::feltDark);
-        canvas.drawMask({5, 3, kUpRows}, up.center().x - 2, up.center().y - 1, c::ink);
-        canvas.fillRoundRect(down, tokens::radius::sm, scroll_ + visibleRows() < count ? c::paper : c::feltDark);
-        canvas.drawMask({5, 3, kDownRows}, down.center().x - 2, down.center().y - 1, c::ink);
+        canvas.fillRoundRect(up, tokens::radius::sm, scroll_ > 0 ? c::raised : c::night);
+        canvas.drawMask({5, 3, kUpRows}, up.center().x - 2, up.center().y - 1, c::text);
+        canvas.fillRoundRect(down, tokens::radius::sm, scroll_ + visibleRows() < count ? c::raised : c::night);
+        canvas.drawMask({5, 3, kDownRows}, down.center().x - 2, down.center().y - 1, c::text);
         // Position indicator between the arrows.
         const int trackY = up.bottom() + 3, trackH = down.y - 3 - trackY;
-        canvas.fillRect({up.center().x - 1, trackY, 3, trackH}, c::feltDark);
+        canvas.fillRect({up.center().x - 1, trackY, 3, trackH}, c::night);
         const int thumbH = std::max(6, trackH * visibleRows() / count);
         const int thumbY = trackY + (trackH - thumbH) * scroll_ / std::max(1, count - visibleRows());
-        canvas.fillRect({up.center().x - 1, thumbY, 3, thumbH}, c::brass);
+        canvas.fillRect({up.center().x - 1, thumbY, 3, thumbH}, c::mint);
     }
 }
 

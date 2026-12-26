@@ -1,0 +1,53 @@
+# Pushing a version tag (e.g. v0.9.0) runs the full CI and then prepares a
+# GitHub release with the ROMs. It is a draft: check it, then press "Publish".
+# Started by hand (workflow_dispatch) it is a rehearsal: nothing is released.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-ds-rom'
+          merge-multiple: true
+          path: roms
+      - name: Version and notes
+        run: |
+          version=$(sed -n 's/^project(StubnDS VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          tools/release/notes.sh "$version" CHANGELOG.md > notes.md
+          cat notes.md
+          cd roms
+          sha256sum *.nds | tee SHA256SUMS
+          # v0.9.0 and v0.9.0-rc1 both belong to version 0.9.0.
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "${tag%%-*}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in CMakeLists.txt"
+            exit 1
+          fi
+      - name: Create the draft
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" roms/*.nds roms/SHA256SUMS \
+            --verify-tag --draft "${prerelease[@]}" \
+            --title "Stubn DS ${GITHUB_REF_NAME#v}" --notes-file notes.md

@@ -75,7 +75,6 @@ private:
     void applyState(int i, const std::string& body);
 
     Config config_;
-    Network& net_;
     HttpClient client_;
     std::vector<DeviceState> states_;
     std::vector<DigestChallenge> challenges_;  ///< Per device (Shelly).

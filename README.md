@@ -4,7 +4,7 @@ Open-source Nintendo DS homebrew games with a shared, South Tyrolean visual
 identity — built in a C++ monorepo on [BlocksDS](https://blocksds.skylyrac.net).
 
 *Stubn* is South Tyrolean dialect for *Stube*: the wood-panelled parlour where
-people play cards. That room is our design language: Zirbe (stone pine)
+people play cards. The Alpenglow menus bring a Dolomite sunset into that room with Zirbe (stone pine)
 panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 
 | App | Status |
@@ -13,6 +13,7 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 | **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Eleven South Tyrolean legends, from Ötzi and König Laurin to the Krampus, the Schlernhexe and the Tatzelwurm: two specials each, an ultimate that charges while you fight, combos, [two-console local wireless](docs/games/raafn.md#local-wireless), a timed duel against the CPU, a training room and a six-stage story ending on the Schlern |
 | **Stubn Code** — write and run small programs ([guide](docs/apps/stubn-code.md), [language](docs/apps/zirbl.md)) | A code editor with its own tiny language (Zirbl): type on the touchscreen, press START, print, draw and read the buttons; built-in help with examples in four languages |
 | **Stubn Home** — the DS as a remote for your home ([guide](docs/apps/stubn-home.md)) | Switch and dim lights, run scenes and read sensors through Home Assistant or straight on Shelly relays, over Wi-Fi; a connection check that says what is wrong (first version, not yet tried on hardware) |
+| **Stubn Studio** — beats, sampling and vocals ([guide](docs/apps/stubn-studio.md)) | Step sequencer with built-in sounds, a microphone sampler and a vocal track streamed from the SD card (prototype, not yet tried on hardware) |
 
 Both games have an original chiptune soundtrack (menu and game tunes, made
 with the tools in `tools/audio`), interface sounds, and separate volumes for
@@ -33,6 +34,7 @@ music and effects.
 <img src="docs/images/code-run-mountains.png" width="256" alt="Stubn Code: a program drew mountains">
 <img src="docs/images/home-devices.png" width="256" alt="Stubn Home: device tiles and the chosen light">
 <img src="docs/images/home-wifi-dsi.png" width="256" alt="Stubn Home: the connection screen explains a WPA2 network on a DS">
+<img src="docs/images/studio-beat.png" width="256" alt="Stubn Studio: the step sequencer with the bass track">
 <img src="docs/images/settings.png" width="256" alt="House rules">
 </p>
 
@@ -47,16 +49,46 @@ make preview       # render screens to build/preview/*.png
 make ds-docker     # build the ROM in the pinned BlocksDS Docker image
 ```
 
-The ROMs land in `build/ds-docker/apps/{kortnen,raafn,code}/*.nds` (or `build/ds/…` with a native toolchain via `make ds`); `make dist` copies them to `dist/`. Open it in
+The ROMs land in `build/ds-docker/apps/{kortnen,raafn,code,home,studio}/*.nds` (or `build/ds/…` with a native toolchain via `make ds`); `make dist` copies them to `dist/`. Open it in
 [melonDS](https://melonds.kuribo64.net) or copy it to your flashcart.
 
 Full setup (macOS on Apple Silicon, native or Docker): [docs/build.md](docs/build.md).
 Testing in emulators and on real consoles: [docs/testing.md](docs/testing.md).
 
+## Wattn announcements
+
+Choose a hand card with the D-pad and confirm with A, or tap it twice.
+Vorhand chooses the rank and the dealer chooses the suit. Each caller briefly
+sees the other card before the first trick. All five cards stay in hand.
+Use the same Kortnen build on all consoles for wireless play (protocol 3).
+
+<img src="docs/images/wattn-schlag.png" width="256" alt="Choosing Schlag from the hand">
+<img src="docs/images/wattn-reveal.png" width="256" alt="Dealer's trump card shown to Vorhand">
+<img src="docs/images/wattn-hand-result.png" width="256" alt="Opponents on the left, local team on the right">
+
+## DSpico
+
+[Alpenglow](docs/images/alpenglow.png) is a custom theme for
+[Pico Launcher](https://github.com/LNH-team/pico-launcher). Run `make pico`
+with Pillow 10.1 or later and extract `dist/Alpenglow.zip` at the root of
+an already configured microSD card. Merge the `_pico` folders. Select
+**Alpenglow** in launcher settings or set the existing `theme` key to
+`"alpenglow"` in `/_pico/settings.json`. The preview shows sample labels
+and grid placement. Pico Launcher supplies controls and live banner text.
+
+The optional `_pico/icons/user` files also update older ROMs named
+`kortnen.nds`, `raafn.nds`, `code.nds` and `home.nds`. Back up any existing
+overrides with those names first. New builds include the icons directly.
+The launcher's coverflow view (large pictures side by side) does not use ROM
+icons. It reads the package's `_pico/covers/user` files, matched by ROM filename.
+
+In Kortnen DS, choose **Look & sound → Card back → Raiffeisen** for a
+green-and-white South Tyrolean back with either deck.
+
 ## Repository layout
 
 ```
-apps/        Independently buildable DS applications (apps/kortnen, apps/raafn, apps/code, apps/home)
+apps/        Independently buildable DS applications (apps/kortnen, apps/raafn, apps/code, apps/home, apps/studio)
 packages/    Shared C++ libraries
   gfx/         Colors, software canvas, pixel font, PNG export (host+DS)
   ui/          Design tokens, input model, buttons, focus navigation (host+DS)

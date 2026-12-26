@@ -39,6 +39,7 @@ add_subdirectory(apps/kortnen)
 add_subdirectory(apps/raafn)
 add_subdirectory(apps/code)
 add_subdirectory(apps/home)
+add_subdirectory(apps/studio)
 
 # Native unit tests
 if(NOT NINTENDO_DS)

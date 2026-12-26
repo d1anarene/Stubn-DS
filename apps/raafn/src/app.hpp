@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "brawl.hpp"
 #include "duel.hpp"
 #include "settings.hpp"
 #include "sound.hpp"
@@ -50,7 +51,7 @@ public:
     Redraw update(const stubn::ui::InputFrame& in);
     void draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what);
 
-    enum class Screen { Title, Select, Training, Duel, Lobby };
+    enum class Screen { Title, Select, Training, Duel, Lobby, ArenaSelect, Brawl };
     static constexpr int kWirelessButton = 6;
     static gfx::Rect lobbyButton(int i) { return {28, 54 + i * 32, 200, 28}; }
     const Wireless& wireless() const { return link_; }
@@ -59,9 +60,14 @@ public:
     const Fight& fight() const { return fight_; }
 
     const raafn::Duel& duel() const { return duel_; }
+    const raafn::Brawl& brawl() const { return brawl_; }
 
     static gfx::Rect padRect(Pad p);
+    /// Duel, training, music, sounds, language; 5: the brawl, next to the duel.
     static gfx::Rect titleButton(int i);
+    static gfx::Rect arenaButton(int i) { return {8, 36 + i * 31, 240, 28}; }
+    /// 1 to 3 opponents (`i` from 0).
+    static gfx::Rect rivalsButton(int i) { return {104 + i * 49, 133, 46, 28}; }
     /// Character select: a grid of portraits (legend order), 4 x 3.
     static gfx::Rect fighterCard(int i);
     /// Character select: "Select" next to "Back".
@@ -82,6 +88,11 @@ private:
     Redraw updateLobby(const stubn::ui::InputFrame& in);
     void drawLobby(gfx::Canvas& top, gfx::Canvas& bottom);
     int localSide() const { return multiplayer_ ? link_.side() : 0; }
+    /// Pads under the stylus, one bit per Pad.
+    static std::uint32_t touchedPads(const stubn::ui::InputFrame& in);
+    /// Arrow memory: -1 or 1 on the frame a jump or strike follows an arrow.
+    int rememberedArrow(const stubn::ui::InputFrame& in, std::uint32_t touchPads, bool steering);
+    void rotateMusic();
     Redraw updateTitle(const stubn::ui::InputFrame& in);
     Redraw updateArena(const stubn::ui::InputFrame& in);
     Redraw updateSelect(const stubn::ui::InputFrame& in);
@@ -104,6 +115,17 @@ private:
     std::array<Wireless::Radio::HostInfo, 4> hosts_{};
     int hostCount_ = 0;
     unsigned ready_ = 0;
+    // The brawl (app_brawl.cpp).
+    void openArenaSelect();
+    void showArena(int arena);  ///< Draws its far view into `stage_` (-1: the duel's).
+    void startBrawl();
+    Redraw updateArenaSelect(const stubn::ui::InputFrame& in);
+    Redraw updateBrawl(const stubn::ui::InputFrame& in);
+    gfx::Point brawlCameraTarget() const;
+    void drawArenaSelect(gfx::Canvas& top, gfx::Canvas& bottom);
+    void drawBrawlTop(gfx::Canvas& top);
+    void drawBrawlResult(gfx::Canvas& bottom);
+
     Screen screen_ = Screen::Title;
     Language lang_ = Language::German;
     int focus_ = 0;
@@ -121,6 +143,8 @@ private:
     gfx::Point impact_{};
     bool blocked_ = false;
     std::uint32_t padHeld_ = 0;  ///< Bit per Pad shown pressed.
+    Pad arrow_ = Pad::Count;     ///< Arrow pad the stylus left a moment ago...
+    int arrowTicks_ = 0;         ///< ...and for how many frames it still counts.
     int koTimer_ = 0;            ///< Frames until the knocked-out partner gets up.
     int fightTrack_ = kFightTracks - 1;
     Screen mode_ = Screen::Duel;  ///< What the character select leads to.
@@ -132,6 +156,12 @@ private:
     int comboTicks_ = 0;
     int comboSide_ = 0;
     int meterShown_ = -1;
+    raafn::Brawl brawl_;
+    BrawlCpu cpus_[kMaxBrawlers];
+    int arenaPick_ = 0;
+    int rivals_ = 1;
+    int arenaShown_ = -1;  ///< Whose far view is in `stage_`.
+    gfx::Point brawlCamera_{};
     std::string settingsPath_;
     bool saveFailed_ = false;
 };

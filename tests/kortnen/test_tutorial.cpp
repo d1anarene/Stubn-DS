@@ -91,7 +91,20 @@ struct TutorialRun {
 TEST(lesson_completes_with_buttons_only) {
     TutorialRun run;
     int frames = 0;
-    for (; frames < 50000 && !run.done(); ++frames) run.step(frames % 6 == 0 ? kButtonA : 0u);
+    int reveals = 0;
+    bool showing = false;
+    for (; frames < 50000 && !run.done(); ++frames) {
+        run.step(frames % 6 == 0 ? kButtonA : 0u);
+        const bool reveal = run.screen.mode() == WattnScreen::Mode::Reveal;
+        if (reveal && !showing) {
+            ++reveals;
+            CHECK(run.screen.game().shownTo(0).has_value());
+            CHECK_EQ(run.screen.game().trick().count, 0);
+            CHECK_EQ(run.screen.game().hand(0).size(), 5);
+        }
+        showing = reveal;
+    }
+    CHECK_EQ(reveals, 2);
     CHECK(run.done());
     CHECK_EQ(run.screen.game().scores()[0], 5);
     CHECK(run.messages.size() >= 18);  // every lesson step was shown
@@ -121,18 +134,17 @@ TEST(lesson_completes_with_touch_only_and_wrong_taps_do_nothing) {
         }
         const Action& want = script[next].action;
         switch (m) {
-            case Mode::ChooseSchlag: {
-                // A wrong choice is ignored ...
-                const int wrong = (static_cast<int>(want.rank) + 1) % 9;
-                run.tap(WattnScreen::schlagRects()[static_cast<std::size_t>(wrong)].center());
+            case Mode::ChooseSchlag:
+            case Mode::ChooseTrump: {
+                const auto rects = WattnScreen::handRects(5);
+                run.tap(rects[4].center());
+                run.tap(rects[4].center());
                 CHECK_EQ(run.tutorial.match().log().size(), next);
-                // ... the right one is taken.
-                run.tap(WattnScreen::schlagRects()[static_cast<std::size_t>(want.rank)].center());
+                run.tap(rects[0].center());
+                CHECK_EQ(run.tutorial.match().log().size(), next);
+                run.tap(rects[0].center());
                 break;
             }
-            case Mode::ChooseTrump:
-                run.tap(WattnScreen::trumpRects()[static_cast<std::size_t>(want.suit)].center());
-                break;
             case Mode::AnswerRaise:
                 run.tap(WattnScreen::answerRects()[0].center());
                 break;

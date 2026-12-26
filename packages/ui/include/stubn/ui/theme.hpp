@@ -35,21 +35,22 @@ inline constexpr Color brass = hex(0xE8B64C);
 inline constexpr Color brassDark = hex(0xA87A22);
 }  // namespace color
 
-/// "Abendstube": the Stube in the evening, for tool apps such as Stubn Home.
-/// Dark blue-grey surfaces, warm lamp light for what is on, one clear colour
-/// per kind of thing. See docs/design/visual-identity.md.
+/// Alpenglow, shared with the Pico launcher. Mint marks focus and primary actions.
 namespace evening {
-inline constexpr Color night = hex(0x141A2A);   ///< Screen background
-inline constexpr Color raised = hex(0x222B42);  ///< Cards, tiles, buttons
-inline constexpr Color line = hex(0x35405E);    ///< Borders, empty bars, badges
-inline constexpr Color text = hex(0xEEF1F7);
-inline constexpr Color muted = hex(0x8E99B4);  ///< Secondary text
-inline constexpr Color lamp = hex(0xFFC254);   ///< Lights that are on, main action
+inline constexpr Color night = hex(0x101830);   ///< Screen background
+inline constexpr Color raised = hex(0x242E51);  ///< Cards, tiles, buttons
+inline constexpr Color line = hex(0x495782);    ///< Borders, empty bars, badges
+inline constexpr Color text = hex(0xF8F8FF);
+inline constexpr Color muted = hex(0xB9BFE9);  ///< Secondary text
+inline constexpr Color lamp = hex(0xFFCA71);   ///< Lights that are on, main action
 inline constexpr Color lampDeep = hex(0xC98A1E);
-inline constexpr Color mint = hex(0x5CD6A0);    ///< Switches that are on, connected
-inline constexpr Color sky = hex(0x6CB8FF);     ///< Sensors
-inline constexpr Color violet = hex(0xB592FF);  ///< Scenes and scripts
-inline constexpr Color alert = hex(0xFF6B6B);   ///< Errors
+inline constexpr Color mint = hex(0x65FFDC);    ///< Switches that are on, connected
+inline constexpr Color sky = hex(0x79CEFF);     ///< Sensors
+inline constexpr Color violet = hex(0xC4A1FF);  ///< Scenes and scripts
+inline constexpr Color alert = hex(0xFF8191);   ///< Errors
+inline constexpr Color active = hex(0x18415A);
+inline constexpr Color dusk = hex(0x372B61);
+inline constexpr Color ember = hex(0xDE465B);
 }  // namespace evening
 
 namespace space {

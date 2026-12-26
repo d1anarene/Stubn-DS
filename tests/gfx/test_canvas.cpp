@@ -195,4 +195,35 @@ TEST(fill_circle_is_round_and_symmetric) {
     }
 }
 
+TEST(scaled_sprites_match_a_plain_pixel_by_pixel_drawing) {
+    constexpr int kSrcW = 9, kSrcH = 7, kStride = 11, kSize = 40;
+    std::uint8_t art[kSrcH * kStride];
+    for (int i = 0; i < kSrcH * kStride; ++i) art[i] = static_cast<std::uint8_t>(i * 7 % 5);
+    const Color palette[5] = {1, 2, 3, 4, 5};
+    for (int num : {3, 6, 7, 8, 12, 17}) {
+        for (int at = -14; at < 40; at += 3) {
+            for (bool flip : {false, true}) {
+                std::vector<Color> a(kSize * kSize, 99), b(kSize * kSize, 99);
+                Canvas fast(a.data(), kSize, kSize), plain(b.data(), kSize, kSize);
+                for (Canvas* c : {&fast, &plain}) {
+                    c->setOrigin({4, -3});
+                    c->setClip({5, 6, 27, 21});
+                }
+                const int y = 25 - at;
+                fast.drawIndexedScaled(art, kSrcW, kSrcH, kStride, palette, at, y, num, 8, flip);
+                for (int sy = 0; sy < kSrcH; ++sy) {
+                    for (int sx = 0; sx < kSrcW; ++sx) {
+                        const int v = art[sy * kStride + (flip ? kSrcW - 1 - sx : sx)];
+                        if (v == 0) continue;
+                        const int x0 = sx * num / 8, x1 = (sx + 1) * num / 8;
+                        const int y0 = sy * num / 8, y1 = (sy + 1) * num / 8;
+                        plain.fillRect({at + x0, y + y0, x1 - x0, y1 - y0}, palette[v]);
+                    }
+                }
+                CHECK(a == b);
+            }
+        }
+    }
+}
+
 TEST_MAIN()

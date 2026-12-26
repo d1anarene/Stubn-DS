@@ -7,9 +7,14 @@
 
 namespace stubn::ui {
 
+/// A 256 x 124 sunset panorama, clipped by the caller when used as a strip.
+void drawAlps(gfx::Canvas& canvas, int y = 0);
+/// Quiet, dark background for touch controls.
+void drawDusk(gfx::Canvas& canvas);
+
 enum class ButtonVariant {
-    Primary,    ///< Main action of a screen: Tyrolean red.
-    Secondary,  ///< Other actions: cream paper.
+    Primary,    ///< Main action of a screen: rose red.
+    Secondary,  ///< Other actions: indigo.
 };
 
 struct ButtonState {
@@ -25,12 +30,12 @@ void drawButton(gfx::Canvas& canvas, const gfx::Rect& r, std::string_view label,
 
 /// Flat buttons of the evening palette (tool apps: Stubn Home, Stubn Code).
 enum class PillVariant {
-    Primary,    ///< Main action: lamp amber with dark text.
+    Primary,    ///< Main action: mint with dark text.
     Secondary,  ///< Other actions: raised surface with light text.
     Quiet,      ///< Unavailable for now: no face, dim text.
 };
 
-/// Draws a flat rounded button filling `r`. Focus is a 2-px white ring
+/// Draws a flat rounded button filling `r`. Focus is a 2-px mint ring
 /// inside `r`; pressed (or "current", e.g. the open chapter) darkens it.
 void drawPill(gfx::Canvas& canvas, const gfx::Rect& r, std::string_view label, PillVariant variant,
               ButtonState state);

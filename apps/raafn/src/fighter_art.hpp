@@ -11,7 +11,8 @@ namespace raafn {
 
 enum class Move : std::uint8_t {
     Idle,
-    Walk,
+    Walk,  ///< Running at the opponent.
+    Back,  ///< Guarded backstep, still facing the opponent.
     Punch,
     Kick,
     Hit,
@@ -46,6 +47,7 @@ struct FighterArt {
     const char* id;
     std::uint8_t width, height;
     std::uint8_t anchor;                   ///< x of the feet's centre when facing right.
+    std::uint8_t scale;                    ///< Drawn at scale / 4 of the art size.
     const stubn::gfx::Color* palettes[2];  ///< Two costumes (mirror matches).
     FighterMove moves[kMoveCount];
 

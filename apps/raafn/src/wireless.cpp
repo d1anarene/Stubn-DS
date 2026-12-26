@@ -9,7 +9,7 @@ constexpr std::uint8_t kVersion = 1;
 std::uint16_t encode(Intent i, bool proceed) {
     return static_cast<std::uint16_t>(i.forward | i.back << 1 | i.crouch << 2 | i.punch << 3 |
                                       i.kick << 4 | i.block << 5 | i.jump << 6 | i.special << 7 |
-                                      i.ultimate << 8 | proceed << 9);
+                                      i.ultimate << 8 | proceed << 9 | i.running << 10);
 }
 Intent decode(std::uint16_t v) {
     return {.forward = bool(v & 1),
@@ -20,7 +20,8 @@ Intent decode(std::uint16_t v) {
             .crouch = bool(v & 4),
             .block = bool(v & 32),
             .special = bool(v & 128),
-            .ultimate = bool(v & 256)};
+            .ultimate = bool(v & 256),
+            .running = bool(v & 1024)};
 }
 void put(std::span<std::uint8_t> data, int offset, std::uint32_t value) {
     for (int i = 0; i < 4; ++i) data[offset + i] = static_cast<std::uint8_t>(value >> (8 * i));
@@ -50,6 +51,9 @@ std::uint32_t Wireless::checksum(const Fight& fight, const Duel& duel, unsigned 
         for (const char* c = f.art->id; *c; ++c) add(*c);
         add(f.costume);
         add(f.x);
+        add(f.vx);
+        add(f.subX);
+        add(f.jumpBufferTicks);
         add(f.facingRight);
         add(f.move);
         add(f.moveTick);
@@ -216,7 +220,7 @@ void Wireless::accept(std::span<const std::uint8_t> data) {
     }
     std::array<std::uint16_t, 8> window{};
     for (unsigned i = 0; i < 8; ++i) {
-        if (data[17 + 2 * i] > 3) return;
+        if (data[17 + 2 * i] > 7) return;
         window[i] = static_cast<std::uint16_t>(data[16 + 2 * i] | data[17 + 2 * i] << 8);
     }
     remote_ = window;
@@ -236,6 +240,7 @@ bool Wireless::exchange(Intent local, bool proceed, const Fight& fight, const Du
     } else {
         // Never rewrite an advertised input. Remember taps during a radio stall.
         pending_ |= input & kEdges;
+        if (input & 1024) pending_ |= input & 1027;
         if (input & (8 | 16 | 128)) pending_ |= input & 4;
     }
     receive();

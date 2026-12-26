@@ -161,6 +161,26 @@ TEST(guater_can_be_disabled) {
     CHECK_EQ(winner({C(Suit::Herz, Rank::Unter), C(Suit::Herz, Rank::Ober)}, c, r), 0);
 }
 
+TEST(only_the_two_callers_exchange_cards_after_both_calls) {
+    for (int dealer = 0; dealer < kSeats; ++dealer) {
+        Game g(kDefault, 77, dealer);
+        g.startHand();
+        const int lead = g.vorhand();
+        const auto rankCard = g.hand(lead).cards()[4];
+        const auto suitCard = g.hand(dealer).cards()[3];
+        CHECK(!g.apply(lead, Action::schlag(suitCard)));
+        CHECK(g.apply(lead, Action::schlag(rankCard)));
+        CHECK(!g.shownTo(dealer));
+        CHECK(!g.apply(dealer, Action::trump(rankCard)));
+        CHECK(g.apply(dealer, Action::trump(suitCard)));
+        CHECK(g.schlag() == rankCard.rank && g.trump() == suitCard.suit);
+        CHECK(g.shownTo(lead) == suitCard && g.shownTo(dealer) == rankCard);
+        CHECK(!g.shownTo(nextSeat(lead)) && !g.shownTo(nextSeat(nextSeat(lead))));
+        CHECK(g.hand(lead).size() == 5 && g.hand(dealer).size() == 5);
+        CHECK(g.trick().count == 0 && g.currentSeat() == lead);
+    }
+}
+
 TEST(hand_flow_announce_and_deal) {
     Game g(kDefault, 1234, 0);
     CHECK(g.phase() == Phase::HandOver);

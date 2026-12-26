@@ -144,22 +144,35 @@ void Canvas::drawIndexedScaled(const std::uint8_t* pixels, int width, int height
                                const Color* palette, int x, int y, int num, int den, bool flipX) {
     if (num <= 0 || den <= 0) return;
     // Step accumulators instead of a division per pixel: the ARM9 has no divider.
-    int y0 = y, yacc = 0;
-    for (int sy = 0; sy < height; ++sy) {
+    // Where every column lands, already clipped; then pixels go straight into
+    // the rows.
+    constexpr int kMaxWidth = 256;  // art wider than the screen is cut off
+    std::int16_t edge[kMaxWidth + 1];
+    width = std::min(width, kMaxWidth);
+    int at = x - origin_.x;
+    edge[0] = static_cast<std::int16_t>(std::clamp(at, clip_.x, clip_.right()));
+    for (int i = 1, acc = 0; i <= width; ++i) {
+        for (acc += num; acc >= den; acc -= den) ++at;
+        edge[i] = static_cast<std::int16_t>(std::clamp(at, clip_.x, clip_.right()));
+    }
+    int y0 = y - origin_.y, yacc = 0;
+    for (int sy = 0; sy < height && y0 < clip_.bottom(); ++sy) {
         int y1 = y0;
         for (yacc += num; yacc >= den; yacc -= den) ++y1;
-        if (y1 > y0) {
-            const std::uint8_t* px = pixels + sy * stride;
-            int x0 = x, xacc = 0;
-            for (int sx = 0; sx < width; ++sx) {
-                int x1 = x0;
-                for (xacc += num; xacc >= den; xacc -= den) ++x1;
-                const std::uint8_t v = px[flipX ? width - 1 - sx : sx];
-                if (v != 0 && x1 > x0) fillRect({x0, y0, x1 - x0, y1 - y0}, palette[v]);
-                x0 = x1;
+        const int top = std::max(y0, clip_.y), rows = std::min(y1, clip_.bottom()) - top;
+        y0 = y1;
+        if (rows <= 0) continue;
+        Color* const out = pixels_ + top * stride_;
+        const std::uint8_t* px = pixels + sy * stride + (flipX ? width - 1 : 0);
+        const int step = flipX ? -1 : 1;
+        for (int sx = 0; sx < width; ++sx, px += step) {
+            if (*px == 0) continue;
+            const Color c = palette[*px];
+            for (int cx = edge[sx]; cx < edge[sx + 1]; ++cx) {
+                Color* p = out + cx;
+                for (int r = rows; r > 0; --r, p += stride_) *p = c;
             }
         }
-        y0 = y1;
     }
 }
 

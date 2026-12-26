@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+### Raafn DS
+- New mode "Gipfelsturm" (summit brawl): up to three CPU opponents on floating
+  platforms, damage in percent, knockback, three lives, double jump and rescue
+  leap; arenas Rosengarten, Seilbahn and Reschensee.
+- Fighters run half as fast again, and their steps match the ground they
+  cover: no more sliding feet.
+- Backing off is a guarded backstep of its own for all eleven legends.
+- Momentum: a running jump carries its speed to the landing, also with a punch
+  or kick on the way; punches and kicks out of a run slide on for a moment.
+- Direction, jump and attack pressed (nearly) together all count.
+- With the stylus alone: a jump, punch or kick tapped right after an arrow
+  still starts out of the run.
+- Strikes hit during their whole active pose; kicks right after the takeoff no
+  longer pass over a standing opponent; punches no longer lock an opponent.
+- Faster rushes, icicles, snowballs and sun cream; the CPU copes with runners
+  and jump-ins and uses running jumps.
+- The Yeti and the Tatzelwurm are bigger than people, with a longer reach.
+
+### Stubn Studio (new, prototype)
+- Step sequencer with eight tracks, seven built-in sounds and a demo song.
+- Sampler: record up to four seconds with the microphone and play it on pads
+  or in the beat.
+- Vocal track: record over the song with a count-in, streamed to the SD card.
+
+### All apps
+- Alpenglow look: violet evening sky, dark blue panels, mint focus.
+- Transparent ROM icons and a matching Pico Launcher theme (`make pico`).
+- The theme package has covers for all four apps, for Pico Launcher's coverflow view.
+
+### Kortnen DS
+- Schlag and trumps are called with a card from the hand; the two callers then
+  briefly see each other's card. Wireless protocol 3: all consoles need the
+  same version.
+- A green Raiffeisen card back.
+- Help and tutorial name the other team's real colour: blue, not green.
+- Dialect: "Nuis Spiel", "Nui unfongen".
+
 ## 0.9.0 — release candidate (2026-12-07)
 
 First feature-complete version of both games; waiting for the melonDS and

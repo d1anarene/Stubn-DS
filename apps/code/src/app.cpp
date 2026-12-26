@@ -407,7 +407,10 @@ Redraw App::updateMenu(const ui::InputFrame& in) {
 void App::drawCode(Canvas& top) {
     const gfx::Font& f = font();
     top.clear(e::night);
-    gfx::drawText(top, f, "Stubn Code", 4, 2, e::muted);
+    top.fillRect({0, 0, kW, 14}, e::dusk);
+    gfx::drawText(top, f, ">_", 5, 1, e::mint);
+    gfx::drawText(top, f, "Stubn Code", 23, 1, e::text);
+    top.hline(0, 13, 87, e::mint);
     const std::string where = std::string(tr(lang_, Text::HintLine)) + " " +
                               std::to_string(buffer_.row() + 1) + ":" +
                               std::to_string(buffer_.column() + 1);
@@ -415,15 +418,28 @@ void App::drawCode(Canvas& top) {
     top.fillRect({0, 14, kGutter - 2, kCodeTop - 14 + kCodeRows * kRowHeight}, e::raised);
 
     const auto& lines = buffer_.lines();
+    // Only decorate unused space. Never draw behind source or diagnostics.
+    const int end = kCodeTop + (static_cast<int>(lines.size()) - scroll_) * kRowHeight;
+    if (end < 120) {
+        const Rect empty{kGutter - 2, end, kW - kGutter + 2, 174 - end};
+        top.setClip(empty);
+        ui::drawAlps(top, 50);
+        top.tint(empty, e::night, 188);
+        top.resetClip();
+    }
     for (int i = 0; i < kCodeRows; ++i) {
         const int line = scroll_ + i;
         if (line >= static_cast<int>(lines.size())) break;
         const int y = kCodeTop + i * kRowHeight;
+        if (line == buffer_.row()) {
+            top.fillRect({0, y - 1, kW, kRowHeight}, e::active);
+            top.vline(0, y - 1, kRowHeight, e::mint);
+        }
         if (!problem_.ok() && problem_.line == line + 1) {
             top.fillRect({kGutter - 2, y - 1, kW - kGutter + 2, kRowHeight}, kLineBand);
         }
         gfx::drawTextIn(top, f, std::to_string(line + 1), {0, y, kGutter - 5, 11},
-                        line == buffer_.row() ? e::text : e::muted, gfx::Align::Right);
+                        line == buffer_.row() ? e::mint : e::muted, gfx::Align::Right);
         drawCodeLine(top, lines[static_cast<std::size_t>(line)], kGutter, y);
         if (line == buffer_.row() && cursorOn_) {
             top.fillRect({kGutter + buffer_.column() * kCell - 1, y - 1, 2, 12}, e::lamp);
@@ -453,17 +469,20 @@ void App::drawCode(Canvas& top) {
 }
 
 void App::drawEditBottom(Canvas& bottom) {
-    bottom.clear(e::night);
+    ui::drawDusk(bottom);
     ui::drawPill(bottom, runButton(), tr(lang_, Text::Run), PillVariant::Primary, {});
     ui::drawPill(bottom, helpButton(), tr(lang_, Text::Help), PillVariant::Secondary, {});
     ui::drawPill(bottom, menuButton(), tr(lang_, Text::Menu), PillVariant::Secondary, {});
+    for (int i = 0; i < 5; ++i) bottom.vline(16 + i, 12 + i, 9 - i * 2, e::night);
     keys_.draw(bottom);
 }
 
 void App::drawRunBottom(Canvas& bottom) {
     const gfx::Font& f = font();
-    bottom.clear(e::night);
-    gfx::drawTextIn(bottom, f, "Stubn Code", {0, 2, kW, 30}, e::muted, gfx::Align::Center, 2);
+    ui::drawDusk(bottom);
+    ui::drawAlps(bottom);
+    bottom.fillRoundRect({6, 82, 244, 63}, 9, e::night);
+    gfx::drawTextIn(bottom, f, "Stubn Code", {0, 4, kW, 23}, e::text, gfx::Align::Center, 2);
     const Machine::State st = machine_.state();
     std::string status;
     gfx::Color color = e::text;
@@ -484,7 +503,7 @@ void App::drawRunBottom(Canvas& bottom) {
         case Machine::State::Idle:
             break;
     }
-    gfx::drawTextIn(bottom, f, gfx::wrapText(f, status, kW - 24), {12, 48, kW - 24, 60}, color,
+    gfx::drawTextIn(bottom, f, gfx::wrapText(f, status, kW - 24), {12, 84, kW - 24, 60}, color,
                     gfx::Align::Center);
     const bool active = st == Machine::State::Running || st == Machine::State::Waiting;
     if (active) {
@@ -501,6 +520,7 @@ void App::drawMenu(Canvas& top, Canvas& bottom) {
     const gfx::Font& f = font();
     // Top: a small reference card.
     top.clear(e::night);
+    top.fillRect({0, 0, kW, 15}, e::dusk);
     gfx::drawText(top, f, tr(lang_, Text::Reference), 4, 2, e::muted);
     static constexpr std::string_view kRef[] = {
         "print x, \"Text\"   # ...",     "x = (1 + 2) * 3 % 4 / 5",
@@ -525,7 +545,7 @@ void App::drawMenu(Canvas& top, Canvas& bottom) {
                         (i == 0 || i == 3 || i == 4 || i == 8 || i == 13) ? c::white : c::ink);
     }
 
-    bottom.clear(e::night);
+    ui::drawDusk(bottom);
     gfx::drawTextIn(bottom, f, tr(lang_, Text::Menu), {0, 0, kW, 26}, e::muted);
     for (int i = 0; i < kMenuItems; ++i) {
         std::string label;
@@ -590,6 +610,7 @@ Redraw App::updateHelp(const ui::InputFrame& in) {
 void App::drawHelp(Canvas& top, Canvas& bottom) {
     const gfx::Font& f = font();
     top.clear(e::night);
+    top.fillRect({0, 0, kW, 15}, e::dusk);
     gfx::drawText(top, f, helpTitle(lang_, helpPage_), 4, 2, e::lamp);
     gfx::drawTextIn(top, f, std::to_string(helpPage_ + 1) + " / " + std::to_string(kHelpPages),
                     {0, 0, kW - 4, 14}, e::muted, gfx::Align::Right);
@@ -599,6 +620,7 @@ void App::drawHelp(Canvas& top, Canvas& bottom) {
     const int lines = gfx::countLines(code) - (code.ends_with('\n') ? 1 : 0);
     const Rect box{2, kH - 4 - lines * kRowHeight - 6, kW - 4, lines * kRowHeight + 6};
     top.fillRoundRect(box, 6, e::raised);
+    top.vline(3, box.y + 5, box.h - 10, e::mint);
     int y = box.y + 4;
     std::size_t start = 0;
     while (start < code.size()) {
@@ -609,7 +631,7 @@ void App::drawHelp(Canvas& top, Canvas& bottom) {
         start = end + 1;
     }
 
-    bottom.clear(e::night);
+    ui::drawDusk(bottom);
     gfx::drawTextIn(bottom, f, tr(lang_, Text::Help), {0, 0, kW, 26}, e::muted);
     for (int i = 0; i < kHelpPages; ++i) {
         const ButtonState state{i == helpFocus_, i == helpPage_};

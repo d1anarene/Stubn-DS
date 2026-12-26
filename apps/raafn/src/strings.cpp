@@ -118,6 +118,17 @@ constexpr std::array<Row, static_cast<int>(Text::Count)> kStrings{{
      "Un DS crea il duello. L'altro lo cerca e sceglie il nome.",
      "Host on one DS. On the other, find the duel and select the host's name.",
      "Oan DS mocht auf. Mitn zwoatn suachsch es Duell und wählsch in Nom aus."},
+
+    {"Gipfelsturm", "Lotta in vetta", "Summit brawl", "Gipflraafn"},
+    {"Rosengarten", "Catinaccio", "Rosengarten", "Rousngortn"},
+    {"Seilbahn", "Funivia", "Cable car", "Soalbohn"},
+    {"Reschensee", "Lago di Resia", "Lake Reschen", "Reschnsee"},
+    {"Gegner", "Avversari", "Opponents", "Gegner"},
+    {"Los!", "Via!", "Go!", "Gemma!"},
+    {"In der Luft rettet dich Spezial (X).", "In aria ti salva lo Speciale (X).",
+     "In the air, Special (X) saves you.", "In der Luft rettet di Spezial (X)."},
+    {"Gewonnen!", "Vittoria!", "You win!", "Gwunnen!"},
+    {"Verloren", "Sconfitta", "Defeated", "Verlorn"},
 }};
 
 // In legend order (see kLegends in fight.cpp).

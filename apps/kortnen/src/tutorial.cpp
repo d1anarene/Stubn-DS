@@ -54,11 +54,11 @@ constexpr std::array<Row, static_cast<int>(T::Count)> kText{{
     {"Servus! Wir spielen eine kurze Partie bis 5 Punkte. Ich erkläre alles genau dann, wenn es wichtig wird.",
      "Ciao! Giochiamo una breve partita a 5 punti. Ti spiego tutto proprio quando serve.",
      "Hello! We'll play a short match to 5 points. I'll explain each thing right when it matters.",
-     "Servus! Mir spieln a kurze Partie bis 5 Punkte. I derklär olls, wenn's wichtig weard."},
-    {"Watten spielen zwei Teams zu zweit. Moidl sitzt dir gegenüber: sie ist deine Partnerin (rot). Luis und Sepp spielen gegen euch (grün).",
-     "A Watten giocano due squadre da due. Moidl è di fronte a te: è la tua compagna (rosso). Luis e Sepp giocano contro (verde).",
-     "Watten is played by two teams of two. Moidl sits opposite: she is your partner (red). Luis and Sepp play against you (green).",
-     "Wattn spieln zwoa Teams zu zwoat. Moidl sitzt dir gegnüber: sie isch dei Partnerin (rot). Luis und Sepp spieln gegn enk (grian)."},
+     "Servus! Miar spieln a kurze Partie bis 5 Punkte. I derklär olls, wenn's wichtig weard."},
+    {"Watten spielen zwei Teams zu zweit. Moidl sitzt dir gegenüber: sie ist deine Partnerin (rot). Luis und Sepp spielen gegen euch (blau).",
+     "A Watten giocano due squadre da due. Moidl è di fronte a te: è la tua compagna (rosso). Luis e Sepp giocano contro (blu).",
+     "Watten is played by two teams of two. Moidl sits opposite: she is your partner (red). Luis and Sepp play against you (blue).",
+     "Wattn spieln zwoa Teams zu zwoat. Moidl sitzt dir gegnüber: sie isch dei Partnerin (rot). Luis und Sepp spieln gegn enk (blau)."},
     {"Sepp hat gegeben (Kartenstapel): jeder hat 5 Karten. Der Geber sagt Trumpf an, sein linker Nachbar den Schlag. Das bist du!",
      "Sepp ha dato le carte (mazzo): 5 a testa. Chi dà sceglie la briscola, il vicino a sinistra lo Schlag. Sei tu!",
      "Sepp dealt (little deck): everyone has 5 cards. The dealer calls trumps, the player on the left calls the Schlag. That's you!",
@@ -114,7 +114,7 @@ constexpr std::array<Row, static_cast<int>(T::Count)> kText{{
     {"Sepp bietet: die Runde soll 3 statt 2 Punkte zählen. Halten heißt um 3 weiterspielen, Gehen heißt aufgeben: dann bekämen sie 2. Mit Guater und Rechtem: halte!",
      "Sepp rilancia: la mano vale 3 invece di 2. Tenere significa giocare per 3, lasciare significa arrendersi: prenderebbero 2. Con Guater e Rechter: tieni!",
      "Sepp raises: the hand should be worth 3 instead of 2. Hold means play on for 3, fold means give up: they would score 2. With Guater and Rechter: hold!",
-     "Sepp biatet: di Rundn soll 3 statt 2 zähln. Holtn hoaßt um 3 weiterspieln, Gian hoaßt aufgebn: nor kriagatn sie 2. Mit Guater und Rechtn: holtn!"},
+     "Sepp biatet: di Rundn soll 3 statt 2 zähln. Holtn hoaßt um 3 weiterspieln, Gian hoaßt aufgebn: nor kriagatn sui 2. Mit Guater und Rechtn: holtn!"},
     {"Luis spielt einen Blinden (Herz Ober). Blinde schlagen Trümpfe, aber nicht Rechten und Guater. Stich mit deinem Rechten!",
      "Luis gioca un Blinder (Ober di Cuori). I Blinde battono le briscole, ma non Rechter e Guater. Prendi col tuo Rechter!",
      "Luis plays a Blinder (Ober of Hearts). Blinde beat trumps, but not the Rechter and Guater. Win it with your Rechter!",
@@ -176,7 +176,7 @@ MatchSetup Tutorial::setup() {
 const std::vector<LogEntry>& Tutorial::script() {
     static const std::vector<LogEntry> kScript = {
         // Hand 1: Sepp (3) deals, the player (0) calls the Schlag.
-        E_(0, Action::schlag(Rank::Koenig)), E_(3, Action::trump(H)),
+        E_(0, Action::schlag(C(H, Rank::Koenig))), E_(3, Action::trump(C(H, Rank::Eight))),
         E_(0, Action::play(C(H, Rank::Koenig))), E_(1, Action::play(C(E, Rank::Eight))),
         E_(2, Action::play(C(H, Rank::Seven))), E_(3, Action::play(C(H, Rank::Eight))),
         E_(0, Action::play(C(L, Rank::Koenig))), E_(1, Action::play(C(L, Rank::Ass))),
@@ -185,7 +185,7 @@ const std::vector<LogEntry>& Tutorial::script() {
         E_(2, Action::play(C(H, Rank::Ass))), E_(3, Action::play(C(L, Rank::Ober))),
         // Hand 2: the player deals and calls trumps; Sepp raises.
         E_(LogEntry::kNextHand, Action::accept()),
-        E_(1, Action::schlag(Rank::Ober)), E_(0, Action::trump(E)),
+        E_(1, Action::schlag(C(H, Rank::Ober))), E_(0, Action::trump(C(E, Rank::Ober))),
         E_(3, Action::raise()), E_(0, Action::accept()),
         E_(1, Action::play(C(H, Rank::Ober))), E_(2, Action::play(C(L, Rank::Koenig))),
         E_(3, Action::play(C(L, Rank::Ober))), E_(0, Action::play(C(E, Rank::Ober))),

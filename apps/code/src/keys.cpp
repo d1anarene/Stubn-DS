@@ -167,16 +167,16 @@ void CodeKeys::draw(gfx::Canvas& cv) const {
             const bool special =
                 row == kRows - 1 || (row > 0 && col >= 10) || (row == 3 && col >= 7);
             const bool shifted = row == kRows - 1 && col == 0 && shift_;
-            gfx::Color face = special ? gfx::mix(e::raised, e::line, 50) : e::raised;
-            if (shifted) face = e::lamp;
+            gfx::Color face = special ? e::dusk : row == 0 ? e::active : e::raised;
+            if (shifted) face = e::mint;
             if (pressed) face = e::line;
-            const gfx::Color ink = shifted ? e::night : e::text;
+            const gfx::Color ink = shifted && !pressed ? e::night : row == 0 ? e::mint : e::text;
             const bool focused = row == row_ && col == col_;
             if (focused) {
-                cv.fillRoundRect(k, 4, e::text);
-                cv.fillRoundRect(k.inset(1), 3, face);
+                cv.fillRoundRect(k, 6, e::mint);
+                cv.fillRoundRect(k.inset(2), 4, face);
             } else {
-                cv.fillRoundRect(k, 4, face);
+                cv.fillRoundRect(k, 5, face);
             }
             const gfx::Rect face2 = k;
             const gfx::Point m{face2.x + face2.w / 2, face2.y + face2.h / 2};

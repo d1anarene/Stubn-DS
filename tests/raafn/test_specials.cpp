@@ -432,8 +432,11 @@ TEST(regular_special_visuals_follow_their_own_clips_and_keep_combat_timing) {
     for (int i = 0; i < kLegendCount; ++i) {
         const auto& art = legendArt(i);
         for (bool low : {false, true}) {
-            Fight fight = duelAt(130, art);
             const auto move = low ? moveset(art).lowSpecial : moveset(art).special;
+            // A missed lunge stays live across its active frames. Test first-frame
+            // contact in range, where attackDone must latch on the first hit.
+            const bool lunge = specialSpec(move).kind == SpecialKind::Lunge;
+            Fight fight = duelAt(lunge ? kMinDistance : 130, art);
             const auto& visual = art.move(low ? Move::LowSpecial : Move::Special).clip;
             const auto& combat = art.move(specialSpec(move).pose);
             CHECK(visual.count >= 3);

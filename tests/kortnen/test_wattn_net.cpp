@@ -137,7 +137,24 @@ void runMatch(TableMode mode, int clientCount, std::uint64_t seed, int loss,
     for (ClientSession& c : net.clients) {
         CHECK(c.match() != nullptr);
         if (!c.match()) continue;
-        CHECK_EQ(c.match()->log().size(), net.host.match()->log().size());
+        const auto& guest = c.match()->log();
+        const auto& host = net.host.match()->log();
+        CHECK_EQ(guest.size(), host.size());
+        for (std::size_t i = 0; i < guest.size() && i < host.size(); ++i) {
+            const auto& call = host[i];
+            if (call.action.kind == Action::Kind::AnnounceSchlag ||
+                call.action.kind == Action::Kind::AnnounceTrump) {
+                CHECK(!guest[i].action.hasCard);
+                CHECK(call.action.hasCard);
+            }
+            if (call.action.kind == Action::Kind::AnnounceTrump && i > 0 &&
+                (c.seat() == call.seat || c.seat() == host[i-1].seat)) {
+                const auto other = c.seat() == call.seat ? host[i-1].action.card : call.action.card;
+                CHECK(guest[i].shownCard == other);
+            } else {
+                CHECK(!guest[i].shownCard);
+            }
+        }
         CHECK_EQ(c.match()->game().scores()[0], net.host.match()->game().scores()[0]);
         CHECK_EQ(c.match()->game().scores()[1], net.host.match()->game().scores()[1]);
         CHECK(c.verification() == Verification::Confirmed);
@@ -160,6 +177,13 @@ Verification verdictWith(void (*tamper)(HostBuffer&)) {
 }  // namespace
 
 TEST(actions_round_trip_through_encoding) {
+    for (Card card : cards::wattenDeck()) {
+        for (auto call : {Action::schlag(card), Action::trump(card)}) {
+            const auto bytes = encodeAction(call);
+            auto copy = decodeAction(bytes[0], bytes[1]);
+            CHECK(copy && copy->hasCard && copy->card == card && copy->kind == call.kind);
+        }
+    }
     for (int i = 0; i < cards::kWattenDeckSize; ++i) {
         Action a = Action::play(Card::fromIndex(i));
         auto e = encodeAction(a);

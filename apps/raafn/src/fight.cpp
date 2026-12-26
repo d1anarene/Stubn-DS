@@ -16,7 +16,17 @@ constexpr int kJumpStart = 3;
 constexpr int kAirTicks = 26;
 constexpr int kLandingTicks = 3;
 constexpr int kInputBuffer = 6;
-constexpr int kHitStun = 14;        // reeling after a hit: long enough to chain a combo
+constexpr int kJumpCancel = 3;  // an attack this young still gives way to a jump
+constexpr int kJumpPeak = 26;   // just above the top of the arc
+// Changes of speed per frame, in 1/256 pixel.
+constexpr int kAccelerate = 320;  // full speed on the third frame
+constexpr int kBrake = 320;       // and a stop in three
+constexpr int kAttackFade = 96;   // a running strike comes to rest after about ten frames
+constexpr int kStrideSpeed = 400;  // faster than this, a strike winds up in mid-stride
+constexpr int kAirSteer = 96;
+constexpr int kAirSteerMax = 512;  // steering alone never reaches a running jump's speed
+constexpr int kHitStun = 14;       // reeling after a hit: long enough to chain a combo
+constexpr int kLateStun = 9;       // from the third hit on: only a real chain still connects
 constexpr int kCapTicks = 100;
 constexpr int kUltimateChip = 8;
 constexpr int kEffectTicks = 50;
@@ -26,7 +36,7 @@ using K = SpecialKind;
 // catches jumpers, look
 constexpr SpecialSpec kSpecs[kSpecialCount] = {
     {K::None, Move::Idle, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, Look::Smoke},
-    {K::Projectile, Move::Punch, 7, 0, 5, 52, 0, 32, 0, 0, 50, 0, false, Look::Ice},    // Shard
+    {K::Projectile, Move::Punch, 7, 0, 6, 52, 0, 32, 0, 0, 50, 0, false, Look::Ice},    // Shard
     {K::Lunge, Move::Kick, 11, 9, 0, 0, 15, 0, 0, 0, 0, 8, true, Look::Steel},         // Axe
     {K::Lash, Move::Punch, 6, 88, 0, 0, -26, 0, 0, 0, 0, 0, false, Look::Silk},        // Thread
     {K::Teleport, Move::Idle, 0, 0, 0, 0, 0, 0, 0, 0, 200, 0, false, Look::Silk},      // Cap
@@ -41,7 +51,7 @@ constexpr SpecialSpec kSpecs[kSpecialCount] = {
     {K::Drop, Move::Punch, 9, 0, 0, 0, 0, 0, 10, 0, 70, 0, false, Look::Hail},         // HailCloud
     {K::Lunge, Move::Kick, 10, 6, 0, 0, 12, 0, 0, 0, 0, 12, true, Look::Smoke},        // BroomDive
     {K::Ultimate, Move::Punch, 26, 0, 0, 0, 0, 0, 30, 0, 0, 0, false, Look::Storm},    // Storm
-    {K::Projectile, Move::Punch, 10, 0, 3, 48, 10, 0, 0, 0, 60, 0, false, Look::Snow}, // Snowball
+    {K::Projectile, Move::Punch, 10, 0, 4, 48, 10, 0, 0, 0, 60, 0, false, Look::Snow}, // Snowball
     {K::Daze, Move::Punch, 3, 80, 0, 0, 0, 0, 45, 0, 120, 0, false, Look::Sound},      // Roar
     {K::Ultimate, Move::Kick, 30, 0, 0, 0, 0, 40, 0, 0, 0, 0, false, Look::Snow},      // Avalanche
     {K::Projectile, Move::Punch, 5, 0, 8, 62, 0, 0, 0, 0, 35, 0, false, Look::Silver}, // Arrow
@@ -54,7 +64,7 @@ constexpr SpecialSpec kSpecs[kSpecialCount] = {
     {K::Lash, Move::LowKick, 12, 70, 0, 0, 20, 0, 0, 0, 40, 0, false, Look::Wood},     // Trunk
     {K::Ultimate, Move::Kick, 32, 0, 0, 0, 0, 0, 20, 0, 0, 0, false, Look::Earth},     // Rockfall
     {K::Lash, Move::Punch, 6, 76, 0, 0, 6, 0, 0, 0, 15, 0, false, Look::Steel},        // Poles
-    {K::Projectile, Move::Punch, 3, 0, 4, 10, 0, 0, 40, 0, 80, 0, false, Look::Cream}, // SunCream
+    {K::Projectile, Move::Punch, 3, 0, 5, 10, 0, 0, 40, 0, 80, 0, false, Look::Cream}, // SunCream
     {K::Ultimate, Move::Punch, 20, 0, 0, 0, 0, 0, 60, 0, 0, 0, false, Look::Flash},    // Selfie
     {K::Lash, Move::Punch, 9, 72, 0, 0, 10, 0, 0, 0, 30, 0, false, Look::Fire},        // FireBreath
     {K::Teleport, Move::Crouch, 0, 0, 0, 0, 0, 0, 0, 0, 200, 0, false, Look::Earth},   // Burrow
@@ -110,6 +120,11 @@ int clampInt(int v, int lo, int hi) {
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
+/// `v` moved toward `goal` by at most `step`.
+int approach(int v, int goal, int step) {
+    return v < goal ? (goal - v < step ? goal : v + step) : (v - goal < step ? goal : v - step);
+}
+
 }  // namespace
 
 const SpecialSpec& specialSpec(Special s) {
@@ -154,7 +169,20 @@ const gfx::AnimFrame& Fighter::frame() const {
     }
     // Blizzard has its own landing animation during the normal kick recovery.
     const bool landing = special == Special::Blizzard && move == Move::Kick;
-    const gfx::AnimClip& clip = art->move(landing ? Move::Super : move).clip;
+    const FighterMove& mv = art->move(move);
+    const gfx::AnimClip& own = mv.clip;
+    if (isAttack(move)) {
+        const int at = gfx::clipFrame(own, moveTick);
+        // In the air only the strike itself leaves the tucked jump.
+        if (jumpTick > 0 && (at != mv.activeFrame || moveTick >= clipLength(own))) {
+            const gfx::AnimClip& jump = art->move(Move::Jump).clip;
+            return jump.frames[gfx::clipFrame(jump, static_cast<std::uint32_t>(jumpTick))];
+        }
+        // Out of a run, the last stride is the wind-up: no planted feet that slide.
+        if (jumpTick == 0 && at == 0 && (facingRight ? vx : -vx) > kStrideSpeed)
+            return art->move(Move::Walk).clip.frames[0];
+    }
+    const gfx::AnimClip& clip = landing ? art->move(Move::Super).clip : own;
     return clip.frames[gfx::clipFrame(clip, landing ? kSuperFlash + moveTick : moveTick)];
 }
 
@@ -171,6 +199,18 @@ void Fighter::start(Move m) {
     special = Special::None;
     lunge = 0;
     shield = 0;
+}
+
+void Fighter::slide() {
+    // Shifting the magnitude keeps both directions exactly alike.
+    const int sum = subX + vx;
+    const int pixels = sum < 0 ? -(-sum >> kSubpixelBits) : sum >> kSubpixelBits;
+    x += pixels;
+    subX = vx == 0 ? 0 : sum - pixels * (1 << kSubpixelBits);
+}
+
+void Fighter::halt() {
+    vx = subX = 0;
 }
 
 Fight::Fight(const FighterArt& left, int leftCostume, const FighterArt& right, int rightCostume) {
@@ -260,35 +300,38 @@ bool Fight::startSpecial(int i, Special sp, Events& ev) {
             superBy_ = i;
             break;
     }
+    // Standing strikes let a run fade out; everything else plants the feet.
+    if (s.kind == SpecialKind::Lunge || (f.move != Move::Punch && f.move != Move::Kick)) f.halt();
     if (s.cooldown > 0) f.cooldown = s.cooldown;
     f.special = sp;
     ev.started[i] = sp;
-    f.bufferTicks = f.specialBufferTicks = 0;
+    f.jumpBufferTicks = f.bufferTicks = f.specialBufferTicks = 0;
     return true;
 }
 
 void Fight::control(int i, const Intent& in, Events& ev) {
     Fighter& f = f_[i];
-    if (f.knockedOut()) return;
+    if (f.knockedOut()) return f.halt();
     if (f.cooldown > 0) --f.cooldown;
     if (f.hidden > 0) --f.hidden;
     if (f.shield > 0) --f.shield;
     if (f.dazed > 0) --f.dazed;
     if (f.frozen > 0) {
         if (--f.frozen == 0) f.start(Move::Idle);
-        return;
+        return f.halt();
     }
     if (f.stun > 0) {
         --f.stun;
-        return;
+        return f.halt();
     }
     if (f.lunge > 0) {
         --f.lunge;
-        f.x += f.facingRight ? 3 : -3;
+        f.x += f.facingRight ? kLungeSpeed : -kLungeSpeed;
     }
 
-    // Keep the latest action edge briefly, including whether it was a low
-    // attack. Movement and defence still follow the buttons held this frame.
+    // Keep the latest action edges briefly, including whether an attack was
+    // low. A jump and an attack can wait together: the jump goes first.
+    // Movement and defence still follow the buttons held this frame.
     const Moveset& moves = moveset(*f.art);
     if (in.ultimate && f.meter >= kMaxMeter) {
         f.bufferedSpecial = moves.ultimate;
@@ -297,19 +340,46 @@ void Fight::control(int i, const Intent& in, Events& ev) {
         f.bufferedSpecial = in.crouch ? moves.lowSpecial : moves.special;
         f.specialBufferTicks = kInputBuffer;
     }
-    if (in.jump && f.jumpTick == 0) {
-        f.bufferedMove = Move::Jump;
-        f.bufferTicks = kInputBuffer;
-    } else if (in.punch || in.kick) {
+    if (in.punch || in.kick) {
         const bool low = in.crouch && f.jumpTick == 0;
         f.bufferedMove =
             in.punch ? (low ? Move::LowPunch : Move::Punch) : (low ? Move::LowKick : Move::Kick);
         f.bufferTicks = kInputBuffer;
     }
+    if (in.jump && f.jumpTick == 0) {
+        f.jumpBufferTicks = kInputBuffer;
+        // The attack button came down a moment before: jump first after all.
+        if ((f.move == Move::Punch || f.move == Move::Kick) && f.special == Special::None &&
+            f.moveTick <= kJumpCancel && !f.attackDone) {
+            if (f.bufferTicks == 0) f.bufferedMove = f.move;
+            f.bufferTicks = kInputBuffer;
+            f.start(Move::Idle);
+        }
+    }
     const Special queuedSpecial = f.specialBufferTicks > 0 ? f.bufferedSpecial : Special::None;
     if (f.specialBufferTicks > 0) --f.specialBufferTicks;
+    const bool jumping = f.jumpBufferTicks > 0;
+    if (jumping) --f.jumpBufferTicks;
     const Move queued = f.bufferTicks > 0 ? f.bufferedMove : Move::Idle;
     if (f.bufferTicks > 0) --f.bufferTicks;
+
+    // Where the held direction pulls, and how fast this legend gets there.
+    const bool steering = in.forward != in.back;
+    const int dir = !steering ? 0 : (in.forward == f.facingRight ? 1 : -1);
+    const GroundSpeed pace = groundSpeed(legendOf(*f.art).walk);
+    const int runSpeed = dir * (in.forward ? pace.forward : pace.back);
+    auto run = [&] {
+        if (f.vx * dir < 0) f.halt();  // turning round answers at once
+        f.vx = approach(f.vx, runSpeed, kAccelerate);
+        f.slide();
+    };
+    if (in.running && steering && !in.crouch && (in.jump || in.punch || in.kick) &&
+        f.jumpTick == 0 && !busy(f))
+        f.vx = runSpeed;
+    auto fade = [&](int step) {
+        f.vx = approach(f.vx, 0, step);
+        f.slide();
+    };
 
     // Combos: an attack that hit can be cut short by a stronger one.
     if (f.connected && f.jumpTick == 0) {
@@ -317,31 +387,49 @@ void Fight::control(int i, const Intent& in, Events& ev) {
         if (queuedSpecial != Special::None && rank(f.move, queuedSpecial) > now &&
             startSpecial(i, queuedSpecial, ev))
             return;
-        if (isAttack(queued) && rank(queued, Special::None) > now) {
+        if (!jumping && isAttack(queued) && rank(queued, Special::None) > now) {
             f.start(queued);
             f.bufferTicks = 0;
-            return;
+            if (isLowAttack(queued)) f.halt();
+            return fade(kAttackFade);
         }
     }
 
-    if (f.move == Move::Jump && f.jumpTick > 0) {
-        if (f.height() > 0) {
-            if (in.forward != in.back) f.x += in.forward == f.facingRight ? 2 : -2;
-            if (isAttack(queued)) {
-                f.start(queued == Move::Punch || queued == Move::LowPunch ? Move::Punch
-                                                                          : Move::Kick);
-                f.bufferTicks = 0;
-            }
+    if (f.jumpTick > 0) {
+        // A strike does not end the flight: momentum lasts until the landing.
+        if (f.move != Move::Jump && f.move != Move::Punch && f.move != Move::Kick) return f.halt();
+        if (f.height() == 0) {
+            if (steering) return run();  // takeoff and landing push off the ground
+            return f.jumpTick > kJumpStart ? fade(kBrake) : f.slide();
+        }
+        // Limited steering: braking always works, but only up to a drift.
+        if (steering && f.vx * dir < kAirSteerMax)
+            f.vx = approach(f.vx, dir * kAirSteerMax, kAirSteer);
+        f.slide();
+        if (f.move == Move::Jump && isAttack(queued)) {
+            f.start(queued == Move::Punch || queued == Move::LowPunch ? Move::Punch : Move::Kick);
+            f.bufferTicks = 0;
         }
         return;
     }
-    if (busy(f) || f.jumpTick > 0) return;
-    if (queuedSpecial != Special::None && startSpecial(i, queuedSpecial, ev)) return;
+    if (busy(f)) {
+        // Strikes on the ground carry a run on for a moment; low ones,
+        // rushes (which have their own speed) and everything else do not.
+        if ((f.move == Move::Punch || f.move == Move::Kick) && f.lunge == 0)
+            return fade(kAttackFade);
+        return f.halt();
+    }
+    if (queuedSpecial != Special::None && startSpecial(i, queuedSpecial, ev))
+        return fade(kAttackFade);
     Move next = Move::Idle;
-    if (queued != Move::Idle) {
+    if (jumping) {
+        next = Move::Jump;
+        f.jumpBufferTicks = 0;
+        f.jumpTick = 1;
+        if (f.bufferTicks > 0) f.bufferTicks = kInputBuffer;  // it waits for the takeoff
+    } else if (queued != Move::Idle) {
         next = queued;
         f.bufferTicks = 0;
-        if (next == Move::Jump) f.jumpTick = 1;
     } else if (f.shield > 0 && !in.forward && !in.back) {
         // Down can still be held from the activation chord. Stay guarded until
         // the timer expires or the player deliberately starts another action.
@@ -351,29 +439,45 @@ void Fight::control(int i, const Intent& in, Events& ev) {
         next = Move::Crouch;
     } else if (in.block) {
         next = Move::Block;
-    } else if (in.forward != in.back) {
-        next = Move::Walk;
-        const int dir = (in.forward == f.facingRight) ? 1 : -1;
-        // Slow legends lose half a step, fast ones gain one.
-        const int odd = (f.moveTick & 1) ? 1 : 0;
-        const int walk = legendOf(*f.art).walk;
-        int speed = 2 + (in.forward ? odd : 0);
-        if (walk > 0) speed = in.forward ? 3 : 2 + odd;
-        if (walk < 0) speed = in.forward ? 2 : 2 - odd;
-        f.x += dir * speed;
+    } else if (steering) {
+        next = in.forward ? Move::Walk : Move::Back;
     }
     if (next != f.move || isAttack(next) || next == Move::Jump) f.start(next);
+    switch (next) {
+        case Move::Walk:
+        case Move::Back:
+            return run();
+        case Move::Jump:
+            return steering ? run() : f.slide();
+        case Move::Punch:
+        case Move::Kick:
+            return fade(kAttackFade);
+        case Move::Idle:
+            return fade(kBrake);
+        default:
+            return f.halt();
+    }
 }
 
 HitResult Fight::checkAttack(Fighter& a, Fighter& t) {
     if (!isAttack(a.move) || a.attackDone || t.knockedOut()) return HitResult::None;
     const FighterMove& mv = a.art->move(a.move);
     if (gfx::clipFrame(mv.clip, a.moveTick) != mv.activeFrame) return HitResult::None;
-    a.attackDone = true;
     const SpecialSpec& sp = specialSpec(a.special);
+    // Punches, kicks and rushes hit whatever they meet while the limb is
+    // out; the fighters are too fast now for a single check to be fair.
+    const HitResult result = meets(a, t, mv, sp);
+    if (result != HitResult::None ||
+        (sp.kind != SpecialKind::None && sp.kind != SpecialKind::Lunge))
+        a.attackDone = true;
+    return result;
+}
+
+HitResult Fight::meets(const Fighter& a, const Fighter& t, const FighterMove& mv,
+                       const SpecialSpec& sp) const {
     if (sp.kind == SpecialKind::Projectile || sp.kind == SpecialKind::Drop)
         return HitResult::None;  // thrown, see moveShot
-    int reach = artPx(mv.reach);
+    int reach = artPx(*a.art, mv.reach);
     if (sp.kind == SpecialKind::Lash || sp.kind == SpecialKind::Daze ||
         sp.kind == SpecialKind::Throw)
         reach = sp.reach;
@@ -386,7 +490,10 @@ HitResult Fight::checkAttack(Fighter& a, Fighter& t) {
     const bool low = isLowAttack(a.move);
     const int above = t.height() - a.height();
     if (!sp.catchesJumpers) {  // the ice axe and the broom sweep upward: they catch jumpers
-        if ((low && above > 5) || above > 22 || above < -22) return HitResult::None;
+        // A strike from the air comes down on a standing opponent from any
+        // height of the jump, but passes over a crouching one near the top.
+        const int below = t.move == Move::Crouch ? 22 : kJumpPeak;
+        if ((low && above > 5) || above > 22 || above < -below) return HitResult::None;
         if (t.move == Move::Crouch && a.move == Move::Punch) return HitResult::None;
     }
     if (t.shield > 0) return HitResult::Blocked;  // the shield turns it, high or low
@@ -413,9 +520,11 @@ HitResult Fight::strike(int i, int damage, bool blocked, Events& ev) {
     const bool ko = t.health == 0;
     const int frozen = t.frozen;
     t.start(ko ? Move::Ko : Move::Hit);
-    t.stun = ko ? 0 : kHitStun;
+    t.stun = ko ? 0 : (t.combo >= 3 ? kLateStun : kHitStun);
     t.frozen = ko ? 0 : frozen;
     t.lunge = 0;
+    t.halt();
+    t.jumpBufferTicks = t.bufferTicks = t.specialBufferTicks = 0;  // no stale moves afterwards
     (void)ev;
     return ko ? HitResult::KnockOut : HitResult::Hit;
 }
@@ -520,7 +629,11 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
     control(1, p1, ev);
     if (superTicks_ > 0) return ev;
     // Keep both on the stage and apart; then face each other.
-    for (Fighter& f : f_) f.x = clampInt(f.x, kStageLeft, kStageRight);
+    for (Fighter& f : f_) {
+        const int x = clampInt(f.x, kStageLeft, kStageRight);
+        if (x != f.x) f.subX = 0;
+        f.x = x;
+    }
     if (f_[1].x - f_[0].x < kMinDistance && f_[0].x <= f_[1].x) {
         const int push = kMinDistance - (f_[1].x - f_[0].x);
         f_[0].x -= push / 2;
@@ -583,6 +696,7 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
             applyEffect(attacker, by[i], a.facingRight ? 1 : -1);
         if (shielded) {  // the shield throws the attacker back, reeling
             a.start(Move::Hit);
+            a.halt();
             a.stun = 18;
             a.x = clampInt(a.x - (a.facingRight ? 10 : -10), kStageLeft, kStageRight);
         }
@@ -609,9 +723,9 @@ void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
     // Crop from the soles as the Tatzelwurm dives below the stage.
     const int sink = burrowing ? art.height * elapsed / 12 : 0;
     canvas.drawIndexedScaled(fr.pixels, art.width, art.height - sink, art.width,
-                             art.palettes[f.costume & 1], f.x - artPx(left),
-                             groundY - f.height() + artPx(fr.dy) - artPx(art.height - sink), kArtNum,
-                             kArtDen, !f.facingRight);
+                             art.palettes[f.costume & 1], f.x - artPx(art, left),
+                             groundY - f.height() + artPx(art, fr.dy) - artPx(art, art.height - sink),
+                             art.scale, 4, !f.facingRight);
 }
 
 namespace {
@@ -620,9 +734,7 @@ const gfx::Color kIce = gfx::hex(0xA8E8F0);
 const gfx::Color kIceDeep = gfx::hex(0x4A9CC8);
 const gfx::Color kGlow = gfx::hex(0xF06A4A);
 
-struct Colors {
-    gfx::Color main, edge;
-};
+using Colors = SpecialLook;
 
 Colors colors(Look look) {
     switch (look) {
@@ -662,6 +774,10 @@ void frame(gfx::Canvas& c, int x, int y, int w, int h, gfx::Color color) {
     c.vline(x, y, h, color);
     c.vline(x + w - 1, y, h, color);
 }
+
+}  // namespace
+
+SpecialLook specialLook(Special s) { return colors(specialSpec(s).look); }
 
 void drawShot(gfx::Canvas& canvas, const Shot& s, std::uint32_t tick) {
     const SpecialSpec& sp = specialSpec(s.kind);
@@ -713,6 +829,8 @@ void drawShot(gfx::Canvas& canvas, const Shot& s, std::uint32_t tick) {
             break;
     }
 }
+
+namespace {
 
 // Midpoint circles keep the wavefront continuous even at small radii.
 void ring(gfx::Canvas& canvas, int x, int y, int radius, gfx::Color color) {
@@ -918,12 +1036,11 @@ void drawCast(gfx::Canvas& canvas, const Fight& fight) {
     }
 }
 
-void drawImpact(gfx::Canvas& canvas, const Fight& fight) {
-    const Special special = fight.effect();
+}  // namespace
+
+void drawImpact(gfx::Canvas& canvas, Special special, int ticksLeft, int x, int dir) {
     const Colors c = colors(specialSpec(special).look);
-    const int age = kEffectTicks - fight.effectTicks();
-    const int x = fight.effectX();
-    const int dir = fight.effectDir();
+    const int age = kEffectTicks - ticksLeft;
     const int y = kGroundY - 44;
     const gfx::Color white = gfx::hex(0xFFFAEF);
     if (age < 10) ring(canvas, x, y, 4 + age * 4, white);
@@ -1032,17 +1149,15 @@ void drawImpact(gfx::Canvas& canvas, const Fight& fight) {
     }
 }
 
-}  // namespace
-
 void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = fight.fighter(i);
-        const int top = kGroundY - f.height() - artPx(f.art->height) + 10;
-        const int head = kGroundY - f.height() - 80;
+        const int top = kGroundY - f.height() - artPx(*f.art, f.art->height) + 10;
+        const int head = kGroundY - f.height() - artPx(*f.art, 54);
         const int dir = f.facingRight ? 1 : -1;
         // Frozen: an ice block around the fighter.
         if (f.frozen > 0) {
-            const int w = 52;
+            const int w = artPx(*f.art, 35);
             const int x = f.x - w / 2;
             frame(canvas, x, top, w, kGroundY - top, kIce);
             frame(canvas, x + 2, top + 2, w - 4, kGroundY - top - 4, kIceDeep);
@@ -1110,7 +1225,9 @@ void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
         if (s.active) drawShot(canvas, s, tick);
     }
     if (fight.superFlash() > 0) drawCast(canvas, fight);
-    if (fight.effectTicks() > 0) drawImpact(canvas, fight);
+    if (fight.effectTicks() > 0) 
+        drawImpact(canvas, fight.effect(), fight.effectTicks(), fight.effectX(),
+                   fight.effectDir());
 }
 
 }  // namespace raafn

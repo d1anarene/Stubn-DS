@@ -2,14 +2,16 @@ name: CI
 
 on:
   push:
+    branches: ['**']  # tags: see release.yml
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,12 +46,14 @@ jobs:
           python3 tools/fighters/build_fighters.py assets/fighters --preview build/preview/fighters
           ./build/host/apps/code/code-preview build/preview 2
           ./build/host/apps/home/home-preview build/preview 2
+          ./build/host/apps/studio/studio-preview build/preview 2
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-24.04'
         with:
           name: screen-previews
           path: |
             build/preview/*.png
+            build/preview/studio-session.wav
             build/preview/anim/*
             build/preview/fighters/*
 
@@ -75,6 +79,7 @@ jobs:
           ls -l build/ds/apps/raafn/raafn.nds
           ls -l build/ds/apps/code/code.nds
           ls -l build/ds/apps/home/home.nds
+          ls -l build/ds/apps/studio/studio.nds
       - uses: actions/upload-artifact@v4
         with:
           name: kortnen-ds-rom
@@ -91,3 +96,7 @@ jobs:
         with:
           name: stubn-home-ds-rom
           path: build/ds/apps/home/home.nds
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stubn-studio-ds-rom
+          path: build/ds/apps/studio/studio.nds

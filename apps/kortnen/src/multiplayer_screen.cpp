@@ -239,10 +239,9 @@ void MultiplayerScreen::drawTop(Canvas& canvas, const Context& ctx) const {
     const Language lang = ctx.settings.language;
     art::drawStubeWall(canvas, 160);
     Rect card{20, 14, canvas.width() - 40, 136};
-    canvas.fillRoundRect(card.translated(0, 2), tok::radius::md, col::paperShade);
-    canvas.fillRoundRect(card, tok::radius::md, col::ink);
-    canvas.fillRoundRect(card.inset(1), tok::radius::md - 1, col::white);
-
+    canvas.fillRoundRect(card, 10, tok::evening::line);
+    canvas.fillRoundRect(card.inset(1), 9, tok::evening::night);
+    canvas.hline(42, card.y, 36, tok::evening::mint);
     Text title = Text::Multiplayer;
     std::string body;
     const std::array<std::uint32_t, wattn::kSeats>* tokens = nullptr;
@@ -277,12 +276,12 @@ void MultiplayerScreen::drawTop(Canvas& canvas, const Context& ctx) const {
         case Page::Message: title = message_; break;
         default: break;
     }
-    stubn::gfx::drawTextIn(canvas, font(), tr(lang, title), {card.x, card.y + 8, card.w, 20}, col::red);
-    canvas.hline(card.x + 24, card.y + 32, card.w - 48, col::paperShade);
+    stubn::gfx::drawTextIn(canvas, font(), tr(lang, title), {card.x, card.y + 8, card.w, 20}, tok::evening::mint);
+    canvas.hline(card.x + 24, card.y + 32, card.w - 48, tok::evening::line);
 
     if (tokens) {
         stubn::gfx::drawTextIn(canvas, font(), tr(lang, kModeTexts[static_cast<int>(mode)]),
-                               {card.x, card.y + 38, card.w, 14}, col::inkSoft);
+                               {card.x, card.y + 38, card.w, 14}, tok::evening::muted);
         auto humans = wattn::net::humanSeats(mode);
         for (int s = 0; s < wattn::kSeats; ++s) {
             bool humanSeat = false;
@@ -297,10 +296,10 @@ void MultiplayerScreen::drawTop(Canvas& canvas, const Context& ctx) const {
             for (int i = 0; i < wattn::kSeats; ++i)
                 if ((*tokens)[static_cast<std::size_t>(i)] == me) mySeat = i;
             art::drawTeamMark(canvas, card.x + 23, y + 1, s % 2 == mySeat % 2);
-            stubn::gfx::drawText(canvas, font(), line, card.x + 40, y, col::ink);
+            stubn::gfx::drawText(canvas, font(), line, card.x + 40, y, col::paper);
         }
     } else if (!body.empty()) {
-        stubn::gfx::drawTextIn(canvas, font(), body, {card.x, card.y + 40, card.w, 80}, col::ink);
+        stubn::gfx::drawTextIn(canvas, font(), body, {card.x, card.y + 40, card.w, 80}, col::paper);
     }
 }
 

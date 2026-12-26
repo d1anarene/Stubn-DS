@@ -19,6 +19,16 @@ Physical radio range and input latency remain unverified.
 
 ## Pending
 
+### HW-23 — Alpenglow screens and calls (Wattn protocol 3)
+1. Use matching ROMs on both consoles. Take turns as dealer and Vorhand.
+2. Select a card with the D-pad and A, then try two taps on another deal.
+   Check that two cards with the same rank remain distinguishable.
+3. Each caller should see the exact opposite card before the lead. Check
+   that partners see no card in open or blind play. Verify all five remain.
+4. Confirm opponents on the left and local scores on the right on both systems.
+5. Check menu focus, editor contrast, light controls and arena readability.
+- Result pending
+
 ### HW-1 — Kortnen DS boots on DSi via DSpico (v0.1.0)
 1. Copy `kortnen.nds` to the DSpico microSD card, launch it from the menu.
 2. Expect: title screen on top (logo, suits, plaque "Stubn DS · v0.1.0"), menu
@@ -233,7 +243,7 @@ Physical radio range and input latency remain unverified.
    hit by mistake (note which ones are too close).
 - Result: _not yet tested_
 
-### HW-22 — Raafn Story
+### HW-27 — Raafn Story
 1. Press Right from Duel and confirm with A. Pick a fighter. Leave the first
    chapter open for ten seconds and check the clock still shows 45.
 2. Start the fight by touch. Win two rounds and check the next stage loads
@@ -243,7 +253,7 @@ Physical radio range and input latency remain unverified.
 4. Pick Tatzelwurm and check the boss wears a different costume.
 - Result: _not yet tested_
 
-### HW-23 — Raafn local wireless on two consoles
+### HW-28 — Raafn local wireless on two consoles
 
 1. Launch the same `raafn.nds` on both systems without a router. Choose
    Local wireless on each, pick the same fighter and host on one console.
@@ -255,6 +265,31 @@ Physical radio range and input latency remain unverified.
    Finish the match and accept a rematch. Check health and wins reset.
 5. Exit on one console. The other should pause and report a lost link after
    about five seconds. Swap host roles and play again without rebooting.
+
+### HW-25 — Raafn summit brawl
+1. Play each arena with 3 opponents. Does it stay smooth, also during a Super?
+2. Are the small legends and the coloured pointers easy to follow?
+3. Jump, jump again, then X: the rescue leap brings you back from the edge.
+4. The same with the stylus only.
+5. Stand on the cable car: it carries you, and nobody slips through its roof.
+6. Leave to the title and start a duel: the usual Rosengarten is back.
+- Result pending
+
+### HW-22 — Raafn movement
+1. Run and back off with Hofer, Ötzi and Krampus: three clearly different
+   speeds, feet do not slide, the backstep is easy to tell from the run and
+   from the block. Controls answer at once and do not feel slippery.
+2. Hold ▶, press ↑, then B (and A) while flying: the fighter keeps travelling
+   until the landing. Repeat with all three pressed at once.
+3. Punch and kick out of a run: a short slide, then rest; the run resumes
+   while ▶ is still held.
+4. The same with the D-pad and the touch pads for jump, punch and kick.
+5. Stylus only: hold an arrow, then tap Jump, Schlag or Tritt. The move starts
+   out of the run, and a quarter of a second is enough to reach the pad.
+   Lifting the stylus alone stops at once.
+6. Yeti against Tatzelwurm (the largest sprites): still full speed, no
+   flicker, and the camera keeps both on the screen during running jumps.
+7. The CPU is beatable, but not by running and kicking alone.
 - Result: _not yet tested_
 
 ### HW-20 — Stubn Home against a real home
@@ -276,6 +311,33 @@ Gen2 relay; `home.cfg` as in `docs/apps/stubn-home.md`.
 7. Switch the router off for a moment: the header shows the lost
    connection; *Nochmal* connects again.
 8. Leave it running for 30 minutes: still responsive, no freeze.
+- Result: _not yet tested_
+
+### HW-24 — Alpenglow and Raiffeisen
+1. Select Alpenglow on DSpico. Check the theme preview, grid focus, list
+   contrast and cover position. Try both touch and buttons.
+2. Check all four icons for transparent corners with and without overrides.
+   In coverflow view, check that all four apps show their cover.
+3. In Kortnen, select the Raiffeisen back with both decks. Check the
+   face-down pile and unchanged faces, then reboot and verify persistence.
+- Result pending
+
+### HW-26 — Stubn Studio: sound, microphone and card
+Decides how the studio is built further. Use headphones for steps 4 and 5.
+1. `studio.nds` starts; START plays the demo: tight, no crackling, no gaps,
+   also while tapping steps and changing pages.
+2. *Mehr*: note whether the console line says DSi or DS, and the mixer load
+   (highest) after a minute. Above 70 % is too much.
+3. *Sample*: record a word and a hand clap. Note hiss, hum or crackle; play the
+   pads over several octaves; put the sample on a few steps of track Mic.
+4. *Gesang*: record two minutes over the beat, then listen. Dropouts must be
+   0 / 0; note the longest wait of the card.
+5. Clap along with the kick for a few bars. Note the shift in ms at which the
+   claps sit on the beat, and whether a second take needs the same value.
+6. Switch off and on: song, sample and vocal are still there; `vocal.wav`
+   plays on a computer.
+7. Record a take with the DSi in DS mode or on a DS Lite, if possible, and
+   compare the microphone noise.
 - Result: _not yet tested_
 
 ### HW-6 — Original DS / DS Lite (when available)

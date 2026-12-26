@@ -16,8 +16,8 @@ Follow a trail of ash from the Rosengarten to the Schlern.
 - **Humour without contempt.** Every group and language of South Tyrol
   (German, Italian, Ladin) should be able to laugh along; no ethnic
   caricatures.
-- **Readable on 256×192.** Fighters are drawn at 1.5× from small, crisp
-  pixel art on a stage one and a half screens wide; the camera follows the
+- **Readable on 256×192.** Fighters are drawn at 1.5× (the Yeti and the
+  Tatzelwurm at 1.75×: they are no humans) from small, crisp pixel art on a stage one and a half screens wide; the camera follows the
   fight. Poses read as silhouettes.
 - **Buttons and touch.** D-pad + A/B/R, and the same moves on the touchscreen.
 - Same house rules as Kortnen DS: four languages, original art, fair CPUs,
@@ -27,7 +27,8 @@ Follow a trail of ash from the Rosengarten to the Schlern.
 
 | Action | Buttons | Touch |
 | --- | --- | --- |
-| Walk / back off | ◀ ▶ | arrow pads (hold) |
+| Run / guarded backstep | ◀ ▶ | arrow pads (hold) |
+| Running jump | ◀ ▶ + ↑ | arrow, then Jump |
 | Punch (*Watschn*) | A | "Schlag" |
 | Kick | B | "Tritt" |
 | Special | X | "Spezial 1" |
@@ -43,7 +44,37 @@ Crouching ducks a standing punch and guards against low attacks. A standing kick
 can catch a crouching opponent. A low attack slips past a standing guard.
 Jump early enough to clear a sweep.
 Tap the next move just before the current one ends to queue it. The game keeps
-the latest jump or attack press for up to six frames.
+the latest attack press and a jump press for up to six frames. If both wait,
+the jump goes first and the attack follows as soon as the fighter is in the air.
+
+### Movement
+
+| Walking speed | Forward | Back |
+| --- | --- | --- |
+| slow (Hofer, Yeti, Salvan, Tatzelwurm) | 3 px/frame | 2 px/frame |
+| normal | 3.75 px/frame | 2.5 px/frame |
+| fast (Krampus, Dolasilla) | 4.5 px/frame | 3 px/frame |
+
+- **Ground:** full speed on the third frame, a stop within 6 pixels.
+  Turning round, blocking and crouching answer at once.
+- **Backing off** has its own move: leaning away, guard up, short steps. It only
+  looks like a guard; to block, hold Block.
+- **Jumps** carry the speed of the run until the landing, also during a punch
+  or kick. A jump from a standstill goes straight up. In the air ◀ ▶ brake or
+  steer a little (up to 2 px/frame).
+- **Running punches and kicks** slide on for about ten frames (10 to 25 pixels
+  forward, 4 to 11 back). Low attacks stay planted. A direction that is still
+  held resumes on the first free frame.
+- A hit, ice, a daze or a throw ends all momentum.
+- **Stylus alone:** a jump, punch or kick tapped within 15 frames (a quarter
+  of a second) after leaving an arrow pad starts out of the run. Lifting the
+  stylus without a tap stops as usual.
+
+The clips are timed to these speeds: one step in the art, times the drawing
+scale, is what the fighter covers meanwhile, so a planted foot stays put. If
+you change a speed (`groundSpeed` in `fight.hpp`), change the times in
+`assets/fighters/<id>/poses/moves.txt` too; a test compares them.
+`raafn-preview` draws film strips with ground marks (`raafn-move-<id>.png`).
 
 ### Specials, ultimate and combos
 
@@ -91,7 +122,7 @@ A **character select** (a grid of portraits: tap to pick, tap again or
 *Auswählen* to fight) comes before every duel and training session. In
 duels the CPU sends the legends in turn: a win brings the next one, ending
 with the Tatzelwurm; a defeat the rematch. The CPU uses only what a player
-sees: it ducks shots, walks out from under hail clouds, uses its specials
+sees: it ducks shots, guards against jump-ins, meets runners with a kick, walks out from under hail clouds, uses its specials
 when the spacing suits them and fires its ultimate when its meter is full.
 
 ## Roster ideas (first proposal)
@@ -183,12 +214,14 @@ the action. If the link drops, return to the lobby and host again.
 
 ## Technology
 
-- `apps/raafn/`: platform-independent `App`, `Fight` rules (integer pixels,
-  one update per frame), stage drawing; DS entry point and desktop preview.
+- `apps/raafn/`: platform-independent `App`, `Fight` rules (integer pixels
+  plus a fixed-point remainder, one update per frame), stage drawing; DS entry point and desktop preview.
 - Fighters are text pixel art in `assets/fighters/<id>/`: body parts are
   combined into poses at build time by `tools/fighters/build_fighters.py`
   (paper-doll), poses into moves. The runtime copies full frames and mirrors
   them for a fighter facing left. Second costume by palette swap.
+- `tools/fighters/derive_steps.py` made the in-between running steps and the
+  backstep from each legend's finished poses; the results are ordinary poses.
 - Shared tooling with the card decks: `tools/pixelart/pixelart.py`.
 
 - Raafn and Kortnen share the local radio interface in `packages/net` and
@@ -197,3 +230,32 @@ the action. If the link drops, return to the lobby and host again.
   and eight inputs. Both consoles buffer three frames of input and replay
   recent inputs to cover lost packets. The simulation waits for missing
   inputs and stops if the two game states disagree.
+
+## Summit brawl ("Gipfelsturm")
+
+A mode of its own next to the duel, with the same legends and controls: up to
+three CPU opponents on floating platforms. Code: `brawl.cpp` (rules),
+`brawl_cpu.cpp`, `brawl_draw.cpp`, `app_brawl.cpp` (screens).
+
+- **Damage counts up** in percent. The more a legend has, the further every hit
+  sends it. Whoever leaves the arena loses one of three lives; the last one left
+  wins. After three minutes, lives and then damage decide.
+- **Jumping:** jump again in the air. After that, Special is a *rescue leap*
+  (or Up + Special at any time); then only steering is left until the landing.
+  Ledges just missed are climbed unless the player steers away.
+- **Wooden ledges:** jump up through them, hold Down to drop. Down also falls
+  faster.
+- **Strikes:** Punch is quick and weak, Kick sends far, the low kick sends up.
+- **Guard** wears down while held and with every hit; when it breaks, its owner
+  is dazed.
+- **Super** strikes everyone nearby instead of a single opponent.
+- After a fall nobody can be hit for two seconds, or until they strike.
+
+| Arena | Platforms |
+|---|---|
+| Rosengarten | one island, three ledges |
+| Seilbahn | a broad summit, a ledge, and the cabin that carries riders out over the edge |
+| Reschensee | two shores and the drowned church tower between them |
+
+Legends are drawn at half their size in the duel and run at half its speed, so
+the steps still match the ground. Heavy legends fly less far.
