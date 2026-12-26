@@ -254,18 +254,47 @@ int defaultNote(int track) {
     }
 }
 
-Pattern demoPattern() {
-    Pattern p;
-    for (int s : {0, 4, 8, 12}) p.notes[0][s] = 60;
-    for (int s : {4, 12}) p.notes[1][s] = 60;
-    for (int s : {2, 6, 10, 14, 15}) p.notes[2][s] = 60;
-    p.notes[3][12] = 60;
-    constexpr std::uint8_t bass[kSteps] = {33, 0, 33, 0, 0, 33, 0, 36, 29, 0, 29, 0, 0, 31, 0, 31};
-    constexpr std::uint8_t lead[kSteps] = {69, 0, 0, 72, 0, 0, 76, 0, 77, 0, 0, 76, 0, 74, 0, 71};
-    for (int s = 0; s < kSteps; ++s) p.notes[4][s] = bass[s], p.notes[5][s] = lead[s];
-    p.notes[6][0] = 57;
-    p.notes[6][8] = 53;
-    return p;
+void clearSong(Engine& engine) {
+    for (Pattern& p : engine.patterns) p = Pattern{};
+    engine.song.length = 1;
+    for (std::uint8_t& b : engine.song.bars) b = 0;
+}
+
+void loadDemo(Engine& engine) {
+    clearSong(engine);
+    const auto line = [](Pattern& p, int track, const std::uint8_t(&notes)[kSteps]) {
+        for (int s = 0; s < kSteps; ++s) p.notes[track][s] = notes[s];
+    };
+    const auto drum = [](Pattern& p, int track, std::initializer_list<int> steps) {
+        for (int s : steps) p.notes[track][s] = kBaseNote;
+    };
+    // A: the groove, A minor and F.
+    Pattern& a = engine.patterns[0];
+    drum(a, 0, {0, 4, 8, 12});
+    drum(a, 1, {4, 12});
+    drum(a, 2, {2, 6, 10, 14, 15});
+    drum(a, 3, {12});
+    line(a, 4, {33, 0, 33, 0, 0, 33, 0, 36, 29, 0, 29, 0, 0, 31, 0, 31});
+    line(a, 5, {69, 0, 0, 72, 0, 0, 76, 0, 77, 0, 0, 76, 0, 74, 0, 71});
+    line(a, 6, {57, 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 0, 0, 0});
+    // B: answers with C and G, and a fill at the end.
+    Pattern& b = engine.patterns[1];
+    drum(b, 0, {0, 4, 8, 12});
+    drum(b, 1, {4, 12, 14, 15});
+    drum(b, 2, {2, 6, 10});
+    drum(b, 3, {4, 12});
+    line(b, 4, {36, 0, 36, 0, 0, 36, 0, 38, 31, 0, 31, 0, 0, 31, 0, 32});
+    line(b, 5, {79, 0, 0, 76, 0, 0, 72, 0, 74, 0, 0, 71, 0, 74, 0, 0});
+    line(b, 6, {60, 0, 0, 0, 0, 0, 0, 0, 55, 0, 0, 0, 0, 0, 0, 0});
+    // C: the intro.
+    Pattern& c = engine.patterns[2];
+    drum(c, 0, {0, 8});
+    drum(c, 2, {2, 6, 10, 14});
+    line(c, 4, {33, 0, 0, 0, 0, 0, 0, 0, 29, 0, 0, 0, 0, 0, 31, 0});
+    line(c, 6, {57, 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 0, 0, 0});
+    constexpr std::uint8_t order[] = {2, 2, 0, 0, 1, 0, 1, 1};
+    for (int i = 0; i < 8; ++i) engine.song.bars[i] = order[i];
+    engine.song.length = 8;
 }
 
 }  // namespace studio

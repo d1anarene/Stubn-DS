@@ -97,6 +97,15 @@ int main(int argc, char** argv) {
     c.frames(250);
     c.press(ui::kButtonStart);
 
+    // The song, from its third bar.
+    c.press(ui::kButtonSelect);
+    c.press(ui::kButtonRight);
+    c.press(ui::kButtonRight);
+    c.press(ui::kButtonStart);
+    c.frames(330);
+    ok &= c.save(dir + "/studio-song.png", scale);
+    c.press(ui::kButtonStart);
+
     // Sampling.
     c.press(ui::kButtonSelect);
     c.press(ui::kButtonX);

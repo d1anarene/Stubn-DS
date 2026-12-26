@@ -54,8 +54,8 @@ TEST(steps_land_on_the_exact_sample_without_drift) {
     for (int bpm : {60, 97, 120, 173, 200}) {
         Rig rig;
         rig.engine->setBpm(bpm);
-        for (int s = 0; s < kSteps; ++s) rig.engine->pattern.notes[0][s] = kBaseNote;
-        rig.engine->play(false);
+        for (int s = 0; s < kSteps; ++s) rig.engine->patterns[0].notes[0][s] = kBaseNote;
+        rig.engine->play({});
         rig.render(static_cast<int>(kOutputRate) * 60);
         const std::vector<int> on = rig.onsets();
         // One minute: 4 steps per beat, and maybe the first of the next.
@@ -73,8 +73,8 @@ TEST(block_size_does_not_change_the_sound) {
     for (int block : {512, 1, 37, 1008}) {
         Rig rig;
         for (int t = 0; t < kMicTrack; ++t) rig.engine->instruments[t] = kitInstrument(t);
-        rig.engine->pattern = demoPattern();
-        rig.engine->play(false);
+        loadDemo(*rig.engine);
+        rig.engine->play({});
         rig.render(40000, block);
         if (first.empty()) first = rig.out;
         CHECK(first == rig.out);
@@ -85,9 +85,9 @@ TEST(demo_is_loud_but_does_not_clip) {
     buildKit();
     Rig rig;
     for (int t = 0; t < kMicTrack; ++t) rig.engine->instruments[t] = kitInstrument(t);
-    rig.engine->pattern = demoPattern();
-    rig.engine->play(false);
-    rig.render(static_cast<int>(kOutputRate) * 5);
+    loadDemo(*rig.engine);
+    rig.engine->play({.song = true});  // Every pattern of the demo
+    rig.render(static_cast<int>(kOutputRate) * 18);
     int peak = 0;
     int clipped = 0;
     for (std::int16_t s : rig.out) {
@@ -120,7 +120,7 @@ TEST(count_in_comes_before_the_song) {
     buildKit();
     Rig rig;
     rig.engine->setBpm(120);
-    rig.engine->play(true);
+    rig.engine->play({.song = true, .countIn = true});
     rig.render(1000);
     CHECK_EQ(rig.engine->step(), -16);
     CHECK(!rig.engine->songStarted());
@@ -135,8 +135,8 @@ TEST(stop_goes_quiet_within_milliseconds) {
     buildKit();
     Rig rig;
     for (int t = 0; t < kMicTrack; ++t) rig.engine->instruments[t] = kitInstrument(t);
-    rig.engine->pattern = demoPattern();
-    rig.engine->play(false);
+    loadDemo(*rig.engine);
+    rig.engine->play({});
     rig.render(3000);
     CHECK(rig.engine->activeVoices() > 0);
     rig.engine->stop();
@@ -154,9 +154,9 @@ TEST(extreme_songs_stay_in_bounds) {
     rig.engine->setBpm(kMaxBpm);
     for (int t = 0; t < kTracks; ++t)
         for (int s = 0; s < kSteps; ++s)
-            rig.engine->pattern.notes[t][s] =
+            rig.engine->patterns[0].notes[t][s] =
                 static_cast<std::uint8_t>(s % 2 == 0 ? kHighestNote : kLowestNote);
-    rig.engine->play(false);
+    rig.engine->play({});
     rig.render(static_cast<int>(kOutputRate) * 4);  // The sanitizers watch.
     CHECK(rig.engine->activeVoices() <= Engine::kVoices);
 }
@@ -167,12 +167,53 @@ TEST(tape_plays_at_its_song_position_and_survives_a_slow_card) {
     // A click at microphone sample 5000, and only 6000 of 20000 delivered.
     for (std::uint32_t i = 0; i < 6000; ++i) tape.put(i, i == 5000 ? 20000 : 0);
     tape.commitWrite(6000);
-    rig.engine->play(false, 20000, 4096);
+    rig.engine->play({.song = true, .tapeEnd = 20000});
     rig.render(16000);
     CHECK_EQ(int{rig.out[2 * 10000]}, 20000);
     CHECK_EQ(int{rig.out[2 * 9990]}, 0);
     CHECK(rig.engine->tapeUnderruns() > 3900);
     CHECK_EQ(tape.readPos(), 8000u);  // Still in time with the song.
+}
+
+TEST(song_plays_its_bars_in_order_and_stops) {
+    Rig rig;
+    // Pattern p has p + 1 notes, so counting onsets reveals the bar.
+    for (int p = 0; p < 4; ++p)
+        for (int s = 0; s <= p; ++s) rig.engine->patterns[p].notes[0][s] = kBaseNote;
+    const int order[] = {2, 0, 3, 3, 1};
+    for (int i = 0; i < 5; ++i) rig.engine->song.bars[i] = static_cast<std::uint8_t>(order[i]);
+    rig.engine->song.length = 5;
+    rig.engine->setSongEnd(5 * kSteps);
+    const int bar = static_cast<int>(rig.engine->framesTo(kSteps));
+    for (int from : {0, 2}) {
+        rig.out.clear();
+        rig.engine->play({.song = true, .bar = from});
+        rig.render(bar * 7);
+        int count[7] = {};
+        for (int f : rig.onsets()) ++count[(f + 100) / bar];
+        for (int i = 0; i < 7; ++i) CHECK_EQ(count[i], i + from < 5 ? order[i + from] + 1 : 0);
+        CHECK(!rig.engine->playing());
+    }
+}
+
+TEST(loop_changes_pattern_at_the_next_bar) {
+    Rig rig;
+    rig.engine->patterns[1].notes[0][0] = kBaseNote;
+    rig.engine->play({});
+    rig.render(1000);
+    rig.engine->setLoopPattern(1);
+    CHECK_EQ(rig.engine->playingPattern(), 0);
+    rig.render(static_cast<int>(rig.engine->framesTo(kSteps)));
+    CHECK_EQ(rig.engine->playingPattern(), 1);
+    CHECK_EQ(rig.onsets().size(), std::size_t{1});
+}
+
+TEST(long_songs_do_not_overflow_the_clock) {
+    Rig rig;
+    rig.engine->setBpm(kMinBpm);
+    const std::uint64_t exact = std::uint64_t{kBusClock} * 15 * kMaxBars * kSteps / 60 / 1024;
+    const std::uint32_t frames = rig.engine->framesTo(kMaxBars * kSteps);
+    CHECK(frames <= exact && exact - frames < 8);
 }
 
 TEST_MAIN()

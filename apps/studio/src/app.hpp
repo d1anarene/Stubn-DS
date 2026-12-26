@@ -28,7 +28,7 @@ struct Redraw {
 
 class App {
 public:
-    enum class Page { Beat, Sample, Vocal, Setup, Count };
+    enum class Page { Beat, Song, Sample, Vocal, Setup, Count };
     enum class Mic { Off, Sampling, Arming, Vocal };
 
     /// `engine` is the one the sound interrupt renders. `dataDir`: folder for
@@ -43,6 +43,8 @@ public:
     Language language() const { return lang_; }
     int track() const { return track_; }
     int cursor() const { return cursor_; }
+    int pattern() const { return pattern_; }
+    int bar() const { return bar_; }
     const MicSample& sample() const { return sample_; }
     std::uint32_t vocalLength() const { return player_.length(); }
     bool vocalOn() const { return vocalOn_; }
@@ -54,15 +56,25 @@ public:
     static constexpr std::uint32_t kMaxVocal = kMicRate * 600;
 
     // Layout (bottom screen), for touch and tests.
-    static gfx::Rect tab(int i) { return {2 + i * 63, 2, 61, 26}; }
+    static gfx::Rect tab(int i) { return {2 + i * 51, 2, 49, 26}; }
     static gfx::Rect trackButton(int t) { return {4 + t * 31, 32, 30, 26}; }
     static gfx::Rect stepButton(int s) { return {4 + (s % 8) * 31, 62 + (s / 8) * 37, 30, 35}; }
     static gfx::Rect noteDown() { return {4, 137, 26, 25}; }
     static gfx::Rect noteUp() { return {94, 137, 26, 25}; }
     static gfx::Rect tempoDown() { return {132, 137, 26, 25}; }
     static gfx::Rect tempoUp() { return {226, 137, 26, 25}; }
-    static gfx::Rect playButton() { return {4, 165, 138, 25}; }
-    static gfx::Rect clearButton() { return {146, 165, 106, 25}; }
+    static gfx::Rect playButton() { return {4, 165, 72, 25}; }
+    static gfx::Rect patternDown() { return {80, 165, 26, 25}; }
+    static gfx::Rect patternUp() { return {146, 165, 26, 25}; }
+    static gfx::Rect clearButton() { return {176, 165, 76, 25}; }
+    /// Song page: 32 bars at a time.
+    static constexpr int kBarsShown = 32;
+    static gfx::Rect barButton(int i) { return {4 + (i % 8) * 31, 31 + (i / 8) * 27, 30, 26}; }
+    static gfx::Rect letterButton(int p) { return {4 + p * 31, 141, 30, 24}; }
+    static gfx::Rect songPlay() { return {4, 167, 92, 24}; }
+    static gfx::Rect barInsert() { return {100, 167, 42, 24}; }
+    static gfx::Rect barDelete() { return {146, 167, 42, 24}; }
+    static gfx::Rect barPage() { return {192, 167, 60, 24}; }
     static gfx::Rect padButton(int i) { return {4 + (i % 6) * 42, 34 + (i / 6) * 42, 38, 40}; }
     static gfx::Rect octaveDown() { return {4, 122, 38, 28}; }
     static gfx::Rect octaveUp() { return {214, 122, 38, 28}; }
@@ -72,13 +84,14 @@ public:
     static gfx::Rect vocalToggle() { return {130, 78, 122, 34}; }
     static gfx::Rect offsetDown() { return {4, 118, 38, 30}; }
     static gfx::Rect offsetUp() { return {214, 118, 38, 30}; }
-    static gfx::Rect setupItem(int i) { return {24, 44 + i * 40, 208, 34}; }
-    static constexpr int kSetupItems = 3;
+    static gfx::Rect setupItem(int i) { return {24, 34 + i * 31, 208, 28}; }
+    static constexpr int kSetupItems = 5;
 
 private:
     enum class Notice { None, Quiet, Ready, NoMic, CardError };
 
     void updateBeat(const stubn::ui::InputFrame& in);
+    void updateSong(const stubn::ui::InputFrame& in);
     void updateSample(const stubn::ui::InputFrame& in);
     void updateVocal(const stubn::ui::InputFrame& in);
     void updateSetup(const stubn::ui::InputFrame& in);
@@ -91,7 +104,18 @@ private:
     void changeNote(int delta);
     void changeTempo(int delta);
     void clearTrack();
-    void startSong(bool countIn = false);
+    void selectPattern(int p);
+    void copyPattern();
+    void pastePattern();
+    void setBar(int pattern);
+    void insertBar();
+    void deleteBar();
+    void moveBar(int to);
+    enum class Start { Loop, Song, Take };
+    void start(Start what, int bar = 0);
+    void updateSongEnd();
+    Pattern& shown() { return engine_.patterns[pattern_]; }
+    const Pattern& shown() const { return engine_.patterns[pattern_]; }
     void stopSong();
     void togglePlay();
     void playPad(int pad);
@@ -99,6 +123,7 @@ private:
     void toggleVocalTake();
     void finishVocal();
     void setOffset(int ms);
+    std::int32_t offsetSamples() const { return offsetMs_ * static_cast<int>(kMicRate) / 1000; }
     void setupAction(int item);
 
     void songChanged() {
@@ -112,6 +137,7 @@ private:
 
     void drawTop(gfx::Canvas& c) const;
     void drawTopBeat(gfx::Canvas& c) const;
+    void drawTopSong(gfx::Canvas& c) const;
     void drawTopSample(gfx::Canvas& c) const;
     void drawTopVocal(gfx::Canvas& c) const;
     void drawTopSetup(gfx::Canvas& c) const;
@@ -133,11 +159,19 @@ private:
     Redraw dirty_{true, true};
     int track_ = 0;
     int cursor_ = 0;
+    int pattern_ = 0;  ///< Shown and edited on the Beat page.
+    Pattern copied_;
+    bool hasCopy_ = false;
+    int bar_ = 0;                       ///< Song cursor; the song's length means "after the end".
     std::uint8_t brush_[kTracks] = {};  ///< Note for new steps.
     int pad_ = 0;
     int octave_ = 4;
     int setupFocus_ = 0;
+    int confirm_ = -1;       ///< Setup item waiting for a second press.
     bool wantPlay_ = false;  ///< The song runs, or is about to.
+    bool tapeOn_ = false;    ///< The vocal is part of this playback.
+    int startBar_ = 0;
+    bool recordingTake_ = false;
     std::uint32_t runBefore_ = 0;
     bool vocalOn_ = true;
     int offsetMs_ = 0;

@@ -13,6 +13,8 @@ namespace studio {
 
 inline constexpr int kTracks = 8;
 inline constexpr int kSteps = 16;
+inline constexpr int kPatterns = 8;
+inline constexpr int kMaxBars = 64;
 inline constexpr int kMicTrack = 7;
 inline constexpr int kMinBpm = 60;
 inline constexpr int kMaxBpm = 200;
@@ -48,6 +50,12 @@ struct Pattern {
     std::uint8_t notes[kTracks][kSteps] = {};
 };
 
+/// The order in which the song plays the patterns, one per bar.
+struct Arrangement {
+    std::uint8_t bars[kMaxBars] = {};
+    volatile int length = 1;  ///< 1..kMaxBars
+};
+
 class Engine {
 public:
     static constexpr int kVoices = 12;
@@ -58,15 +66,31 @@ public:
     Engine();
 
     // --- Main program ---------------------------------------------------
-    Pattern pattern;
+    Pattern patterns[kPatterns];
+    Arrangement song;
     Instrument instruments[kTracks];
 
     void setBpm(int bpm);
     int bpm() const { return bpm_; }
 
-    /// Starts the song from the top. With a count-in, a bar of clicks comes
-    /// first. `tapeEnd` is the length of the vocal track in `tape` (0: none).
-    void play(bool countIn, std::uint32_t tapeEnd = 0, std::int32_t tapeGainQ12 = 4096);
+    struct Start {
+        bool song = false;     ///< Play the arrangement; else loop one pattern.
+        bool countIn = false;  ///< A bar of clicks first; then `bar` must be 0.
+        int bar = 0;           ///< First bar of the song.
+        /// End of the vocal track in `tape`, in samples since the top of the
+        /// song. 0: none.
+        std::uint32_t tapeEnd = 0;
+        std::int32_t tapeGainQ12 = 4096;
+    };
+    void play(const Start& start);
+    /// The pattern to loop. While playing it changes at the next bar.
+    void setLoopPattern(int pattern) { loopPattern_ = pattern; }
+    /// Step at which the song stops by itself; 0: repeats until stop().
+    void setSongEnd(int step) { songEnd_ = step; }
+    /// Output frames from the top of the song to `step`.
+    std::uint32_t framesTo(int step) const {
+        return (stepLength_ * static_cast<std::uint32_t>(step)) >> 8;
+    }
     void stop();
     /// Plays a note right away (pads, previews).
     void trigger(int track, int note);
@@ -74,11 +98,15 @@ public:
     bool playing() const { return playing_; }
     /// -16..-1 during the count-in, then steps since the song began.
     int step() const { return step_; }
+    /// The pattern sounding now; only meaningful while playing.
+    int playingPattern() const { return playingPattern_; }
+    bool playingSong() const { return songMode_; }
     /// Rendered frames since power-on. render() runs ahead of the speaker.
     std::uint32_t rendered() const { return rendered_; }
     /// The song's first beat has been rendered; songStart() is valid.
     bool songStarted() const { return songStarted_; }
-    /// Value of rendered() at the song's first beat.
+    /// Value of rendered() at the song's first beat. If playback began at a
+    /// later bar, this is when that beat would have been.
     std::uint32_t songStart() const { return songStart_; }
 
     /// Counts started songs: play() has taken effect once this changes.
@@ -111,11 +139,12 @@ private:
         int track = 0;
         Stage stage = Stage::Off;
     };
-    enum class Kind : std::uint8_t { Play, CountIn, Stop, Note };
+    enum class Kind : std::uint8_t { Play, Stop, Note };
     struct Command {
         Kind kind;
         std::uint8_t track;
         std::uint8_t note;
+        Start start{};
     };
 
     void push(Command c);
@@ -140,14 +169,17 @@ private:
     int control_ = 0;
     volatile bool playing_ = false;
     volatile bool songStarted_ = false;
+    volatile bool songMode_ = false;
     volatile int step_ = 0;
+    volatile int loopPattern_ = 0;
+    volatile int playingPattern_ = 0;
+    volatile int songEnd_ = 0;
     volatile std::uint32_t rendered_ = 0;
     volatile std::uint32_t songStart_ = 0;
 
     volatile std::uint32_t runs_ = 0;
-    volatile std::uint32_t nextTapeEnd_ = 0;
     volatile std::uint32_t tapeEnd_ = 0;
-    volatile std::int32_t tapeGain_ = 0;
+    std::int32_t tapeGain_ = 0;
     volatile std::uint32_t tapeUnderruns_ = 0;
 };
 

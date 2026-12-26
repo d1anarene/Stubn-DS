@@ -53,17 +53,16 @@ void Engine::push(Command c) {
     commandWrite_ = w + 1;
 }
 
-void Engine::play(bool countIn, std::uint32_t tapeEnd, std::int32_t tapeGainQ12) {
+void Engine::play(const Start& start) {
     muteTape();
-    nextTapeEnd_ = tapeEnd;
-    tapeGain_ = tapeGainQ12;
-    push({countIn ? Kind::CountIn : Kind::Play, 0, 0});
+    push({Kind::Play, 0, 0, start});
 }
+
 void Engine::stop() {
-    push({Kind::Stop, 0, 0});
+    push({Kind::Stop, 0, 0, {}});
 }
 void Engine::trigger(int track, int note) {
-    push({Kind::Note, static_cast<std::uint8_t>(track), static_cast<std::uint8_t>(note)});
+    push({Kind::Note, static_cast<std::uint8_t>(track), static_cast<std::uint8_t>(note), {}});
 }
 
 int Engine::activeVoices() const {
@@ -78,12 +77,13 @@ void Engine::runCommands() {
         commandRead_ = commandRead_ + 1;
         switch (c.kind) {
             case Kind::Play:
-            case Kind::CountIn:
                 songStarted_ = false;
-                step_ = (c.kind == Kind::CountIn ? -kCountInSteps : 0) - 1;
+                songMode_ = c.start.song;
+                step_ = (c.start.countIn ? -kCountInSteps : c.start.bar * kSteps) - 1;
                 untilStep_ = 0;
                 tapeUnderruns_ = 0;
-                tapeEnd_ = nextTapeEnd_;
+                tapeGain_ = c.start.tapeGainQ12;
+                tapeEnd_ = c.start.tapeEnd;
                 playing_ = true;
                 runs_ = runs_ + 1;
                 break;
@@ -108,10 +108,21 @@ void Engine::fireStep() {
         if (s % 4 == 0) startVoice(kTracks, click_, s == -kCountInSteps ? 72 : 60);
         return;
     }
-    if (s == 0) {
-        songStart_ = rendered_;
+    if (songMode_ && songEnd_ != 0 && s >= songEnd_) {
+        // The last notes ring out.
+        playing_ = false;
+        songStarted_ = false;
+        tapeEnd_ = 0;
+        return;
+    }
+    if (!songStarted_) {
+        songStart_ = rendered_ - framesTo(s);
         songStarted_ = true;
     }
+    // Bars start with a new pattern; edits within a bar are heard at once.
+    if (s % kSteps == 0)
+        playingPattern_ = songMode_ ? song.bars[(s / kSteps) % song.length] : loopPattern_;
+    const Pattern& pattern = patterns[playingPattern_];
     for (int t = 0; t < kTracks; ++t) {
         const int note = pattern.notes[t][s % kSteps];
         if (note != 0) startVoice(t, instruments[t], note);

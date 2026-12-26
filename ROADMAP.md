@@ -212,8 +212,9 @@ Guide: `docs/apps/stubn-studio.md`.
 - ✅ Real ROM run in DeSmuME (py-desmume): boots, plays, buttons and touch;
   sound identical to the desktop mixer
 - ⏳ Microphone, card speed and DSi mode on hardware (HW-26)
-- ⏳ Then: several patterns and song arrangement, piano roll, mixer page,
-  effects, sample slicing, WAV export
+- ✅ Eight patterns, songs of up to 64 bars, playback from any bar with the
+  vocal in place
+- ⏳ Then: piano roll, mixer page, effects, sample slicing, WAV export
 
 ## M6 — Polish and more games 💤
 - Animation, sound, accessibility passes

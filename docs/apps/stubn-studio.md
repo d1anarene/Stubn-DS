@@ -3,19 +3,24 @@
 A small music studio: a step sequencer with built-in sounds, a sampler for the
 microphone, and one long vocal track that is streamed from the SD card.
 
-**Status: prototype.** It exists to find out whether the DS and DSi can do
-this well (HW-26) before more is built on top.
+**Status: first version, not yet tried on a console** (HW-26, HW-27).
 
 ## Pages (SELECT or the tabs)
 
 | Page | What it does | Buttons |
 | --- | --- | --- |
-| **Beat** | One bar of 16 steps on 8 tracks: kick, snare, hi-hat, clap, bass, lead, pad and your sample | D-pad step, A on/off, X / Y note, L / R track, B + left/right tempo, B + A clear track |
+| **Beat** | Eight patterns, A to H: one bar of 16 steps on 8 tracks (kick, snare, hi-hat, clap, bass, lead, pad and your sample). START loops the pattern; choosing another one switches at the next bar | D-pad step, A on/off, X / Y note, L / R track, B + left/right tempo, B + A clear track, B + L / R pattern, B + down/up copy/paste |
+| **Song** | Up to 64 bars, each playing one pattern. Tap a bar, then letters. The top screen shows the whole song with the vocal below it | D-pad bar, X / Y its pattern, A insert, B delete, L / R start/end, START plays from the bar |
 | **Sample** | Records up to 4 seconds, cuts the silence, makes it loud, and plays it on 12 pads | X record/stop, D-pad pad, A play, L / R octave |
 | **Vocal** | Records over the song after a one-bar count-in, up to 10 minutes; a new take replaces the old one | X record/stop, A on/off, left/right shift in 5 ms steps |
-| **More** | Language, new song, demo; the top screen shows mixer load, card speed and dropouts | D-pad, A |
+| **More** | Language, copy and paste pattern, new song, demo; the top screen shows mixer load, card speed and dropouts | D-pad, A |
 
-START plays and stops on every page. Use headphones for vocals, or the
+START plays and stops on every page: the song on *Song* and *Vocal*, otherwise
+the pattern without the vocal. The song ends after its last bar. It goes on
+from the top while a take is recorded, or up to the bar in which a longer
+vocal ends.
+
+Use headphones for vocals, or the
 microphone records the beat as well.
 
 ## Files

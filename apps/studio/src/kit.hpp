@@ -15,8 +15,11 @@ Instrument kitInstrument(int track);
 /// Metronome for the count-in.
 Instrument kitClick();
 
-/// A short demo groove, so the first press of Play makes music.
-Pattern demoPattern();
+/// Patterns A to C and an eight-bar song, so the first press of Play makes
+/// music.
+void loadDemo(Engine& engine);
+/// Empties all patterns; the song is one bar of pattern A.
+void clearSong(Engine& engine);
 /// Note a track starts with when a step is switched on.
 int defaultNote(int track);
 /// Tracks where the note matters (not the drums).

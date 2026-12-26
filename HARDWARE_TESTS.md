@@ -301,6 +301,16 @@ Decides how the studio is built further. Use headphones for steps 4 and 5.
    compare the microphone noise.
 - Result: _not yet tested_
 
+### HW-27 — Stubn Studio: patterns and songs
+1. *Beat*: while the demo loops, switch between A, B and C with < > and B + L / R.
+   The change comes on the next bar without a gap or a double hit.
+2. *Song*: the demo plays its eight bars and stops; the end rings out.
+3. Tap a song together with bars and letters; do the same with buttons only.
+4. With a vocal, start from a bar in the middle: the voice sits where it does
+   when playing from the start.
+5. Switch off and on: all patterns and the song are still there.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

@@ -4,14 +4,18 @@
 
 namespace studio {
 
-std::uint32_t TapePlayer::prepare(std::int32_t offset) {
-    engine_.muteTape();
-    engine_.tape.reset();
-    offset_ = offset;
+std::uint32_t TapePlayer::endWith(std::int32_t offset) const {
     const std::int64_t end = static_cast<std::int64_t>(length()) + offset;
-    end_ = end > 0 ? static_cast<std::uint32_t>(end) : 0;
+    return length() > 0 && end > 0 ? static_cast<std::uint32_t>(end) : 0;
+}
+
+std::uint32_t TapePlayer::prepare(std::int32_t offset, std::uint32_t from) {
+    engine_.muteTape();
+    engine_.tape.reset(from);
+    offset_ = offset;
+    end_ = endWith(offset);
     filePos_ = 0;
-    if (end_ == 0 || !reader_.seek(0)) return end_ = 0;
+    if (end_ <= from || !reader_.seek(0)) return end_ = 0;
     pump(Engine::TapeRing::capacity());
     return end_;
 }

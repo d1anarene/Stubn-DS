@@ -9,6 +9,7 @@ enum class Language { German, Italian, English, SouthTyrolean, Count };
 
 enum class Text {
     TabBeat,
+    TabSong,
     TabSample,
     TabVocal,
     TabSetup,
@@ -25,6 +26,10 @@ enum class Text {
     LanguageName,
     HintBeat1,
     HintBeat2,
+    HintBeat3,
+    HintSong1,
+    HintSong2,
+    HintSong3,
     HintSample1,
     HintSample2,
     HintVocal1,
@@ -47,6 +52,10 @@ enum class Text {
     SoundLoad,
     CardSlowest,
     Dropouts,
+    Bar,
+    CopyPattern,
+    PastePattern,
+    ReallyReplace,
     Count,
 };
 

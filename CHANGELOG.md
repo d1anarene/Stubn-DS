@@ -20,8 +20,9 @@
   and jump-ins and uses running jumps.
 - The Yeti and the Tatzelwurm are bigger than people, with a longer reach.
 
-### Stubn Studio (new, prototype)
+### Stubn Studio (new)
 - Step sequencer with eight tracks, seven built-in sounds and a demo song.
+- Eight patterns, chained into songs of up to 64 bars.
 - Sampler: record up to four seconds with the microphone and play it on pads
   or in the beat.
 - Vocal track: record over the song with a count-in, streamed to the SD card.

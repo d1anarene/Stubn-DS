@@ -20,9 +20,9 @@ public:
     static constexpr std::uint32_t capacity() { return kSize; }
 
     /// Only while the interrupt side is idle.
-    void reset() {
-        read_ = 0;
-        write_ = 0;
+    void reset(std::uint32_t pos = 0) {
+        read_ = pos;
+        write_ = pos;
     }
 
     std::uint32_t readPos() const { return read_; }
