@@ -21,6 +21,7 @@ bool applyEntry(Game& game, const LogEntry& e, const MatchSetup& setup) {
         game.startHand();
         return true;
     }
+    if (e.newCards) game.setNewCards(*e.newCards);
     if (game.perspective() >= 0) return game.applyAsReplica(e.seat, e.action, e.hidden, e.trickWinner);
     return game.apply(e.seat, e.action);
 }
@@ -47,17 +48,27 @@ void Match::recordDeal() {
     }
     dealt_.push_back(d);
     dealtPeeks_.push_back(p);
+    better_.emplace_back();
 }
 
 bool Match::push(LogEntry e) {
     const int tricksBefore = game_.trickNumber();
     const int handsBefore = game_.handsPlayed();
+    const bool better = game_.request() == Request::Better && e.action.kind == Action::Kind::Accept;
     if (!applyEntry(game_, e, setup_)) return false;
     if (e.seat == LogEntry::kNextHand) {
         recordDeal();
     } else if (e.action.kind == Action::Kind::Play &&
                (game_.trickNumber() > tricksBefore || game_.handsPlayed() > handsBefore)) {
         e.trickWinner = static_cast<std::int8_t>(game_.lastTrick().winner);  // replicas may need it
+    }
+    if (better) {
+        Deal d{};
+        for (int s : {game_.vorhand(), game_.dealer()}) {
+            const auto cards = game_.hand(s).cards();
+            for (std::size_t i = 0; i < cards.size(); ++i) d[static_cast<std::size_t>(s)][i] = cards[i];
+        }
+        better_.back() = d;
     }
     log_.push_back(e);
     return true;
@@ -70,20 +81,6 @@ std::uint64_t Match::cpuSeed(std::uint64_t matchSeed, std::size_t logIndex, int 
 void Match::addDeal(const Deal& deal, const HandPeeks& peeks) {
     setup_.deals.push_back(deal);
     setup_.peeks.push_back(peeks);
-}
-
-void Match::revealContract(int hand, Rank schlag, Suit trump) {
-    int current = 0;
-    for (LogEntry& e : log_) {
-        if (e.seat == LogEntry::kNextHand) {
-            ++current;
-            continue;
-        }
-        if (current != hand || !e.hidden) continue;
-        if (e.action.kind == Action::Kind::AnnounceSchlag) e.action = Action::schlag(schlag);
-        if (e.action.kind == Action::Kind::AnnounceTrump) e.action = Action::trump(trump);
-        e.hidden = false;
-    }
 }
 
 bool Match::submit(int seat, const Action& action) {

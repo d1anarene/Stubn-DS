@@ -1,5 +1,6 @@
 #include "wattn/advisor.hpp"
 
+#include <algorithm>
 #include <array>
 
 namespace kortnen::wattn {
@@ -21,6 +22,8 @@ Advice adviseBlind(const PlayerView& v) {
     }
     return {Action::play(pick ? *pick : v.hand[0]), Reason::BlindGuess};
 }
+
+Advice adviseTrump(const PlayerView& v, int* strengthOut);
 
 /// How valuable a card is to keep; used to pick what to throw away.
 int keepValue(Card card, const Contract& c, const Rules& rules) {
@@ -81,15 +84,17 @@ Advice adviseSchlag(const PlayerView& v) {
             if (below != Rank::Six) score[static_cast<std::size_t>(below)] += 1;
         }
     }
-    // Holding the Weli and calling it as Schlag makes it the top card.
-    if (count[0] > 0) score[0] += 3;
+    // Holding the Weli and calling it as Schlag makes it the top card, or
+    // the second best where the house rules give it a Guater.
+    const bool weliGuater = v.rules->guater && v.rules->weliGuater != Rank::Six;
+    if (count[0] > 0) score[0] += weliGuater ? 2 : 3;
     int best = static_cast<int>(v.hand.front().rank);
     for (int r = 0; r < cards::kRankCount; ++r) {
         // Prefer higher ranks on ties: their Blinde/trumps are stronger.
         if (count[static_cast<std::size_t>(r)] && score[static_cast<std::size_t>(r)] >= score[static_cast<std::size_t>(best)]) best = r;
     }
     const Rank rank = static_cast<Rank>(best);
-    Reason why = rank == Rank::Six              ? Reason::SchlagWeli
+    Reason why = rank == Rank::Six              ? (weliGuater ? Reason::SchlagWeliRechter : Reason::SchlagWeli)
                  : count[static_cast<std::size_t>(best)] >= 2 ? Reason::SchlagPair
                                                               : Reason::SchlagHigh;
     Card choice = v.hand.front();
@@ -98,6 +103,11 @@ Advice adviseSchlag(const PlayerView& v) {
 }
 
 Advice adviseTrump(const PlayerView& v) {
+    return adviseTrump(v, nullptr);
+}
+
+namespace {
+Advice adviseTrump(const PlayerView& v, int* strengthOut) {
     std::array<int, cards::kSuitCount> score{};
     std::array<Reason, cards::kSuitCount> why{};
     std::array<int, cards::kSuitCount> trumps{};
@@ -127,8 +137,62 @@ Advice adviseTrump(const PlayerView& v) {
         if (value > bestValue || (value == bestValue && c.suit < choice.suit)) choice = c;
     }
     const int best = static_cast<int>(choice.suit);
+    if (strengthOut) *strengthOut = score[static_cast<std::size_t>(best)];
     return {Action::trump(choice), why[static_cast<std::size_t>(best)],
             trumps[static_cast<std::size_t>(best)]};
+}
+
+/// What a hand offers before anything is announced.
+struct HandShape {
+    int sameRank = 0;  ///< Most cards of one rank.
+    int sameSuit = 0;  ///< Most cards of one suit.
+    bool weli = false;
+};
+HandShape shapeOf(std::span<const Card> hand) {
+    HandShape s;
+    std::array<int, cards::kRankCount> ranks{};
+    std::array<int, cards::kSuitCount> suits{};
+    for (Card c : hand) {
+        s.sameRank = std::max(s.sameRank, ++ranks[static_cast<std::size_t>(c.rank)]);
+        s.sameSuit = std::max(s.sameSuit, ++suits[static_cast<std::size_t>(c.suit)]);
+        s.weli |= c.isWeli();
+    }
+    return s;
+}
+}  // namespace
+
+std::optional<Advice> adviseRequest(const PlayerView& v) {
+    const HandShape s = shapeOf(v.hand);
+    const bool goodSchlag = s.sameRank >= 2 || s.weli;
+    if (v.phase == Phase::AnnounceSchlag) {
+        if (goodSchlag) return std::nullopt;
+        // No rank stands out: a long suit is better for calling trumps.
+        if (v.canAskSwap && s.sameSuit >= 4) return Advice{Action::askSwap(), Reason::AskSwap};
+        if (v.canAskBetter && s.sameSuit <= 2) return Advice{Action::askBetter(), Reason::AskBetter};
+        return std::nullopt;
+    }
+    if (v.phase != Phase::AnnounceTrump || !v.schlag) return std::nullopt;
+    // The Schlag is known: how good is our best trump suit with it? One
+    // Rechter or Guater alone counts 10 or 12.
+    int strength = 0;
+    adviseTrump(v, &strength);
+    if (strength >= 9) return std::nullopt;
+    if (v.canAskSwap && goodSchlag && strength < 7) return Advice{Action::askSwap(), Reason::AskSwap};
+    if (v.canAskBetter && !goodSchlag) return Advice{Action::askBetter(), Reason::AskBetter};
+    return std::nullopt;
+}
+
+Advice adviseRequestAnswer(const PlayerView& v) {
+    const HandShape s = shapeOf(v.hand);
+    const bool goodSchlag = s.sameRank >= 2 || s.weli;
+    bool agree = false;
+    if (v.request == Request::Better) {
+        agree = !goodSchlag && s.sameSuit <= 3;  // our cards are nothing special either
+    } else {
+        // After the swap the dealer names the Schlag, Vorhand the Trumpf.
+        agree = v.seat == v.dealer ? goodSchlag : (s.sameSuit >= 3 || !goodSchlag);
+    }
+    return agree ? Advice{Action::accept(), Reason::RequestAgree} : Advice{Action::fold(), Reason::RequestRefuse};
 }
 
 Advice advisePlay(const PlayerView& v) {

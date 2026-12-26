@@ -88,7 +88,8 @@ struct Network {
             if (!r || c.seat() < 0) continue;
             const Game& rg = r->game();
             if (rg.phase() == Phase::Play || rg.phase() == Phase::AnnounceSchlag ||
-                rg.phase() == Phase::AnnounceTrump || rg.phase() == Phase::RaisePending) {
+                rg.phase() == Phase::AnnounceTrump || rg.phase() == Phase::RaisePending ||
+                rg.phase() == Phase::RequestPending) {
                 if (rg.currentSeat() == c.seat() && r->log().size() == m->log().size())
                     c.submit(brains[static_cast<std::size_t>(c.seat())].decide(rg.view(c.seat())));
             }
@@ -147,9 +148,14 @@ void runMatch(TableMode mode, int clientCount, std::uint64_t seed, int loss,
                 CHECK(!guest[i].action.hasCard);
                 CHECK(call.action.hasCard);
             }
-            if (call.action.kind == Action::Kind::AnnounceTrump && i > 0 &&
-                (c.seat() == call.seat || c.seat() == host[i-1].seat)) {
-                const auto other = c.seat() == call.seat ? host[i-1].action.card : call.action.card;
+            // The Schlag that counts is the last one before the Trumpf: requests
+            // may come in between.
+            std::size_t k = i;
+            if (call.action.kind == Action::Kind::AnnounceTrump)
+                while (k > 0 && host[k].action.kind != Action::Kind::AnnounceSchlag) --k;
+            const auto& schlag = host[k];
+            if (call.action.kind == Action::Kind::AnnounceTrump && (c.seat() == call.seat || c.seat() == schlag.seat)) {
+                const auto other = c.seat() == call.seat ? schlag.action.card : call.action.card;
                 CHECK(guest[i].shownCard == other);
             } else {
                 CHECK(!guest[i].shownCard);
@@ -183,6 +189,11 @@ TEST(actions_round_trip_through_encoding) {
             auto copy = decodeAction(bytes[0], bytes[1]);
             CHECK(copy && copy->hasCard && copy->card == card && copy->kind == call.kind);
         }
+    }
+    for (Action a : {Action::askBetter(), Action::askSwap()}) {
+        const auto e = encodeAction(a);
+        const auto d = decodeAction(e[0], e[1]);
+        CHECK(d && d->kind == a.kind);
     }
     for (int i = 0; i < cards::kWattenDeckSize; ++i) {
         Action a = Action::play(Card::fromIndex(i));
@@ -303,6 +314,8 @@ TEST(house_rules_reach_the_clients) {
     r.weliAlwaysTrump = true;
     r.limitRule = LimitRule::NoRaise;
     r.vierFoldPoints = 3;
+    r.weliGuater = Rank::Ober;
+    r.schlagSwap = false;
     HostSession host(TableMode::TwoPartners, r, 1, seedOf(1));
     ClientSession guest(7, "", seedOf(7));
     exchange(host, {&guest}, 30);
@@ -316,6 +329,9 @@ TEST(house_rules_reach_the_clients) {
     CHECK(got.weliAlwaysTrump);
     CHECK(got.limitRule == LimitRule::NoRaise);
     CHECK_EQ(got.vierFoldPoints, 3);
+    CHECK(got.weliGuater == Rank::Ober);
+    CHECK(!got.schlagSwap);
+    CHECK(got.betterCards);
 }
 
 TEST(blindwatten_matches_are_confirmed) {
@@ -323,6 +339,107 @@ TEST(blindwatten_matches_are_confirmed) {
     r.blind = true;
     runMatch(TableMode::TwoPartners, 1, 11, 0, r);
     runMatch(TableMode::FourHumans, 3, 12, 40, r);
+}
+
+namespace {
+
+/// Plays a networked match in which the humans ask for everything they may
+/// and always agree, so Schlags are taken back as often as possible.
+void eagerMatch(std::uint64_t seed, int loss, const Rules& rules) {
+    Network net(TableMode::FourHumans, 3, seed, loss, rules);
+    for (int i = 0; i < 600 && !net.host.ready(); ++i) net.frame();
+    CHECK(net.host.start());
+    int better = 0, swaps = 0;
+    const auto eager = [&](const Game& g, int seat) {
+        const PlayerView v = g.view(seat);
+        // Vorhand announces first, so that the dealer's requests take a Schlag back.
+        if (g.phase() == Phase::AnnounceTrump && v.canAskBetter) return Action::askBetter();
+        if (g.phase() == Phase::AnnounceTrump && v.canAskSwap) return Action::askSwap();
+        if (g.phase() == Phase::RequestPending) return Action::accept();
+        const Action a = net.brains[static_cast<std::size_t>(seat)].decide(v);
+        const bool asks = a.kind == Action::Kind::AskBetter || a.kind == Action::Kind::AskSwap;
+        return asks ? Action::schlag(v.hand[0]) : a;
+    };
+    Match& m = *net.host.match();
+    for (int i = 0; i < 200000 && m.game().phase() != Phase::MatchOver; ++i) {
+        const Game& g = m.game();
+        if (g.phase() == Phase::HandOver) {
+            m.nextHand();
+        } else if (g.currentSeat() == 0) {
+            CHECK(m.submit(0, eager(g, 0)));
+        } else {
+            for (ClientSession& c : net.clients) {
+                const Match* r = c.match();
+                if (r && r->game().currentSeat() == c.seat() && r->log().size() == m.log().size())
+                    c.submit(eager(r->game(), c.seat()));
+            }
+        }
+        net.frame();
+        CHECK(replicasHoldOnlyOwnCards(net));
+    }
+    CHECK(m.game().phase() == Phase::MatchOver);
+    for (const LogEntry& e : m.log()) {
+        better += e.seat != LogEntry::kNextHand && e.action.kind == Action::Kind::AskBetter;
+        swaps += e.seat != LogEntry::kNextHand && e.action.kind == Action::Kind::AskSwap;
+    }
+    CHECK_EQ(better, m.handsDealt());
+    CHECK_EQ(swaps, m.handsDealt());
+    for (int i = 0; i < 300; ++i) net.frame();
+    for (ClientSession& c : net.clients) {
+        CHECK(c.verification() == Verification::Confirmed);
+        // Announcers got their new cards privately.
+        int mine = 0;
+        for (const LogEntry& e : c.match()->log()) mine += e.newCards.has_value();
+        CHECK(mine > 0);
+    }
+}
+
+}  // namespace
+
+TEST(requests_work_over_the_radio) {
+    eagerMatch(31, 0, Rules{});
+    eagerMatch(32, 40, Rules{});
+    // The Weli's Guater must survive the final reveal, too.
+    Rules r;
+    r.weliGuater = Rank::Ass;
+    runMatch(TableMode::TwoPartners, 1, 35, 20, r);
+}
+
+TEST(taken_back_schlags_stay_hidden_but_verifiable_in_blindwatten) {
+    Rules r;
+    r.blind = true;
+    eagerMatch(33, 0, r);
+    eagerMatch(34, 40, r);
+}
+
+TEST(replay_checks_our_better_cards) {
+    MatchSetup setup;
+    setup.seed = 77;
+    setup.rules.targetScore = 2;
+    setup.seats = {SeatKind::Human, SeatKind::Human, SeatKind::Human, SeatKind::Human};
+    Match m(setup);
+    CHECK(m.submit(0, Action::askBetter()));
+    CHECK(m.submit(3, Action::accept()));
+    CHECK(m.betterDeal(0).has_value());
+    CHECK(m.submit(0, Action::schlag(m.game().hand(0).cards()[0])));
+    CHECK(m.submit(3, Action::trump(m.game().hand(3).cards()[0])));
+    // The target is 2: "the four" may have to be decided first.
+    if (m.game().phase() == Phase::RaisePending) CHECK(m.submit(m.game().currentSeat(), Action::accept()));
+    CHECK(m.submit(1, Action::concede()));
+    CHECK(m.game().phase() == Phase::MatchOver);
+    std::vector<LogEntry> log = m.log();
+    HandCards mine{};
+    for (std::size_t i = 0; i < mine.size(); ++i) mine[i] = (*m.betterDeal(0))[0][i];
+    const std::vector<Deal> deals{m.dealt(0)};
+    const std::vector<HandPeeks> peeks{m.dealtPeeks(0)};
+    log[1].newCards = mine;
+    CHECK(verifyMatch(setup, log, 0, deals, peeks, 0, m.game().scores()) == Verification::Confirmed);
+    std::swap((*log[1].newCards)[0], (*log[1].newCards)[1]);
+    CHECK(verifyMatch(setup, log, 0, deals, peeks, 0, m.game().scores()) == Verification::Failed);
+    log[1].newCards.reset();
+    CHECK(verifyMatch(setup, log, 0, deals, peeks, 0, m.game().scores()) == Verification::Failed);
+    // The other players have nothing to compare.
+    CHECK(verifyMatch(setup, log, 1, deals, peeks, 0, m.game().scores()) == Verification::Confirmed);
 }
 
 TEST(lobby_settles_quickly_over_lossy_links) {

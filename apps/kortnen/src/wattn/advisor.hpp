@@ -19,6 +19,7 @@ CardRole roleOf(Card card, const Contract& c, const Rules& rules);
 enum class Reason : std::uint8_t {
     // Choosing the Schlag
     SchlagWeli,         ///< Weli as Schlag makes it the top card.
+    SchlagWeliRechter,  ///< As above, but the house rules give it a Guater.
     SchlagPair,         ///< Several cards of this rank: one Rechter plus Blinde.
     SchlagHigh,         ///< Single high card: becomes a strong Blind/Rechter.
     // Choosing the trump suit
@@ -39,6 +40,11 @@ enum class Reason : std::uint8_t {
     AcceptChance,       ///< Some strength: worth the risk.
     FoldWeak,           ///< Little chance: give up cheaply.
     BlindGuess,         ///< Blindwatten: Schlag and Trumpf unknown, play by feel.
+    // Requests between the announcers
+    AskBetter,          ///< Weak cards: ask for better ones.
+    AskSwap,            ///< The cards suit the other announcement.
+    RequestAgree,       ///< The change helps this hand too.
+    RequestRefuse,      ///< Keep the cards or roles as they are.
 };
 
 struct Advice {
@@ -57,6 +63,10 @@ int countSureWinners(const PlayerView& view);
 
 Advice adviseSchlag(const PlayerView& view);
 Advice adviseTrump(const PlayerView& view);
+/// Whether to ask the other announcer for something first; nullopt: announce.
+std::optional<Advice> adviseRequest(const PlayerView& view);
+/// Agree to or refuse the other announcer's request.
+Advice adviseRequestAnswer(const PlayerView& view);
 Advice advisePlay(const PlayerView& view);
 /// Whether to raise now (action is Raise, or a Play advice if not).
 Advice adviseRaise(const PlayerView& view);

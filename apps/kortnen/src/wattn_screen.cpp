@@ -38,6 +38,13 @@ Rect WattnScreen::continueRect() { return {68, 64, 120, 28}; }
 
 Rect WattnScreen::raiseRect() { return {150, 34, 96, 26}; }
 
+std::array<Rect, 2> WattnScreen::askRects() { return {{{8, 78, 116, 24}, {132, 78, 116, 24}}}; }
+
+Rect WattnScreen::openTrickRect(bool ours, int i) {
+    // One below the other: the top edge of each card shows rank and suit.
+    return {ours ? 176 : 39, 131 + i * 15, art::kTableCardW, art::kTableCardH};
+}
+
 Rect WattnScreen::helpButtonRect() { return {230, 3, 24, 22}; }
 
 Rect WattnScreen::coachRect() { return {6, 4, 244, 112}; }
@@ -111,6 +118,7 @@ void WattnScreen::start(MatchPort* port, TableGuide* guide) {
     helpOpen_ = false;
     humanTurn_ = false;
     raisePressed_ = raiseTouch_ = false;
+    askTouch_ = askPressed_ = -1;
     anim_ = {};
     startDeal();
     resultSound_ = false;
@@ -233,12 +241,23 @@ WattnScreen::Mode WattnScreen::mode() const {
         case Phase::AnnounceSchlag: return Mode::ChooseSchlag;
         case Phase::AnnounceTrump: return Mode::ChooseTrump;
         case Phase::RaisePending: return Mode::AnswerRaise;
+        case Phase::RequestPending: return Mode::AnswerRequest;
         default: return Mode::Play;
     }
 }
 
 bool WattnScreen::humanCanRaise() const {
     return caughtUp() && submittedAt_ == 0 && view_->canRaise(port_->localSeat()) && allowed(Action::raise());
+}
+
+bool WattnScreen::humanCanAsk(Request r) const {
+    return caughtUp() && submittedAt_ == 0 && view_->canAsk(port_->localSeat(), r) &&
+           allowed(r == Request::Better ? Action::askBetter() : Action::askSwap());
+}
+
+bool WattnScreen::firstTrickOpen() const {
+    // While it is still shown or collected it is on the table itself.
+    return !handTricks_.empty() && !(showTrick_ && handTricks_.size() == 1);
 }
 
 bool WattnScreen::allowed(const Action& a) const {
@@ -272,7 +291,7 @@ void WattnScreen::onHumanTurnStart(const Context& ctx) {
             }
         }
     }
-    if (g.phase() == Phase::RaisePending) answer_.setFocused(0);
+    if (g.phase() == Phase::RaisePending || g.phase() == Phase::RequestPending) answer_.setFocused(0);
     if (tutorial_) {
         if (auto req = tutorial_->required(g, me)) {
             if (req->kind == Action::Kind::AnnounceSchlag || req->kind == Action::Kind::AnnounceTrump) {
@@ -292,6 +311,7 @@ void WattnScreen::onHumanTurnStart(const Context& ctx) {
 void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ctx) {
     Game& g = *view_;
     const int trickBefore = g.trickNumber();
+    const Request request = g.request();
     if (!applyEntry(g, e, port_->match().setup())) return;  // cannot happen with a consistent log
     ++shown_;
     if (e.seat == LogEntry::kNextHand) {
@@ -318,8 +338,16 @@ void WattnScreen::showEntry(const LogEntry& e, Redraw& redraw, const Context& ct
                 b = {Bubble::Kind::Raise, {}, {}, kBubbleTime};
                 playSfx(Sfx::Knock);  // knocking on the table is how you raise
                 break;
-            case Action::Kind::Accept: b = {Bubble::Kind::Accept, {}, {}, kBubbleTime}; break;
-            case Action::Kind::Fold: b = {Bubble::Kind::Fold, {}, {}, kBubbleTime}; break;
+            case Action::Kind::AskBetter: b = {Bubble::Kind::AskBetter, {}, {}, kBubbleTime}; break;
+            case Action::Kind::AskSwap: b = {Bubble::Kind::AskSwap, {}, {}, kBubbleTime}; break;
+            case Action::Kind::Accept:
+                b = {request == Request::None ? Bubble::Kind::Accept : Bubble::Kind::Agree, {}, {}, kBubbleTime};
+                // Our new cards slide in like a fresh deal.
+                if (request == Request::Better && g.isAnnouncer(port_->localSeat())) startDeal();
+                break;
+            case Action::Kind::Fold:
+                b = {request == Request::None ? Bubble::Kind::Fold : Bubble::Kind::Refuse, {}, {}, kBubbleTime};
+                break;
             case Action::Kind::Concede: b = {Bubble::Kind::Concede, {}, {}, kBubbleTime}; break;
             case Action::Kind::Play: playSfx(Sfx::Card); break;
         }
@@ -382,10 +410,33 @@ void WattnScreen::handleRaiseButton(const InputFrame& input, Outcome& out) {
     }
 }
 
+void WattnScreen::handleAskButtons(const InputFrame& input, Outcome& out) {
+    static constexpr Request kRequests[] = {Request::Better, Request::Swap};
+    static constexpr std::uint32_t kButtons[] = {stubn::ui::kButtonX, stubn::ui::kButtonY};
+    const auto rects = askRects();
+    const int wasPressed = askPressed_;
+    int chosen = -1;
+    askPressed_ = -1;
+    for (int i = 0; i < 2; ++i) {
+        const auto n = static_cast<std::size_t>(i);
+        if (!humanCanAsk(kRequests[n])) continue;
+        const bool inside = rects[n].contains(input.touch);
+        if (input.touchPressed && inside) askTouch_ = i;
+        if (askTouch_ == i && inside && input.touching) askPressed_ = i;
+        if ((askTouch_ == i && inside && input.touchReleased) || input.isPressed(kButtons[n])) chosen = i;
+    }
+    if (!input.touching) askTouch_ = -1;
+    if (askPressed_ != wasPressed) out.redraw.bottom = true;
+    if (chosen < 0) return;
+    askPressed_ = -1;
+    submit(chosen == 0 ? Action::askBetter() : Action::askSwap(), out.redraw);
+}
+
 void WattnScreen::handleCard(const InputFrame& input, Outcome& out) {
     const Game& g = *view_;
     const int me = port_->localSeat();
     if (g.phase() == Phase::Play) handleRaiseButton(input, out);
+    else handleAskButtons(input, out);
     if (submittedAt_ != 0) return;
 
     const int count = g.hand(me).size();
@@ -620,6 +671,7 @@ WattnScreen::Outcome WattnScreen::update(const InputFrame& input, Context& ctx) 
         case Phase::AnnounceTrump:
             handleCard(input, out);
             break;
+        case Phase::RequestPending:
         case Phase::RaisePending: {
             auto r = answer_.update(input, answerRects());
             out.redraw.bottom = out.redraw.bottom || r.changed;
@@ -640,7 +692,8 @@ std::optional<wattn::Advice> WattnScreen::visibleTip(const Context& ctx) const {
     if (!(ctx.settings.assist || tutorial_)) return std::nullopt;
     if (tutorial_ && !tutorial_->showsAdvice()) return std::nullopt;
     const Mode m = mode();
-    if (m != Mode::ChooseSchlag && m != Mode::ChooseTrump && m != Mode::Play && m != Mode::AnswerRaise)
+    if (m != Mode::ChooseSchlag && m != Mode::ChooseTrump && m != Mode::Play && m != Mode::AnswerRaise &&
+        m != Mode::AnswerRequest)
         return std::nullopt;
     if (tutorial_) {
         if (auto req = tutorial_->required(*view_, port_->localSeat())) {

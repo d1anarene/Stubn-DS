@@ -15,6 +15,7 @@ struct RandomPlayer {
         switch (g.phase()) {
             case Phase::AnnounceSchlag: return Action::schlag(static_cast<Rank>(rng.below(9)));
             case Phase::AnnounceTrump: return Action::trump(static_cast<Suit>(rng.below(4)));
+            case Phase::RequestPending:
             case Phase::RaisePending: return rng.below(2) ? Action::accept() : Action::fold();
             default: break;
         }
@@ -109,6 +110,45 @@ TEST(trump_choice_makes_held_schlag_the_rechter) {
         return;
     }
     CHECK(false);
+}
+
+TEST(cpu_requests_happen_and_stay_rare) {
+    // Weak hands ask, the others just announce; both answers occur.
+    int hands = 0, better = 0, swap = 0, agreed = 0;
+    for (std::uint64_t seed = 1; seed <= 1000; ++seed) {
+        Game g(Rules{}, seed, 0);
+        g.startHand();
+        CpuPlayer cpu(seed);
+        ++hands;
+        while (g.phase() != Phase::Play) {
+            const int seat = g.currentSeat();
+            const Action a = cpu.decide(g.view(seat));
+            better += a.kind == Action::Kind::AskBetter;
+            swap += a.kind == Action::Kind::AskSwap;
+            agreed += a.kind == Action::Kind::Accept;
+            CHECK(g.apply(seat, a));
+        }
+    }
+    std::printf("  %d hands: %d x better cards, %d x swap, %d agreed\n", hands, better, swap, agreed);
+    CHECK(better > 20 && swap > 20 && agreed > 20);
+    CHECK(better + swap < hands * 3 / 4);
+}
+
+TEST(cpu_does_not_expect_the_cards_it_laid_away) {
+    int seen = 0;
+    for (std::uint64_t seed = 1; seed <= 20; ++seed) {
+        Game g(Rules{}, seed, 0);
+        g.startHand();
+        const Hand old = g.hand(1);
+        CHECK(g.apply(1, Action::askBetter()));
+        CHECK(g.apply(0, Action::accept()));
+        const CardSet unseen = unseenCards(g.view(1));
+        for (Card c : old.cards()) CHECK(!unseen.contains(c));
+        // Nobody else learns what was laid away.
+        const CardSet partner = unseenCards(g.view(3));
+        for (Card c : old.cards()) seen += partner.contains(c);
+    }
+    CHECK_EQ(seen, 100);
 }
 
 TEST(sure_winner_detection) {

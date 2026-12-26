@@ -235,24 +235,39 @@ void WattnScreen::drawPlaques(Canvas& canvas, Language lang) const {
             art::drawCardBack(canvas, spots.deck.translated(1, 1));
             art::drawCardBack(canvas, spots.deck);
         }
-        const bool isVorhand = s == g.vorhand();
-        const bool isDealer = s == g.dealer();
-        if (!isVorhand && !isDealer) continue;
+        const bool callsSchlag = s == g.schlagSeat();
+        const bool callsTrump = s == g.trumpSeat();
+        if (!callsSchlag && !callsTrump) continue;
         const bool announcing = handLive && g.currentSeat() == s &&
-                                ((isVorhand && g.phase() == Phase::AnnounceSchlag) ||
-                                 (isDealer && g.phase() == Phase::AnnounceTrump));
-        const bool hasCall = isVorhand ? g.schlag().has_value() : g.trump().has_value();
+                                ((callsSchlag && g.phase() == Phase::AnnounceSchlag) ||
+                                 (callsTrump && g.phase() == Phase::AnnounceTrump));
+        const bool hasCall = callsSchlag ? g.schlag().has_value() : g.trump().has_value();
         if (!hasCall && !announcing) continue;
         const Rect chip = spots.chip;
         canvas.fillRoundRect(chip, 3, col::ink);
         canvas.fillRoundRect(chip.inset(1), 2, col::white);
         if (!hasCall || !knowsContract()) {
             stubn::gfx::drawTextIn(canvas, font(), hasCall ? "!" : "?", chip, col::red);
-        } else if (isVorhand) {
+        } else if (callsSchlag) {
             stubn::gfx::drawTextIn(canvas, font(), art::rankLabel(*g.schlag()), chip, col::ink);
         } else {
             art::drawSuit(canvas, *g.trump(), chip.x + 1, chip.y + 1);
         }
+    }
+}
+
+void WattnScreen::drawFirstTrick(Canvas& canvas) const {
+    // The first trick stays face up for everyone; the later ones don't.
+    if (!firstTrickOpen()) return;
+    const Trick& t = handTricks_.front();
+    const bool ours = teamOf(t.winner) == teamOf(port_->localSeat());
+    drawTeamMark(canvas, ours ? 222 : 25, 145, ours);
+    for (int i = 0; i < t.count; ++i) {
+        const PlayedCard& pc = t.cards[static_cast<std::size_t>(i)];
+        const Rect r = openTrickRect(ours, i);
+        if (pc.seat == t.winner) canvas.fillRoundRect(r.inset(-1), 4, col::red);
+        art::drawCard(canvas, pc.card, r);
+        if (pc.seat == t.winner) canvas.strokeRect(r.inset(1), col::brass);
     }
 }
 
@@ -271,8 +286,12 @@ void WattnScreen::drawTrick(Canvas& canvas) const {
                                  : Rect{pl.center().x - r.w / 2, pl.center().y - r.h / 2, r.w, r.h};
             r = lerpRect(from, r, anim_.frame, anim_.frames);
         } else if (anim_.kind == Animation::Kind::Collect) {
+            // The first trick stays open next to the winners, the others go away.
             const Rect p = plaqueOfSeat(t.winner);
-            r = lerpRect(r, {p.center().x - r.w / 2, p.center().y - r.h / 2, r.w, r.h}, anim_.frame, anim_.frames);
+            const Rect to = handTricks_.size() == 1
+                                ? openTrickRect(teamOf(t.winner) == teamOf(port_->localSeat()), i)
+                                : Rect{p.center().x - r.w / 2, p.center().y - r.h / 2, r.w, r.h};
+            r = lerpRect(r, to, anim_.frame, anim_.frames);
         } else if (showTrick_ && pc.seat == t.winner) {
             // The winning card pulses so it can't be missed.
             const bool bright = (coach_.frame() / 16) % 2 == 0;
@@ -300,6 +319,10 @@ void WattnScreen::drawBubbles(Canvas& canvas, Language lang) const {
                                        : std::string(help(lang, Help::AnnouncedHidden));
                 break;
             case Bubble::Kind::Raise: text = std::string(tr(lang, Text::SaysRaise)); break;
+            case Bubble::Kind::AskBetter: text = std::string(tr(lang, Text::SaysAskBetter)); break;
+            case Bubble::Kind::AskSwap: text = std::string(tr(lang, Text::SaysAskSwap)); break;
+            case Bubble::Kind::Agree: text = std::string(tr(lang, Text::SaysAgree)); break;
+            case Bubble::Kind::Refuse: text = std::string(tr(lang, Text::SaysRefuse)); break;
             case Bubble::Kind::Accept: text = std::string(tr(lang, Text::SaysAccept)); break;
             case Bubble::Kind::Fold:
             case Bubble::Kind::Concede: text = std::string(tr(lang, Text::SaysFold)); break;
@@ -420,7 +443,7 @@ void WattnScreen::drawHelpOverlay(Canvas& canvas, Language lang) const {
     if (g.canRaise(me) && g.phase() == Phase::Play) {
         body += "\n\n" + format(help(lang, Help::RaiseRisk), num(g.handValue()));
     }
-    if (!g.knownOut(me).empty() && g.phase() != Phase::HandOver) {
+    if (me == g.cutter() && !g.knownOut(me).empty() && g.phase() != Phase::HandOver) {
         body += "\n\n" + format(help(lang, Help::TipCut), cardName(lang, g.knownOut(me)[0]));
     }
     if (body.empty()) body = std::string(tr(lang, Text::RankingGeneral));
@@ -434,9 +457,9 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
     art::drawFelt(canvas);
     drawHeader(canvas, lang);
     if (revealFrames_ && counterpart_) {
-        const int other = localSeat() == g.dealer() ? g.vorhand() : g.dealer();
+        const int other = localSeat() == g.trumpSeat() ? g.schlagSeat() : g.trumpSeat();
         const auto title = seatName(lang, other) + "  ·  " +
-                           std::string(tr(lang, other == g.dealer() ? Text::Trump : Text::Schlag));
+                           std::string(tr(lang, other == g.trumpSeat() ? Text::Trump : Text::Schlag));
         canvas.fillRoundRect({32, 39, 192, 144}, 12, tok::evening::night);
         stubn::gfx::drawTextIn(canvas, font(), title, {32, 45, 192, 19}, tok::evening::mint);
         art::drawCard(canvas, *counterpart_, {105, 72, art::kHandCardW, art::kHandCardH});
@@ -449,6 +472,7 @@ void WattnScreen::drawTop(Canvas& canvas, const Context& ctx) const {
         return;
     }
     drawPlaques(canvas, lang);
+    drawFirstTrick(canvas);
     drawTrick(canvas);
     drawBubbles(canvas, lang);
     drawCardCounts(canvas);
@@ -490,8 +514,9 @@ std::string WattnScreen::statusText(Language lang, bool assist) const {
         case Mode::ChooseSchlag:
         case Mode::ChooseTrump:
         case Mode::AnswerRaise:
+        case Mode::AnswerRequest:
             if (assist) {
-                if (auto advice = currentAdvice(g, me); advice && mode() != Mode::AnswerRaise) {
+                if (auto advice = currentAdvice(g, me); advice && mode() != Mode::AnswerRaise && mode() != Mode::AnswerRequest) {
                     return adviceText(lang, *advice);
                 }
             }
@@ -525,6 +550,7 @@ std::string WattnScreen::statusText(Language lang, bool assist) const {
         case Mode::Waiting:
             if (g.phase() == Phase::HandOver || g.phase() == Phase::MatchOver || g.currentSeat() == me) return {};
             if (g.phase() == Phase::RaisePending) return format(help(lang, Help::PhaseRaiseOther), namer(g.currentSeat()));
+            if (g.phase() == Phase::RequestPending) return format(help(lang, Help::PhaseRequestOther), namer(g.currentSeat()));
             return namer(g.currentSeat()) + " " + std::string(tr(lang, Text::IsThinking)) + "…";
         default:
             return {};
@@ -575,7 +601,7 @@ void WattnScreen::drawHand(Canvas& canvas, const std::optional<Advice>& tip) con
         }
         if ((m == Mode::Play && !legal.contains(card)) ||
             (calling && !allowed(m == Mode::ChooseSchlag ? Action::schlag(card) : Action::trump(card)))) canvas.tint(r, col::feltDark, 120);
-        if (tip && (tip->action.kind == Action::Kind::Play || calling) && tip->action.card == card)
+        if (tip && (tip->action.kind == Action::Kind::Play || tip->action.hasCard) && tip->action.card == card)
             drawTipStar(canvas, r.center().x - 3, r.y - 9);
     }
 }
@@ -595,23 +621,37 @@ void WattnScreen::drawDecisions(Canvas& canvas, Language lang, const std::option
             const Card card = g.hand(localSeat()).cards()[static_cast<std::size_t>(hand_.focused())];
             const std::string label = std::string(tr(lang, rank ? Text::Schlag : Text::Trump)) + "  " +
                 std::string(rank ? rankName(lang, card.rank) : suitName(lang, card.suit));
-            canvas.fillRoundRect({32, 36, 192, 62}, 9, tok::evening::night);
+            // Room for the two request buttons below, as long as there are any.
+            const bool better = humanCanAsk(Request::Better), swap = humanCanAsk(Request::Swap);
+            const bool compact = better || swap;
+            const int top = compact ? 31 : 36;
+            canvas.fillRoundRect({32, top, 192, compact ? 43 : 62}, 9, tok::evening::night);
             const int scale = stubn::gfx::measureText(font(), label, 2) <= 184 ? 2 : 1;
-            stubn::gfx::drawTextIn(canvas, font(), label, {32, 41, 192, 26}, tok::evening::mint,
+            stubn::gfx::drawTextIn(canvas, font(), label, {32, compact ? top + 1 : 41, 192, compact ? 24 : 26}, tok::evening::mint,
                                    stubn::gfx::Align::Center, scale);
             const auto hint = selected_ >= 0 ? tr(lang, Text::ConfirmCall) : tr(lang, Text::HintConfirm);
             if (selected_ >= 0)
-                stubn::gfx::drawTextIn(canvas, font(), hint, {32, 71, 192, 18}, col::paper);
+                stubn::gfx::drawTextIn(canvas, font(), hint, {32, compact ? top + 25 : 71, 192, compact ? 16 : 18}, col::paper);
             else
                 stubn::ui::drawButtonHint(canvas, 120 - stubn::gfx::measureText(font(), hint) / 2,
-                                          75, "A", hint, col::paper, tok::evening::mint, col::ink);
+                                          compact ? top + 27 : 75, "A", hint, col::paper, tok::evening::mint, col::ink);
+            const auto rs = askRects();
+            const auto ask = [&](std::size_t i, const char* key, Text label2, Action::Kind kind) {
+                stubn::ui::drawButton(canvas, rs[i], std::string(key) + "  " + std::string(tr(lang, label2)),
+                                      ButtonVariant::Secondary, {false, askPressed_ == static_cast<int>(i)});
+                if (tip && tip->action.kind == kind) drawTipStar(canvas, rs[i].right() - 8, rs[i].y - 2);
+            };
+            if (better) ask(0, "X", Text::BetterCards, Action::Kind::AskBetter);
+            if (swap) ask(1, "Y", Text::SchlagSwap, Action::Kind::AskSwap);
             break;
         }
+        case Mode::AnswerRequest:
         case Mode::AnswerRaise: {
             auto rs = answerRects();
-            stubn::ui::drawButton(canvas, rs[0], tr(lang, Text::Accept), ButtonVariant::Primary,
+            const bool request = m == Mode::AnswerRequest;
+            stubn::ui::drawButton(canvas, rs[0], tr(lang, request ? Text::Agree : Text::Accept), ButtonVariant::Primary,
                                   {answer_.focused() == 0, answer_.pressed() == 0});
-            stubn::ui::drawButton(canvas, rs[1], tr(lang, Text::Fold), ButtonVariant::Secondary,
+            stubn::ui::drawButton(canvas, rs[1], tr(lang, request ? Text::Refuse : Text::Fold), ButtonVariant::Secondary,
                                   {answer_.focused() == 1, answer_.pressed() == 1});
             dimIfLocked(rs[0], Action::accept());
             dimIfLocked(rs[1], Action::fold());

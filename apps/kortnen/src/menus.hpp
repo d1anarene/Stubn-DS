@@ -50,7 +50,7 @@ public:
     enum class Mode { NewGame, Defaults, InGame };
     enum class Row {
         Name, Difficulty, Target, GameMode, Speed, Confirm, Assist,
-        Obligation, Guater, Limit, Weli, Appearance, Start, Back,
+        Obligation, SchlagSwap, BetterCards, Guater, WeliGuater, Limit, Weli, Appearance, Start, Back,
     };
     GameSetupScreen();
     void enter(Mode mode);

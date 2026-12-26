@@ -157,6 +157,8 @@ constexpr std::size_t kTrump = 16, kHold = 18, kBeatBlind = 22, kGuater = 23, kL
 MatchSetup Tutorial::setup() {
     MatchSetup s;
     s.rules.targetScore = kTargetScore;
+    // The lessons are about calling and playing: no requests in between.
+    s.rules.schlagSwap = s.rules.betterCards = false;
     s.seed = 1;
     s.firstDealer = 3;  // Sepp deals first, so the player calls the Schlag
     s.seats = {SeatKind::Human, SeatKind::Human, SeatKind::Human, SeatKind::Human};  // all moves are scripted

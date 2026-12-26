@@ -30,6 +30,9 @@ TEST(settings_round_trip_with_every_field) {
     s.guater = false;
     s.limitRule = wattn::LimitRule::NoRaise;
     s.weliAlwaysTrump = true;
+    s.weliGuater = cards::Rank::Koenig;
+    s.schlagSwap = false;
+    s.betterCards = false;
     s.matchesPlayed = 300;
     s.matchesWon = 299;
     auto d = decodeSettings(encodeSettings(s));
@@ -160,6 +163,54 @@ TEST(save_and_restore_reproduces_the_exact_state) {
             CHECK(a.log()[i].seat == b.log()[i].seat && a.log()[i].action.kind == b.log()[i].action.kind);
         CHECK_EQ(a.game().scores()[0], b.game().scores()[0]);
     }
+}
+
+TEST(saves_keep_requests_and_their_house_rules) {
+    wattn::MatchSetup setup;
+    setup.seed = 9;
+    setup.seats = {wattn::SeatKind::Human, wattn::SeatKind::Human, wattn::SeatKind::Human, wattn::SeatKind::Human};
+    setup.rules.weliGuater = cards::Rank::Ten;
+    wattn::Match m(setup);
+    CHECK(m.submit(0, wattn::Action::askBetter()));
+    CHECK(m.submit(3, wattn::Action::accept()));
+    CHECK(m.submit(0, wattn::Action::askSwap()));
+    SaveError err;
+    const auto data = encodeSave(m);
+    const auto saved = decodeSave(data, err);
+    CHECK(saved.has_value());
+    if (!saved) return;
+    CHECK(saved->setup.rules.weliGuater == cards::Rank::Ten);
+    const wattn::Match r = restoreMatch(*saved);
+    CHECK(r.game().request() == wattn::Request::Swap);
+    CHECK(r.game().hand(0).cards()[0] == m.game().hand(0).cards()[0]);
+}
+
+TEST(saves_from_before_the_requests_still_load) {
+    // Version 1 has no byte for the new rules (after the flags, offset 25).
+    const wattn::Match m = [] {
+        wattn::MatchSetup setup;
+        setup.seed = 4;
+        setup.rules.schlagSwap = setup.rules.betterCards = false;
+        setup.seats.fill(wattn::SeatKind::Cpu);
+        wattn::Match played(setup);
+        played.runCpus();
+        return played;
+    }();
+    auto data = encodeSave(m);
+    data[3] = 1;
+    data.resize(data.size() - 2);
+    data.erase(data.begin() + 25);
+    std::uint16_t c = 0x3C3C;
+    for (std::uint8_t b : data) c = static_cast<std::uint16_t>((c << 1 | c >> 15) ^ b);
+    data.push_back(static_cast<std::uint8_t>(c));
+    data.push_back(static_cast<std::uint8_t>(c >> 8));
+    SaveError err;
+    const auto saved = decodeSave(data, err);
+    CHECK(saved.has_value());
+    if (!saved) return;
+    CHECK(!saved->setup.rules.schlagSwap && !saved->setup.rules.betterCards);
+    CHECK(saved->setup.rules.weliGuater == cards::Rank::Six);
+    CHECK_EQ(saved->log.size(), m.log().size());
 }
 
 TEST(broken_saves_are_rejected_gracefully) {

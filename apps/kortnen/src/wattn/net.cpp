@@ -33,7 +33,7 @@ std::uint8_t encodeRuleFlags(const Rules& r) {
     return static_cast<std::uint8_t>(
         (r.guater ? 1 : 0) | (r.weliAlwaysTrump ? 2 : 0) |
         (r.limitRule == LimitRule::NoRaise ? 4 : 0) | (r.guaterLeadForcesTrump ? 8 : 0) |
-        (r.weliSchlagHasGuater ? 16 : 0) | (r.schellAssGuaterIsWeli ? 32 : 0) |
+        (r.schellAssGuaterIsWeli ? 32 : 0) |
         (r.cutterSeesBottomCard ? 64 : 0) | (r.dealerSeesTopAndBottom ? 128 : 0));
 }
 
@@ -42,7 +42,6 @@ void decodeRuleFlags(std::uint8_t f, Rules& r) {
     r.weliAlwaysTrump = f & 2;
     r.limitRule = (f & 4) ? LimitRule::NoRaise : LimitRule::Vier;
     r.guaterLeadForcesTrump = f & 8;
-    r.weliSchlagHasGuater = f & 16;
     r.schellAssGuaterIsWeli = f & 32;
     r.cutterSeesBottomCard = f & 64;
     r.dealerSeesTopAndBottom = f & 128;
@@ -62,10 +61,12 @@ MatchSetup setupFor(TableMode mode, const Rules& rules, std::uint64_t seed) {
     return s;
 }
 
-// Host packet layout (protocol 3). Bytes 0..19: magic, version, state, mode,
+// Host packet layout (protocol 4). Bytes 0..19: magic, version, state, mode,
 // seat tokens. Lobby: [20] page, [21] commitment mask, page body from 32.
 // Match: [20] body kind, [21] finished hands, [22..23] their contracts,
-// [24..31] rules and log window, body from 32.
+// [24..31] rules and log window, body from 32. A log body
+// ends with the Schlags taken back; the final reveal uses all of its body, so
+// rules must stay in the header.
 constexpr std::size_t kPage = 20;
 constexpr std::size_t kCommitMask = 21;
 constexpr std::size_t kRosterEpoch = 22;  // counts roster changes
@@ -75,12 +76,22 @@ constexpr std::size_t kLobbyNamesOffset = kHeaderSize;  // page 0
 constexpr int kLobbyPages = 3;
 constexpr std::uint8_t kBodyLog = 0;
 constexpr std::uint8_t kBodyReveal = 1;
-// Private block (one guest per frame), after 12 log entries.
-constexpr std::size_t kPrivate = kHeaderSize + 3 * kMaxEntriesPerPacket;  // 68
+// Private block (one guest per frame), after the log entries.
+constexpr std::size_t kPrivate = kHeaderSize + 3 * kMaxEntriesPerPacket;  // 59
 constexpr std::size_t kPrivateCipher = kPrivate + 3;
-constexpr std::size_t kPrivatePlain = 9;  // 5 cards, 2 peeks, contract, counterpart
+// 5 cards, 2 peeks, Schlags 1|2, Schlag 3|Trumpf, counterpart card, 5 new cards.
+// Everything stays in it for the rest of the hand, so a guest can replay any
+// earlier step from the newest version.
+constexpr std::size_t kPrivatePlain = 15;
 constexpr std::size_t kPrivateMac = kPrivateCipher + kPrivatePlain;
-static_assert(kPrivateMac + 16 <= kHostPacketSize);
+constexpr std::size_t kWithdrawn = kPrivateMac + 16;  // Schlags taken back in the last two hands
+static_assert(kWithdrawn + 2 <= kHostPacketSize);
+// Header byte with the number of log entries (low half) and the rank of the
+// Guater over the Weli (high half, 0 = none).
+constexpr std::size_t kCountAndGuater = 30;
+static_assert(kMaxEntriesPerPacket < 16);
+/// A Schlag can be taken back twice (better cards and Schlagtausch).
+constexpr int kMaxSchlags = 3;
 constexpr std::uint8_t kHiddenPayload = 0xFF;
 constexpr std::uint8_t kNoCard = 0xFF;
 
@@ -154,6 +165,7 @@ stubn::crypto::Nonce revealNonce(const Commitment& c) {
 // by a refused raise in between). 0xFF: nothing to reveal.
 constexpr std::uint8_t kNoRank = 0x0F;
 constexpr std::uint8_t kNoSuit = 0x40;
+constexpr unsigned kNoTrump = 0x0F;
 std::uint8_t packContract(std::optional<Rank> r, std::optional<Suit> s) {
     if (!r && !s) return 0xFF;
     return static_cast<std::uint8_t>((r ? static_cast<unsigned>(*r) : kNoRank) |
@@ -244,6 +256,8 @@ Verification verifyMatch(const MatchSetup& setup, std::span<const LogEntry> log,
             if (!m.nextHand()) return Verification::Failed;
             continue;
         }
+        const bool ourNewCards = e.action.kind == Action::Kind::Accept &&
+                                 m.game().request() == Request::Better && m.game().isAnnouncer(mySeat);
         if (e.hidden || e.seat < 0 || e.seat >= kSeats) return Verification::Failed;
         if (full.seats[static_cast<std::size_t>(e.seat)] == SeatKind::Cpu) {
             if (m.game().currentSeat() != e.seat) return Verification::Failed;
@@ -266,6 +280,12 @@ Verification verifyMatch(const MatchSetup& setup, std::span<const LogEntry> log,
             }
         }
         if (!m.submit(e.seat, replay)) return Verification::Failed;
+        if (ourNewCards) {
+            // The better cards must come from the committed shuffle, too.
+            const auto cards = m.game().hand(mySeat).cards();
+            if (!e.newCards || !std::equal(cards.begin(), cards.end(), e.newCards->begin(), e.newCards->end()))
+                return Verification::Failed;
+        }
     }
     if (m.game().phase() != Phase::MatchOver || m.game().scores() != claimedScores)
         return Verification::Failed;
@@ -329,6 +349,10 @@ std::optional<Action> decodeAction(std::uint8_t kind, std::uint8_t payload) {
             return Action::fold();
         case Action::Kind::Concede:
             return Action::concede();
+        case Action::Kind::AskBetter:
+            return Action::askBetter();
+        case Action::Kind::AskSwap:
+            return Action::askSwap();
     }
     return std::nullopt;
 }
@@ -585,27 +609,50 @@ void HostSession::writePrivateBlock(std::uint8_t* out) const {
     plain[6] = pk.count[seat] > 1 ? static_cast<std::uint8_t>(pk.cards[seat][1].index()) : kNoCard;
     // A guest may still be replaying a previous deal. Recover its calls
     // from the log, so a dropped packet cannot skip the private reveal.
+    // The version counts what was added: it is part of the nonce, so the same
+    // version always means the same plaintext.
     int version = 0;
-    plain[8] = kNoCard;
-    int index = 0;
-    const LogEntry* first = nullptr;
-    for (const auto& entry : match_->log()) {
-        if (entry.seat == LogEntry::kNextHand) {
-            if (++index > hand) break;
-        } else if (index == hand && entry.action.kind == Action::Kind::AnnounceSchlag) {
-            first = &entry;
-            if (c.seat != entry.seat && nextSeat(c.seat) != entry.seat) break;
-            plain[7] = static_cast<std::uint8_t>(0x80 | static_cast<unsigned>(entry.action.rank));
-            version = 1;
-        } else if (first && entry.action.kind == Action::Kind::AnnounceTrump) {
-            plain[7] = static_cast<std::uint8_t>(plain[7] | 0x40 |
-                                                (static_cast<unsigned>(entry.action.suit) << 4));
-            const Card other = first->seat == c.seat ? entry.action.card : first->action.card;
-            plain[8] = static_cast<std::uint8_t>(other.index());
-            version = 2;
-            break;
+    std::array<unsigned, kMaxSchlags> schlags;
+    schlags.fill(kNoRank);
+    unsigned trump = kNoTrump;
+    std::fill(plain.begin() + 9, plain.end(), kNoCard);
+    const int dealer = (match_->setup().firstDealer + hand) % kSeats;
+    if (c.seat == dealer || c.seat == nextSeat(dealer)) {
+        int index = 0;
+        std::size_t named = 0;
+        const LogEntry* schlag = nullptr;
+        Request pending = Request::None;
+        for (const auto& entry : match_->log()) {
+            if (entry.seat == LogEntry::kNextHand) {
+                if (++index > hand) break;
+                continue;
+            }
+            if (index != hand) continue;
+            const Action& a = entry.action;
+            if (a.kind == Action::Kind::AnnounceSchlag) {
+                schlag = &entry;
+                if (named < schlags.size()) schlags[named++] = static_cast<unsigned>(a.rank);
+                ++version;
+            } else if (a.kind == Action::Kind::AnnounceTrump) {
+                if (!schlag) break;
+                trump = static_cast<unsigned>(a.suit);
+                plain[9] = static_cast<std::uint8_t>((schlag->seat == c.seat ? a.card : schlag->action.card).index());
+                ++version;
+                break;
+            } else if (a.kind == Action::Kind::AskBetter) {
+                pending = Request::Better;
+            } else if (a.kind == Action::Kind::AskSwap) {
+                pending = Request::Swap;
+            } else if (a.kind == Action::Kind::Accept && pending == Request::Better) {
+                if (const auto& better = match_->betterDeal(hand))
+                    for (std::size_t i = 0; i < kHandSize; ++i)
+                        plain[10 + i] = static_cast<std::uint8_t>((*better)[seat][i].index());
+                ++version;
+            }
         }
     }
+    plain[7] = static_cast<std::uint8_t>(schlags[0] | (schlags[1] << 4));
+    plain[8] = static_cast<std::uint8_t>(schlags[2] | (trump << 4));
     out[0] = static_cast<std::uint8_t>(c.seat);
     out[1] = static_cast<std::uint8_t>(hand);
     out[2] = static_cast<std::uint8_t>(version);
@@ -632,8 +679,11 @@ HostBuffer HostSession::buildPacket() const {
     const Game& g = match_->game();
     b[24] = static_cast<std::uint8_t>(setup.rules.targetScore);
     b[25] = static_cast<std::uint8_t>(static_cast<unsigned>(setup.rules.trumpObligation) |
+                                      (setup.rules.schlagSwap ? 0x10u : 0u) |
+                                      (setup.rules.betterCards ? 0x20u : 0u) |
                                       (setup.rules.blind ? 0x80u : 0u));
     b[26] = encodeRuleFlags(setup.rules);
+    b[kCountAndGuater] = static_cast<std::uint8_t>(static_cast<unsigned>(setup.rules.weliGuater) << 4);
     b[27] =
         static_cast<std::uint8_t>((replaced_ & 0x0F) | ((setup.rules.vierFoldPoints & 0x0F) << 4));
     b[31] = static_cast<std::uint8_t>((setup.rules.baseValue & 0x0F) |
@@ -643,13 +693,17 @@ HostBuffer HostSession::buildPacket() const {
     // Contracts per hand, for revealing finished hidden ones (Blindwatten).
     const int finished = g.handsPlayed();
     std::uint8_t revealed[2] = {0xFF, 0xFF};
+    std::uint8_t withdrawn[2] = {0xFF, 0xFF};
     {
         int hand = 0;
         std::optional<Rank> r;
         std::optional<Suit> su;
+        std::uint8_t back1 = 0xFF;  // Schlags taken back, first in the low half
         auto close = [&]() {
             const int back = finished - 1 - hand;  // 0: last finished, 1: the one before
-            if (back >= 0 && back < 2) revealed[back] = packContract(r, su);
+            if (back < 0 || back >= 2) return;
+            revealed[back] = packContract(r, su);
+            withdrawn[back] = back1;
         };
         for (const LogEntry& e : log) {
             if (e.seat == LogEntry::kNextHand) {
@@ -657,7 +711,12 @@ HostBuffer HostSession::buildPacket() const {
                 ++hand;
                 r.reset();
                 su.reset();
+                back1 = 0xFF;
             } else if (e.action.kind == Action::Kind::AnnounceSchlag) {
+                if (r) {
+                    const auto was = static_cast<unsigned>(*r);
+                    back1 = static_cast<std::uint8_t>(back1 == 0xFF ? 0xF0 | was : (back1 & 0x0F) | (was << 4));
+                }
                 r = e.action.rank;
             } else if (e.action.kind == Action::Kind::AnnounceTrump) {
                 su = e.action.suit;
@@ -686,12 +745,14 @@ HostBuffer HostSession::buildPacket() const {
         return b;
     }
     b[kBodyKind] = kBodyLog;
+    b[kWithdrawn] = withdrawn[0];
+    b[kWithdrawn + 1] = withdrawn[1];
 
     // Send the log from the slowest client onwards. Announcements of the
     // running hand stay hidden in Blindwatten.
     const std::size_t count = std::min<std::size_t>(log.size() - first, kMaxEntriesPerPacket);
     put16(&b[28], static_cast<std::uint16_t>(first));
-    b[30] = static_cast<std::uint8_t>(count);
+    b[kCountAndGuater] = static_cast<std::uint8_t>(b[kCountAndGuater] | count);
     int handOfFirst = 0;
     for (std::size_t i = 0; i < first; ++i) handOfFirst += log[i].seat == LogEntry::kNextHand;
     const int currentHand = match_->handsDealt() - 1;
@@ -861,15 +922,34 @@ void ClientSession::readPrivate(const std::uint8_t* block) {
     if (hand == privateHand_ ? version > privateVersion_ : hand > privateHand_) {
         privateHand_ = hand;
         privateVersion_ = static_cast<std::uint8_t>(version);
-        privateAnnounce_ = plain[7];
-        privateCard_ = plain[8];
+        privateSchlags_ = {static_cast<std::uint8_t>(plain[7] & 0x0F), static_cast<std::uint8_t>(plain[7] >> 4),
+                           static_cast<std::uint8_t>(plain[8] & 0x0F)};
+        const unsigned trump = plain[8] >> 4;
+        privateTrump_.reset();
+        if (trump < cards::kSuitCount) privateTrump_ = static_cast<Suit>(trump);
+        privateCard_ = plain[9];
+        privateNewCards_.reset();
+        if (plain[10] < cards::kWattenDeckSize) {
+            HandCards fresh{};
+            for (std::size_t i = 0; i < kHandSize; ++i)
+                fresh[i] = Card::fromIndex(std::min<int>(plain[10 + i], cards::kWattenDeckSize - 1));
+            privateNewCards_ = fresh;
+        }
     }
+}
+
+int ClientSession::schlagsThisHand() const {
+    int n = 0;
+    const auto& log = match_->log();
+    for (std::size_t i = log.size(); i-- > 0 && log[i].seat != LogEntry::kNextHand;)
+        n += log[i].action.kind == Action::Kind::AnnounceSchlag;
+    return n;
 }
 
 void ClientSession::readLog(std::span<const std::uint8_t> p) {
     const int me = seat();
     const std::size_t first = get16(&p[28]);
-    const std::size_t count = std::min<std::size_t>(p[30], kMaxEntriesPerPacket);
+    const std::size_t count = std::min<std::size_t>(p[kCountAndGuater] & 0x0F, kMaxEntriesPerPacket);
     for (std::size_t i = 0; i < count; ++i) {
         const std::size_t index = first + i;
         if (index < match_->log().size()) continue;  // already have it
@@ -890,10 +970,15 @@ void ClientSession::readLog(std::span<const std::uint8_t> p) {
                     // We are an announcer: the host tells us privately.
                     const bool schlag =
                         q[1] == static_cast<std::uint8_t>(Action::Kind::AnnounceSchlag);
-                    const std::uint8_t bit = schlag ? 0x80 : 0x40;
-                    if (privateHand_ != handIndex_ || !(privateAnnounce_ & bit)) break;  // not yet
-                    payload = schlag ? static_cast<std::uint8_t>(privateAnnounce_ & 0x0F)
-                                     : static_cast<std::uint8_t>((privateAnnounce_ >> 4) & 0x03);
+                    if (privateHand_ != handIndex_) break;  // not yet
+                    if (schlag) {
+                        const auto nth = static_cast<std::size_t>(schlagsThisHand());
+                        if (nth >= privateSchlags_.size() || privateSchlags_[nth] == kNoRank) break;
+                        payload = privateSchlags_[nth];
+                    } else {
+                        if (!privateTrump_) break;
+                        payload = static_cast<std::uint8_t>(*privateTrump_);
+                    }
                 } else {
                     e.hidden = true;
                     payload = 0;  // placeholder, never shown
@@ -903,8 +988,12 @@ void ClientSession::readLog(std::span<const std::uint8_t> p) {
             if (!a) break;
             e.action = *a;
             const Game& g = match_->game();
-            if (a->kind == Action::Kind::AnnounceTrump && (me == g.dealer() || me == g.vorhand())) {
-                if (privateHand_ != handIndex_ || privateVersion_ < 2) break;
+            if (a->kind == Action::Kind::Accept && g.request() == Request::Better && g.isAnnouncer(me)) {
+                if (privateHand_ != handIndex_ || !privateNewCards_) break;
+                e.newCards = privateNewCards_;
+            }
+            if (a->kind == Action::Kind::AnnounceTrump && g.isAnnouncer(me)) {
+                if (privateHand_ != handIndex_ || !privateTrump_) break;
                 if (privateCard_ < cards::kWattenDeckSize) e.shownCard = Card::fromIndex(privateCard_);
             }
         }
@@ -937,16 +1026,29 @@ void ClientSession::readReveal(std::span<const std::uint8_t> p) {
     // Fill in the hidden announcements from the host's reveals.
     std::vector<LogEntry> log = match_->log();
     int hand = 0;
-    for (LogEntry& e : log) {
+    int named = 0;  // Schlags so far in this hand
+    for (std::size_t i = 0; i < log.size(); ++i) {
+        LogEntry& e = log[i];
         if (e.seat == LogEntry::kNextHand) {
             ++hand;
+            named = 0;
             continue;
         }
-        if (!e.hidden) continue;
-        const std::uint8_t c = static_cast<std::size_t>(hand) < contracts_.size()
-                                   ? contracts_[static_cast<std::size_t>(hand)]
-                                   : 0xFF;
         const bool schlag = e.action.kind == Action::Kind::AnnounceSchlag;
+        const int nth = schlag ? named++ : 0;
+        if (!e.hidden) continue;
+        const Revealed known = static_cast<std::size_t>(hand) < contracts_.size()
+                                   ? contracts_[static_cast<std::size_t>(hand)]
+                                   : Revealed{};
+        std::uint8_t c = known.contract;
+        if (schlag) {
+            // Taken back later? Then it is not the contract's Schlag.
+            bool last = true;
+            for (std::size_t k = i + 1; k < log.size() && log[k].seat != LogEntry::kNextHand; ++k)
+                last &= log[k].action.kind != Action::Kind::AnnounceSchlag;
+            if (!last) c = nth < 2 ? static_cast<std::uint8_t>((known.withdrawn >> (4 * nth)) & 0x0F) : kNoRank;
+            if ((c & 0x0F) >= cards::kRankCount) c = kNoRank;
+        }
         if (c == 0xFF || (schlag ? (c & 0x0F) == kNoRank : (c & kNoSuit) != 0)) {
             verification_ = Verification::Failed;
             return;
@@ -979,7 +1081,11 @@ void ClientSession::receive(std::span<const std::uint8_t> p) {
 
     if (startTokens_ == std::array<std::uint32_t, kSeats>{}) startTokens_ = tokens_;
     rules_.targetScore = p[24];
-    rules_.trumpObligation = static_cast<TrumpObligation>(p[25] & 0x0F);
+    rules_.trumpObligation = static_cast<TrumpObligation>(p[25] & 0x03);
+    rules_.schlagSwap = (p[25] & 0x10) != 0;
+    rules_.betterCards = (p[25] & 0x20) != 0;
+    const int weliGuater = p[kCountAndGuater] >> 4;
+    rules_.weliGuater = static_cast<Rank>(weliGuater < cards::kRankCount ? weliGuater : 0);
     rules_.blind = (p[25] & 0x80) != 0;
     decodeRuleFlags(p[26], rules_);
     rules_.vierFoldPoints = p[27] >> 4;
@@ -993,8 +1099,11 @@ void ClientSession::receive(std::span<const std::uint8_t> p) {
         const int h = finished - 1 - back;
         if (h < 0 || p[22 + back] == 0xFF) continue;
         if (contracts_.size() <= static_cast<std::size_t>(h))
-            contracts_.resize(static_cast<std::size_t>(h) + 1, 0xFF);
-        contracts_[static_cast<std::size_t>(h)] = p[22 + back];
+            contracts_.resize(static_cast<std::size_t>(h) + 1);
+        Revealed& r = contracts_[static_cast<std::size_t>(h)];
+        r.contract = p[22 + back];
+        // Whoever has the whole log also got a log body with these.
+        if (p[kBodyKind] == kBodyLog) r.withdrawn = p[kWithdrawn + static_cast<std::size_t>(back)];
     }
 
     if (p[kBodyKind] == kBodyReveal) {

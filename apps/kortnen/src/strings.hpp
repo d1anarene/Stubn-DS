@@ -155,6 +155,20 @@ enum class Text {
     ResultChecking,
     ResultConfirmed,
     ResultNotConfirmed,
+    // Requests between the announcers
+    BetterCards,
+    SchlagSwap,
+    Agree,
+    Refuse,
+    SaysAskBetter,
+    SaysAskSwap,
+    SaysAgree,
+    SaysRefuse,
+    WeliGuaterLabel,
+    NoGuater,
+    HelpWeliGuater,
+    HelpSchlagSwap,
+    HelpBetterCards,
     Count
 };
 

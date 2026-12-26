@@ -26,6 +26,8 @@ struct LogEntry {
     std::int8_t trickWinner = -1;
     // Private to a replica, attached only to the second call.
     std::optional<Card> shownCard{};
+    /// Replicas only: our new cards, on the entry that grants better cards.
+    std::optional<HandCards> newCards{};
 };
 
 struct MatchSetup;
@@ -74,15 +76,14 @@ public:
     /// Replica only: the authority's private message for the next hand to
     /// be dealt (our cards and peeks).
     void addDeal(const Deal& deal, const HandPeeks& peeks);
-    /// Replica only: the true contract of hand `hand` once the authority
-    /// reveals it; fills in hidden announcements in the log.
-    void revealContract(int hand, Rank schlag, Suit trump);
     /// Number of hands whose deal is known (replicas) or played so far.
     int dealsKnown() const { return static_cast<int>(setup_.deals.size()); }
 
     /// Authority only: the cards and peeks of every seat as dealt in `hand`.
     const Deal& dealt(int hand) const { return dealt_[static_cast<std::size_t>(hand)]; }
     const HandPeeks& dealtPeeks(int hand) const { return dealtPeeks_[static_cast<std::size_t>(hand)]; }
+    /// Authority only: the announcers' new hands in `hand`, if they got better cards.
+    const std::optional<Deal>& betterDeal(int hand) const { return better_[static_cast<std::size_t>(hand)]; }
     int handsDealt() const { return static_cast<int>(dealt_.size()); }
 
     /// Seed of the CPU decision at log position `logIndex` (deterministic, so
@@ -103,6 +104,7 @@ private:
     std::vector<LogEntry> log_;
     std::vector<Deal> dealt_;
     std::vector<HandPeeks> dealtPeeks_;
+    std::vector<std::optional<Deal>> better_;
 };
 
 }  // namespace kortnen::wattn

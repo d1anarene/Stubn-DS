@@ -229,7 +229,8 @@ void GameSetupScreen::enter(Mode mode) {
 std::vector<GameSetupScreen::Row> GameSetupScreen::rows() const {
     if (mode_ == Mode::InGame) return {Row::Speed, Row::Confirm, Row::Assist, Row::Appearance, Row::Back};
     std::vector<Row> r{Row::Name,  Row::Difficulty, Row::Target, Row::GameMode, Row::Speed, Row::Confirm,
-                       Row::Assist, Row::Obligation, Row::Guater, Row::Limit,   Row::Weli,  Row::Appearance};
+                       Row::Assist, Row::Obligation, Row::SchlagSwap, Row::BetterCards, Row::Guater, Row::WeliGuater,
+                       Row::Limit, Row::Weli, Row::Appearance};
     r.push_back(mode_ == Mode::NewGame ? Row::Start : Row::Back);
     return r;
 }
@@ -269,6 +270,15 @@ std::vector<OptionRow> GameSetupScreen::optionRows(const Context& ctx) const {
                 break;
             }
             case Row::Guater: out.push_back({str(l, Text::Guater), str(l, s.guater ? Text::Yes : Text::No)}); break;
+            case Row::SchlagSwap: out.push_back({str(l, Text::SchlagSwap), str(l, s.schlagSwap ? Text::Yes : Text::No)}); break;
+            case Row::BetterCards: out.push_back({str(l, Text::BetterCards), str(l, s.betterCards ? Text::Yes : Text::No)}); break;
+            case Row::WeliGuater: {
+                const bool none = !s.guater || s.weliGuater == cards::Rank::Six;
+                out.push_back({str(l, Text::WeliGuaterLabel),
+                               none ? str(l, Text::NoGuater) : str(l, Text::Trump) + " " + std::string(rankName(l, s.weliGuater)),
+                               s.guater});
+                break;
+            }
             case Row::Limit:
                 out.push_back({str(l, Text::LimitLabel), str(l, s.limitRule == wattn::LimitRule::Vier ? Text::LimitVier : Text::LimitNoRaise)});
                 break;
@@ -310,6 +320,9 @@ MenuOutcome GameSetupScreen::update(const InputFrame& input, Context& ctx) {
         case Row::Assist: s.assist = !s.assist; break;
         case Row::Obligation: s.trumpObligation = cycle(s.trumpObligation, d, 3); break;
         case Row::Guater: s.guater = !s.guater; break;
+        case Row::SchlagSwap: s.schlagSwap = !s.schlagSwap; break;
+        case Row::BetterCards: s.betterCards = !s.betterCards; break;
+        case Row::WeliGuater: s.weliGuater = cycle(s.weliGuater, d, cards::kRankCount); break;
         case Row::Limit: s.limitRule = cycle(s.limitRule, d, 2); break;
         case Row::Weli: s.weliAlwaysTrump = !s.weliAlwaysTrump; break;
         case Row::Appearance: out.nav = Nav::Appearance; return out;
@@ -336,6 +349,9 @@ void GameSetupScreen::drawTop(Canvas& canvas, const Context& ctx) const {
         case Row::Assist: title = Text::Assistance; body = Text::HelpAssist; break;
         case Row::Obligation: title = Text::TrumpRule; body = Text::HelpTrumpRule; break;
         case Row::Guater: title = Text::Guater; body = Text::HelpGuater; break;
+        case Row::SchlagSwap: title = Text::SchlagSwap; body = Text::HelpSchlagSwap; break;
+        case Row::BetterCards: title = Text::BetterCards; body = Text::HelpBetterCards; break;
+        case Row::WeliGuater: title = Text::WeliGuaterLabel; body = Text::HelpWeliGuater; break;
         case Row::Limit: title = Text::LimitLabel; body = Text::HelpLimit; break;
         case Row::Weli: title = Text::WeliLabel; body = Text::HelpWeli; break;
         case Row::Appearance: title = Text::Appearance; body = Text::HelpAppearance; break;

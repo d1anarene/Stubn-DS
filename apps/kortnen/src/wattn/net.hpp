@@ -26,7 +26,7 @@
 
 namespace kortnen::wattn::net {
 
-inline constexpr std::uint8_t kProtocolVersion = 3;
+inline constexpr std::uint8_t kProtocolVersion = 4;
 inline constexpr std::size_t kHostPacketSize = 96;
 inline constexpr std::size_t kClientPacketSize = 32;
 /// Player names travel as up to 12 UTF-8 bytes (10 firmware characters).
@@ -35,7 +35,7 @@ using PlayerName = std::array<char, kNameBytes + 1>;  // zero-terminated
 
 /// Copies `name` into a PlayerName, cutting at a UTF-8 character boundary.
 PlayerName makeName(std::string_view name);
-inline constexpr int kMaxEntriesPerPacket = 12;
+inline constexpr int kMaxEntriesPerPacket = 9;
 /// Random bytes each console contributes to the shuffle.
 inline constexpr std::size_t kSecretBytes = 16;
 using Secret = std::array<std::uint8_t, kSecretBytes>;
@@ -214,6 +214,8 @@ private:
     void readLobby(std::span<const std::uint8_t> p);
     void readPrivate(const std::uint8_t* block);
     void readLog(std::span<const std::uint8_t> p);
+    /// Announcements of the Schlag in the current hand so far.
+    int schlagsThisHand() const;
     void readReveal(std::span<const std::uint8_t> p);
     void refreshSecret();
     bool mayReveal() const;
@@ -251,12 +253,18 @@ private:
     // Hidden information of the current hand (Blindwatten knowers).
     int privateHand_ = -1;
     std::uint8_t privateVersion_ = 0;
-    std::uint8_t privateCard_ = 0xFF;
-    std::uint8_t privateAnnounce_ = 0;
+    std::array<std::uint8_t, 3> privateSchlags_{};  ///< Every Schlag named (0x0F: none), in order.
+    std::optional<Suit> privateTrump_;
+    std::uint8_t privateCard_ = 0xFF;               ///< The other announcer's card.
+    std::optional<HandCards> privateNewCards_;      ///< Our cards after "better cards".
     int handIndex_ = 0;        ///< Hand of the current log position.
     std::vector<Deal> deals_;  ///< Our private deals, by hand.
     std::vector<HandPeeks> peeks_;
-    std::vector<std::uint8_t> contracts_;  ///< Revealed contract per hand (0xFF unknown).
+    struct Revealed {
+        std::uint8_t contract = 0xFF;   ///< See packContract; 0xFF unknown.
+        std::uint8_t withdrawn = 0xFF;  ///< Schlag ranks taken back, first in the low half.
+    };
+    std::vector<Revealed> contracts_;  ///< Per finished hand.
     std::array<std::uint32_t, kSeats> startTokens_{};
     std::uint8_t replaced_ = 0;
     Verification verification_ = Verification::Pending;

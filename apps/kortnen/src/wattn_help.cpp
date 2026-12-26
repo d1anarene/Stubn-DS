@@ -14,6 +14,11 @@ std::string adviceText(Language lang, const Advice& a) {
     auto card = [&] { return cardName(lang, a.action.card); };
     switch (a.reason) {
         case Reason::SchlagWeli: return std::string(help(lang, Help::SchlagWeli));
+        case Reason::SchlagWeliRechter: return std::string(help(lang, Help::SchlagWeliRechter));
+        case Reason::AskBetter: return std::string(help(lang, Help::AskBetter));
+        case Reason::AskSwap: return std::string(help(lang, Help::AskSwap));
+        case Reason::RequestAgree: return std::string(help(lang, Help::RequestAgree));
+        case Reason::RequestRefuse: return std::string(help(lang, Help::RequestRefuse));
         case Reason::SchlagPair: return format(help(lang, Help::SchlagPair), rank(), std::to_string(a.count));
         case Reason::SchlagHigh: return format(help(lang, Help::SchlagHigh), rank());
         case Reason::TrumpRechter: return format(help(lang, Help::TrumpRechter), suit());
@@ -72,6 +77,11 @@ std::string phaseText(Language lang, const Game& g, int me, const SeatNamer& nam
             if (!mine) return format(help(lang, Help::PhaseRaiseOther), name(seat));
             if (g.vierDecision()) return format(help(lang, Help::PhaseVierYou), std::to_string(g.rules().vierFoldPoints));
             return format(help(lang, Help::PhaseRaiseYou), std::to_string(g.handValue() + 1), std::to_string(g.handValue()));
+        case Phase::RequestPending:
+            if (!mine) return format(help(lang, Help::PhaseRequestOther), name(seat));
+            if (g.request() == Request::Better) return format(help(lang, Help::PhaseRequestBetter), name(g.requester()));
+            return format(help(lang, Help::PhaseRequestSwap), name(g.requester()),
+                          tr(lang, me == g.schlagSeat() ? Text::Trump : Text::Schlag));
         default:
             return {};
     }
@@ -81,8 +91,11 @@ std::optional<Advice> currentAdvice(const Game& g, int me) {
     if (g.currentSeat() != me) return std::nullopt;
     const PlayerView v = g.view(me);
     switch (g.phase()) {
-        case Phase::AnnounceSchlag: return adviseSchlag(v);
-        case Phase::AnnounceTrump: return adviseTrump(v);
+        case Phase::AnnounceSchlag:
+        case Phase::AnnounceTrump:
+            if (auto ask = adviseRequest(v)) return ask;
+            return g.phase() == Phase::AnnounceSchlag ? adviseSchlag(v) : adviseTrump(v);
+        case Phase::RequestPending: return adviseRequestAnswer(v);
         case Phase::RaisePending: return adviseAnswer(v);
         case Phase::Play: {
             Advice r = adviseRaise(v);

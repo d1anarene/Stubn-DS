@@ -146,7 +146,11 @@ int main(int argc, char** argv) {
         ok &= c.save(dir + "/name-entry.png", scale);
         c.press(stubn::ui::kButtonStart);
         c.settle();
-        for (int i = 0; i < 11; ++i) c.press(stubn::ui::kButtonDown);  // "Darstellung & Ton"
+        for (int i = 0; i < 14; ++i) c.press(stubn::ui::kButtonDown);  // "Darstellung & Ton"
+        for (int i = 0; i < 3; ++i) c.press(stubn::ui::kButtonUp);  // "Guater vom Weli"
+        c.press(stubn::ui::kButtonRight);
+        ok &= c.save(dir + "/setup-weli-guater.png", scale);
+        for (int i = 0; i < 3; ++i) c.press(stubn::ui::kButtonDown);
         c.press(stubn::ui::kButtonA);
         c.settle();
         ok &= c.save(dir + "/appearance.png", scale);
@@ -165,9 +169,11 @@ int main(int argc, char** argv) {
             {Mode::Play, "wattn-play"},               {Mode::ShowTrick, "wattn-trick"},
             {Mode::AnswerRaise, "wattn-raise"},       {Mode::HandResult, "wattn-hand-result"},
             {Mode::MatchResult, "wattn-match-result"}, {Mode::Reveal, "wattn-reveal"},
+            {Mode::AnswerRequest, "wattn-request"},
         };
         std::vector<bool> saved(wanted.size(), false);
         bool extras = false;
+        bool openTrick[2] = {false, false};  // lying with them, with us
         for (int f = 0; f < 400000 && c.app.screen() == kortnen::ScreenId::Wattn; ++f) {
             const Mode m = c.app.wattn().mode();
             for (std::size_t i = 0; i < wanted.size(); ++i) {
@@ -178,6 +184,14 @@ int main(int argc, char** argv) {
                         for (int k = 0; k < 14; ++k) c.frame(0);  // let the last card land
                     ok &= c.save(dir + "/" + wanted[i].second + ".png", scale);
                     saved[i] = true;
+                }
+            }
+            const auto& w = c.app.wattn();
+            if (m == Mode::Play && w.firstTrickOpen() && w.game().trick().count > 0) {
+                const bool ours = kortnen::wattn::teamOf(w.handTricks()[0].winner) == 0;
+                if (!openTrick[ours]) {
+                    openTrick[ours] = true;
+                    ok &= c.save(dir + (ours ? "/wattn-first-trick-us.png" : "/wattn-first-trick-them.png"), scale);
                 }
             }
             if (m == Mode::Play && !extras) {

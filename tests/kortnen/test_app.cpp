@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -195,6 +196,7 @@ TEST(full_match_through_the_ui_with_touch_only) {
                 p = WattnScreen::handRects(5)[pick++ % 5].center();
                 h.tap(p);
                 break;
+            case WattnScreen::Mode::AnswerRequest:
             case WattnScreen::Mode::AnswerRaise: p = WattnScreen::answerRects()[0].center(); break;
             case WattnScreen::Mode::HandResult: p = WattnScreen::continueRect().center(); break;
             case WattnScreen::Mode::MatchResult: p = WattnScreen::resultRects()[WattnScreen::kResultMenu].center(); break;
@@ -420,6 +422,145 @@ TEST(cached_felt_matches_drawn_pattern) {
     std::fill(a.begin(), a.end(), 0);
     art::drawFelt(ca);  // second call copies it
     CHECK(a == b);
+}
+
+namespace {
+
+/// A table on a match where the local player (seat 0) names the Schlag.
+struct Table {
+    Context ctx;
+    WattnScreen screen;
+    InputTracker in;
+
+    explicit Table(std::uint64_t seed) {
+        ctx.settings.assist = false;
+        ctx.settings.speed = Speed::Instant;
+        ctx.settings.animations = false;
+        screen.startLocal(seed);
+    }
+    void step(std::uint32_t held, bool touching = false, stubn::gfx::Point p = {}) {
+        screen.update(in.next(held, touching, p), ctx);
+    }
+    void press(std::uint32_t b) {
+        step(b);
+        step(0);
+    }
+    void tap(stubn::gfx::Point p) {
+        step(0, true, p);
+        step(0, false);
+    }
+    bool wait(WattnScreen::Mode m) {
+        for (int i = 0; i < 2000 && screen.mode() != m; ++i) step(0);
+        return screen.mode() == m;
+    }
+};
+
+}  // namespace
+
+TEST(requests_work_with_buttons_and_touch) {
+    using Mode = WattnScreen::Mode;
+    for (const auto& r : WattnScreen::askRects()) {
+        CHECK(r.h >= 24);
+        CHECK(r.x >= 2 && r.right() <= 254);
+        CHECK(r.bottom() < WattnScreen::handRects(5)[0].y - 8);  // clear of a raised card
+    }
+    int agreed = 0, refused = 0;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed) {
+        for (const bool touch : {false, true}) {
+            for (const wattn::Request what : {wattn::Request::Better, wattn::Request::Swap}) {
+                Table t(seed);
+                CHECK(t.wait(Mode::ChooseSchlag));
+                CHECK(t.screen.humanCanAsk(what));
+                const wattn::Hand before = t.screen.game().hand(0);
+                const std::size_t i = what == wattn::Request::Better ? 0 : 1;
+                if (touch) t.tap(WattnScreen::askRects()[i].center());
+                else t.press(i == 0 ? kButtonX : kButtonY);
+                for (int k = 0; k < 300; ++k) t.step(0);
+                CHECK(!t.screen.humanCanAsk(what));  // asked once, whatever the answer
+                const wattn::Game& g = t.screen.game();
+                const bool changed = what == wattn::Request::Better ? !(g.hand(0).cards()[0] == before.cards()[0])
+                                                                    : g.trumpSeat() == 0;
+                (changed ? agreed : refused)++;
+            }
+        }
+    }
+    CHECK(agreed > 0 && refused > 0);
+}
+
+TEST(the_player_answers_the_dealers_request) {
+    using Mode = WattnScreen::Mode;
+    int asked = 0;
+    for (std::uint64_t seed = 1; seed <= 200 && asked < 4; ++seed) {
+        Table t(seed);
+        CHECK(t.wait(Mode::ChooseSchlag));
+        t.press(kButtonA);
+        for (int k = 0; k < 400 && t.screen.mode() != Mode::AnswerRequest && t.screen.mode() != Mode::Play; ++k) t.step(0);
+        if (t.screen.mode() != Mode::AnswerRequest) continue;
+        const bool agree = asked++ % 2 == 0;
+        if (agree) t.press(kButtonA);
+        else t.tap(WattnScreen::answerRects()[1].center());
+        for (int k = 0; k < 20; ++k) t.step(0);
+        CHECK(t.screen.game().request() == wattn::Request::None);
+        // Agreed: the calls start over. Refused: the Schlag stands.
+        if (!agree) CHECK(t.screen.game().schlag().has_value());
+    }
+    CHECK_EQ(asked, 4);
+}
+
+TEST(only_the_first_trick_stays_open) {
+    using Mode = WattnScreen::Mode;
+    Table t(3);
+    bool opened = false;
+    int hands = 0;
+    for (int f = 0; f < 60000 && hands < 3; ++f) {
+        t.step(f % 4 == 0 ? kButtonA : 0u);
+        const auto& tricks = t.screen.handTricks();
+        if (tricks.empty()) {
+            CHECK(!t.screen.firstTrickOpen());  // a new hand clears the table
+        } else if (tricks.size() > 1) {
+            CHECK(t.screen.firstTrickOpen());  // and it stays until the end of the hand
+        }
+        if (t.screen.firstTrickOpen()) opened = true;
+        if (t.screen.mode() == Mode::HandResult) {
+            ++hands;
+            t.step(0);
+            t.press(kButtonA);
+        }
+        if (t.screen.mode() == Mode::MatchResult) break;
+    }
+    CHECK(opened);
+    // The corners are free of the played cards and the side plaques.
+    for (const bool ours : {false, true})
+        for (int i = 0; i < 4; ++i) {
+            const auto r = WattnScreen::openTrickRect(ours, i);
+            CHECK(r.x >= 2 && r.right() <= 254);
+            // Rank and suit stay visible: 15 px of each card.
+            CHECK((i < 3 ? WattnScreen::openTrickRect(ours, i + 1).y : 192) - r.y >= 15);
+            for (int pos = 0; pos < 4; ++pos) {
+                const auto card = WattnScreen::tableCardRect(pos), name = WattnScreen::plaqueRect(pos);
+                CHECK(r.right() <= card.x || card.right() <= r.x || r.y >= card.bottom());
+                CHECK(r.right() <= name.x || name.right() <= r.x || r.y >= name.bottom());
+            }
+        }
+}
+
+TEST(request_texts_fit) {
+    const auto& font = stubn::gfx::fonts::stubnSans();
+    const auto width = [&](const std::string& s) { return stubn::gfx::measureText(font, s); };
+    for (int l = 0; l < static_cast<int>(Language::Count); ++l) {
+        const auto lang = static_cast<Language>(l);
+        CHECK(width("X  " + std::string(tr(lang, Text::BetterCards))) <= WattnScreen::askRects()[0].w - 8);
+        CHECK(width("Y  " + std::string(tr(lang, Text::SchlagSwap))) <= WattnScreen::askRects()[1].w - 8);
+        for (Text t : {Text::Agree, Text::Refuse}) CHECK(width(std::string(tr(lang, t))) <= 100 - 8);
+        for (Text t : {Text::HelpWeliGuater, Text::HelpSchlagSwap, Text::HelpBetterCards})
+            CHECK(width(std::string(tr(lang, t))) <= 216 - 16);
+        for (Help h : {Help::PhaseRequestBetter, Help::PhaseRequestSwap, Help::PhaseRequestOther, Help::AskBetter,
+                       Help::AskSwap, Help::SchlagWeliRechter}) {
+            // The status bar: two lines, with the longest name.
+            const std::string s = stubn::gfx::wrapText(font, format(help(lang, h), "Maximilianus", tr(lang, Text::Trump)), 222);
+            CHECK(std::count(s.begin(), s.end(), '\n') <= 1);
+        }
+    }
 }
 
 TEST_MAIN()

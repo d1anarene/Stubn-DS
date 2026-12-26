@@ -20,8 +20,8 @@ int rankValue(Rank r) { return static_cast<int>(r); }
 std::optional<Card> guaterOf(const Contract& c, const Rules& rules) {
     if (!rules.guater) return std::nullopt;
     if (c.schlag == Rank::Six) {
-        if (rules.weliSchlagHasGuater) return Card{c.trump, Rank::Seven};
-        return std::nullopt;
+        if (rules.weliGuater == Rank::Six) return std::nullopt;
+        return Card{c.trump, rules.weliGuater};
     }
     if (c.schlag == Rank::Ass) {
         if (c.trump == Suit::Schelln && rules.schellAssGuaterIsWeli) return Card::weli();
@@ -144,6 +144,11 @@ void Game::startHand() {
         }
     }
 
+    // The stock's next cards, should the announcers get better ones. The
+    // bottom card is never among them.
+    for (std::size_t i = 0; i < stock_.size(); ++i) stock_[i] = deck[next + i];
+    static_assert(kSeats * kHandSize + 2 * kHandSize < cards::kWattenDeckSize);
+
     // The cutter (right of the dealer) may look at the bottom card, which
     // stays out of play; in some places the dealer also sees the top card of
     // the remaining stock and the bottom card.
@@ -160,7 +165,8 @@ void Game::startHand() {
     }
     if (nextPeeks_) {
         // Given by the authority (a replica cannot derive them from its deck).
-        peeks_ = nextPeeks_->cards;
+        for (std::size_t s = 0; s < kSeats; ++s)
+            for (std::size_t k = 0; k < 2; ++k) peeks_[s][k] = nextPeeks_->cards[s][k];
         for (int s = 0; s < kSeats; ++s)
             peekCount_[static_cast<std::size_t>(s)] = nextPeeks_->count[static_cast<std::size_t>(s)] > 2 ? 2 : nextPeeks_->count[static_cast<std::size_t>(s)];
         nextPeeks_.reset();
@@ -182,6 +188,11 @@ void Game::startHand() {
     schlag_.reset();
     trump_.reset();
     contractHidden_ = false;
+    newCards_.reset();
+    request_ = Request::None;
+    swapped_ = false;
+    gotBetter_ = false;
+    asked_ = 0;
     trick_ = Trick{};
     lastTrick_ = Trick{};
     trickNumber_ = 0;
@@ -208,21 +219,32 @@ bool Game::canRaise(int seat) const {
     return lastRaiseTeam_ != team && !isGespannt(team) && !raisingBlocked();
 }
 
+bool Game::canAsk(int seat, Request request) const {
+    // On their turn to announce, before they do. Each announcer may ask for
+    // each thing once per hand, and each is granted at most once.
+    if ((phase_ != Phase::AnnounceSchlag && phase_ != Phase::AnnounceTrump) || seat != current_) return false;
+    switch (request) {
+        case Request::Better: return rules_.betterCards && !gotBetter_ && !(asked_ & (1u << seat));
+        case Request::Swap: return rules_.schlagSwap && !swapped_ && !(asked_ & (16u << seat));
+        case Request::None: default: return false;
+    }
+}
+
 std::span<const Card> Game::knownOut(int seat) const {
     return {peeks_[static_cast<std::size_t>(seat)].data(), static_cast<std::size_t>(peekCount_[static_cast<std::size_t>(seat)])};
 }
 
 bool Game::knowsContract(int seat) const {
-    return !rules_.blind || seat == dealer_ || seat == vorhand();
+    return !rules_.blind || isAnnouncer(seat);
 }
 
 bool Game::mustAnswerTrump(int seat) const {
     if (rules_.trumpObligation == TrumpObligation::None) return false;
     // Blind players don't know the trump suit, so only announcers can be bound.
-    if (rules_.blind) return seat == dealer_ || seat == vorhand();
+    if (rules_.blind) return isAnnouncer(seat);
     switch (rules_.trumpObligation) {
         case TrumpObligation::AllPlayers: return true;
-        case TrumpObligation::AnnouncersOnly: return seat == dealer_ || seat == vorhand();
+        case TrumpObligation::AnnouncersOnly: return isAnnouncer(seat);
         case TrumpObligation::None: default: return false;
     }
 }
@@ -271,9 +293,13 @@ bool Game::isLegal(int seat, const Action& a) const {
             return canRaise(seat);
         case Action::Kind::Accept:
         case Action::Kind::Fold:
-            return phase_ == Phase::RaisePending;
+            return phase_ == Phase::RaisePending || phase_ == Phase::RequestPending;
         case Action::Kind::Concede:
             return phase_ == Phase::Play;
+        case Action::Kind::AskBetter:
+            return canAsk(seat, Request::Better);
+        case Action::Kind::AskSwap:
+            return canAsk(seat, Request::Swap);
     }
     return false;
 }
@@ -293,6 +319,9 @@ bool Game::applyAsReplica(int seat, const Action& a, bool hidden, int trickWinne
             return applyChecked(seat, a);  // placeholder value, never shown
         }
         if (!isLegal(seat, a)) return false;
+        // Our new cards must have arrived before we can go on.
+        if (a.kind == Action::Kind::Accept && request_ == Request::Better && isAnnouncer(perspective_) && !newCards_)
+            return false;
     } else {
         // Another seat's card: we cannot see its hand, the authority checked it.
         if (phase_ != Phase::Play || seat != current_ || seat < 0 || seat >= kSeats) return false;
@@ -325,7 +354,7 @@ bool Game::applyChecked(int seat, const Action& a) {
             schlag_ = a.rank;
             if (a.hasCard) schlagCard_ = a.card;
             phase_ = Phase::AnnounceTrump;
-            current_ = dealer_;
+            current_ = trumpSeat();
             break;
         case Action::Kind::AnnounceTrump:
             trump_ = a.suit;
@@ -356,6 +385,10 @@ bool Game::applyChecked(int seat, const Action& a) {
             current_ = nextSeat(seat);  // the opponent to the raiser's left answers
             break;
         case Action::Kind::Accept:
+            if (phase_ == Phase::RequestPending) {
+                answerRequest(true);
+                break;
+            }
             if (raiser_ < 0) {
                 // "Es gehen die Vier": the gestrichen team holds.
                 handValue_ = 4;
@@ -369,6 +402,10 @@ bool Game::applyChecked(int seat, const Action& a) {
             raiser_ = -1;
             break;
         case Action::Kind::Fold:
+            if (phase_ == Phase::RequestPending) {
+                answerRequest(false);
+                break;
+            }
             if (raiser_ < 0) {
                 // Refusing "the four": the other team scores the agreed points.
                 handValue_ = rules_.vierFoldPoints;
@@ -381,8 +418,67 @@ bool Game::applyChecked(int seat, const Action& a) {
         case Action::Kind::Concede:
             finishHand(1 - teamOf(seat), true);
             break;
+        case Action::Kind::AskBetter:
+        case Action::Kind::AskSwap: {
+            const bool better = a.kind == Action::Kind::AskBetter;
+            request_ = better ? Request::Better : Request::Swap;
+            asked_ = static_cast<std::uint8_t>(asked_ | ((better ? 1u : 16u) << seat));
+            phase_ = Phase::RequestPending;
+            current_ = seat == dealer_ ? vorhand() : dealer_;
+            break;
+        }
     }
     return true;
+}
+
+void Game::answerRequest(bool agreed) {
+    const int asker = requester();
+    if (!agreed) {
+        // Everything stays as it was; the asker announces now.
+        phase_ = schlag_ ? Phase::AnnounceTrump : Phase::AnnounceSchlag;
+        current_ = asker;
+        request_ = Request::None;
+        return;
+    }
+    if (request_ == Request::Better) dealBetterCards();
+    else swapped_ = true;
+    request_ = Request::None;
+    // A Schlag that was already named is taken back: both announce anew.
+    schlag_.reset();
+    schlagCard_.reset();
+    contractHidden_ = false;
+    phase_ = Phase::AnnounceSchlag;
+    current_ = schlagSeat();
+}
+
+void Game::dealBetterCards() {
+    gotBetter_ = true;
+    // The announcers lay their cards away and get five new ones from the
+    // stock, again a packet of three and one of two, Vorhand first.
+    const std::array<int, 2> seats{vorhand(), dealer_};
+    if (rules_.dealerSeesTopAndBottom && peekCount_[static_cast<std::size_t>(dealer_)] == 2) {
+        // The top card the dealer saw is now in play.
+        auto& d = peeks_[static_cast<std::size_t>(dealer_)];
+        d[0] = d[1];
+        peekCount_[static_cast<std::size_t>(dealer_)] = 1;
+    }
+    std::array<HandCards, 2> fresh{};
+    std::size_t next = 0;
+    for (std::size_t from : {std::size_t{0}, std::size_t{3}})
+        for (HandCards& h : fresh)
+            for (std::size_t k = from; k < (from == 0 ? 3u : kHandSize); ++k) h[k] = stock_[next++];
+    for (std::size_t i = 0; i < seats.size(); ++i) {
+        const int seat = seats[i];
+        // A replica only knows its own new cards; the others stay placeholders.
+        if (perspective_ >= 0 && seat != perspective_) continue;
+        Hand& hand = hands_[static_cast<std::size_t>(seat)];
+        // Only they know which cards they laid away.
+        int& known = peekCount_[static_cast<std::size_t>(seat)];
+        for (Card c : hand.cards()) peeks_[static_cast<std::size_t>(seat)][static_cast<std::size_t>(known++)] = c;
+        hand.clear();
+        for (Card c : perspective_ >= 0 && newCards_ ? *newCards_ : fresh[i]) hand.add(c);
+    }
+    newCards_.reset();
 }
 
 void Game::finishTrick(int winnerHint) {
@@ -430,6 +526,9 @@ PlayerView Game::view(int seat) const {
     v.hand = hands_[static_cast<std::size_t>(seat)].cards();
     v.legal = legalPlays(seat);
     v.canRaise = canRaise(seat);
+    v.canAskBetter = canAsk(seat, Request::Better);
+    v.canAskSwap = canAsk(seat, Request::Swap);
+    v.request = request_;
     for (int s = 0; s < kSeats; ++s) v.handSizes[static_cast<std::size_t>(s)] = hands_[static_cast<std::size_t>(s)].size();
     v.announced = schlag_.has_value() && trump_.has_value();
     if (knowsContract(seat)) {

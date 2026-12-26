@@ -40,6 +40,7 @@ public:
         Reveal,
         Play,
         AnswerRaise,
+        AnswerRequest,  ///< The other announcer asks for better cards or a Schlagtausch.
         ShowTrick,
         HandResult,
         MatchResult,
@@ -96,6 +97,15 @@ public:
     /// Waiting for A/tap after a trick (manual confirmation).
     bool awaitingTrickConfirm() const;
     static stubn::gfx::Rect raiseRect();
+    /// "Bessere" (X) and "Schlagtausch" (Y) while announcing.
+    static std::array<stubn::gfx::Rect, 2> askRects();
+    /// Whether the local player can make this request now (its button shows).
+    bool humanCanAsk(wattn::Request r) const;
+    /// The first trick stays face up in the corner of the team that won it
+    /// (ours right, theirs left); where its card `i` lies.
+    static stubn::gfx::Rect openTrickRect(bool ours, int i);
+    /// Whether the first trick lies there now.
+    bool firstTrickOpen() const;
     static stubn::gfx::Rect helpButtonRect();
     static stubn::gfx::Rect coachRect();
     static std::array<stubn::gfx::Rect, wattn::kHandSize> handRects(int count);
@@ -107,7 +117,7 @@ public:
 
 private:
     struct Bubble {
-        enum class Kind { None, Schlag, Trump, Raise, Accept, Fold, Concede } kind = Kind::None;
+        enum class Kind { None, Schlag, Trump, Raise, Accept, Fold, Concede, AskBetter, AskSwap, Agree, Refuse } kind = Kind::None;
         cards::Rank rank{};
         cards::Suit suit{};
         int timer = 0;
@@ -125,11 +135,13 @@ private:
     TableGuide::Env env(const Context& ctx, const SeatNamer& namer);
     void handleCard(const stubn::ui::InputFrame& input, Outcome& out);
     void handleRaiseButton(const stubn::ui::InputFrame& input, Outcome& out);
+    void handleAskButtons(const stubn::ui::InputFrame& input, Outcome& out);
 
     // Drawing helpers (wattn_screen_draw.cpp).
     void drawHeader(stubn::gfx::Canvas& canvas, Language lang) const;
     void drawPlaques(stubn::gfx::Canvas& canvas, Language lang) const;
     void drawTrick(stubn::gfx::Canvas& canvas) const;
+    void drawFirstTrick(stubn::gfx::Canvas& canvas) const;
     void drawBubbles(stubn::gfx::Canvas& canvas, Language lang) const;
     void drawResult(stubn::gfx::Canvas& canvas, Language lang) const;
     void drawMatchResult(stubn::gfx::Canvas& canvas, const Context& ctx) const;
@@ -180,6 +192,8 @@ private:
     bool humanTurn_ = false;
     bool raisePressed_ = false;
     bool raiseTouch_ = false;
+    int askTouch_ = -1;    ///< Request button the touch started on.
+    int askPressed_ = -1;  ///< Request button held down.
     bool resultSound_ = false;  ///< Win/lose jingle already played for this result.
     bool handAnnounced_ = false;///< Guide was told about the current hand.
     bool assistOn_ = true;      ///< Cached from settings for drawing.

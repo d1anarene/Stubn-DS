@@ -8,7 +8,7 @@ using stubn::ui::Highlight;
 
 namespace {
 
-enum TipKey : std::uint16_t { kTable = 1, kDealer, kSchlag, kTrump, kPlay, kTrick, kRaise, kVier, kScore, kCut };
+enum TipKey : std::uint16_t { kTable = 1, kDealer, kSchlag, kTrump, kPlay, kTrick, kRaise, kVier, kScore, kCut, kAsk };
 
 CoachMessage tip(Language lang, std::string body, std::optional<Highlight> h = std::nullopt) {
     return {std::string(help(lang, Help::TipTitle)), std::move(body), h};
@@ -25,7 +25,7 @@ void Assistant::onHandShown(const Env& env) {
                                   Highlight{true, env.plaque((me + 2) % kSeats)}));
     env.coach.sayOnce(kDealer, tip(env.lang, std::string(help(env.lang, Help::TipDealer)),
                                    Highlight{true, env.plaque(g.dealer())}));
-    if (!g.knownOut(me).empty()) {
+    if (me == g.cutter() && !g.knownOut(me).empty()) {
         // Shown every hand: it's specific information, not a concept.
         env.coach.say(tip(env.lang, format(help(env.lang, Help::TipCut), cardName(env.lang, g.knownOut(me)[0]))));
     }
@@ -40,12 +40,15 @@ void Assistant::onEntryShown(const Env& env, const LogEntry& e) {
 
 void Assistant::onHumanTurn(const Env& env) {
     const Game& g = env.game;
+    const bool mayAsk = g.canAsk(env.me, Request::Better) && g.canAsk(env.me, Request::Swap);
     switch (g.phase()) {
         case Phase::AnnounceSchlag:
             env.coach.sayOnce(kSchlag, tip(env.lang, std::string(help(env.lang, Help::TipSchlag))));
+            if (mayAsk) env.coach.sayOnce(kAsk, tip(env.lang, std::string(help(env.lang, Help::TipAsk))));
             break;
         case Phase::AnnounceTrump:
             env.coach.sayOnce(kTrump, tip(env.lang, std::string(help(env.lang, Help::TipTrump))));
+            if (mayAsk) env.coach.sayOnce(kAsk, tip(env.lang, std::string(help(env.lang, Help::TipAsk))));
             break;
         case Phase::Play:
             env.coach.sayOnce(kPlay, tip(env.lang, std::string(help(env.lang, Help::TipPlay))));

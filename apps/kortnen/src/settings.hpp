@@ -53,6 +53,10 @@ struct Settings {
     bool guater = true;
     wattn::LimitRule limitRule = wattn::LimitRule::Vier;
     bool weliAlwaysTrump = false;
+    /// Guater when the Weli is the Rechter: the trump of this rank (Six: none).
+    cards::Rank weliGuater = cards::Rank::Six;
+    bool schlagSwap = true;   ///< Schlagtausch may be asked for.
+    bool betterCards = true;  ///< Better cards may be asked for.
 
     // --- Statistics ---
     int matchesPlayed = 0;
@@ -65,6 +69,9 @@ struct Settings {
         r.guater = guater;
         r.limitRule = limitRule;
         r.weliAlwaysTrump = weliAlwaysTrump;
+        r.weliGuater = weliGuater;
+        r.schlagSwap = schlagSwap;
+        r.betterCards = betterCards;
         r.blind = blind;
         return r;
     }

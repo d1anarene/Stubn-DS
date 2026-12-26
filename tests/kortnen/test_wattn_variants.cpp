@@ -194,7 +194,7 @@ TEST(weli_variants) {
 
     Contract weliSchlag{Rank::Six, Suit::Laab};
     Rules weliGuater;
-    weliGuater.weliSchlagHasGuater = true;
+    weliGuater.weliGuater = Rank::Seven;
     CHECK(!guaterOf(weliSchlag, kDefault).has_value());
     CHECK(*guaterOf(weliSchlag, weliGuater) == C(Suit::Laab, Rank::Seven));
     CHECK_EQ(winner({Card::weli(), C(Suit::Laab, Rank::Seven)}, weliSchlag, weliGuater), 1);
@@ -295,13 +295,144 @@ TEST(cutter_sees_the_bottom_card_and_only_they_know) {
     CHECK_EQ(static_cast<int>(d.knownOut(d.dealer()).size()), 2);
 }
 
+TEST(any_trump_can_be_the_guater_over_the_weli) {
+    for (int k = 0; k < cards::kRankCount; ++k) {
+        Rules r;
+        r.weliGuater = static_cast<Rank>(k);
+        for (Suit trump : {Suit::Herz, Suit::Schelln, Suit::Laab, Suit::Oachl}) {
+            const Contract c{Rank::Six, trump};
+            const auto g = guaterOf(c, r);
+            CHECK_EQ(g.has_value(), k != 0);
+            if (!g) continue;
+            CHECK(*g == C(trump, r.weliGuater));
+            CHECK_EQ(winner({Card::weli(), *g}, c, r), 1);  // beats the Rechter
+            // Every other trump still loses against the Weli.
+            const Rank other = r.weliGuater == Rank::Ass ? Rank::Koenig : Rank::Ass;
+            CHECK_EQ(winner({Card::weli(), C(trump, other)}, c, r), 0);
+        }
+        // Other Schlags keep their usual Guater, and "no Guater" means none.
+        CHECK(*guaterOf({Rank::Ober, Suit::Herz}, r) == C(Suit::Herz, Rank::Koenig));
+        r.guater = false;
+        CHECK(!guaterOf({Rank::Six, Suit::Herz}, r).has_value());
+    }
+}
+
+TEST(schlagtausch_swaps_the_calls_but_not_the_lead) {
+    Game g(kDefault, 8, 0);
+    g.startHand();
+    CHECK(!g.canAsk(0, Request::Swap));  // not the dealer's turn yet
+    CHECK(g.apply(1, Action::askSwap()));
+    CHECK(g.phase() == Phase::RequestPending);
+    CHECK(g.request() == Request::Swap);
+    CHECK_EQ(g.requester(), 1);
+    CHECK_EQ(g.currentSeat(), 0);
+    CHECK(!g.apply(1, Action::accept()));  // only the other announcer answers
+    CHECK(g.apply(0, Action::accept()));
+    CHECK(g.phase() == Phase::AnnounceSchlag);
+    CHECK_EQ(g.currentSeat(), 0);  // the dealer names the Schlag now
+    CHECK(!g.canAsk(0, Request::Swap));
+    const Card schlag = g.hand(0).cards()[0], trump = g.hand(1).cards()[0];
+    CHECK(g.apply(0, Action::schlag(schlag)));
+    CHECK_EQ(g.currentSeat(), 1);
+    CHECK(g.apply(1, Action::trump(trump)));
+    CHECK(*g.shownTo(1) == schlag);
+    CHECK(*g.shownTo(0) == trump);
+    CHECK(!g.shownTo(2) && !g.shownTo(3));
+    CHECK(g.phase() == Phase::Play);
+    CHECK_EQ(g.currentSeat(), 1);  // the original Vorhand still leads
+    CHECK(g.apply(1, Action::concede()));
+    // The next hand is as if nothing had happened.
+    g.startHand();
+    CHECK_EQ(g.dealer(), 1);
+    CHECK_EQ(g.schlagSeat(), 2);
+    CHECK_EQ(g.trumpSeat(), 1);
+}
+
+TEST(better_cards_come_from_the_stock) {
+    for (std::uint64_t seed = 1; seed <= 50; ++seed) {
+        Game g(kDefault, seed, 0);
+        g.startHand();
+        const Hand before[] = {g.hand(0), g.hand(1), g.hand(2), g.hand(3)};
+        CHECK(g.apply(1, Action::askBetter()));
+        CHECK(g.apply(0, Action::accept()));
+        CardSet all;
+        for (int s = 0; s < kSeats; ++s) {
+            CHECK_EQ(g.hand(s).size(), kHandSize);
+            for (Card c : g.hand(s).cards()) all.insert(c);
+        }
+        CHECK_EQ(all.size(), kSeats * kHandSize);  // no card twice
+        for (int s : {0, 1})
+            for (Card c : before[s].cards()) CHECK(!all.contains(c));
+        for (int s : {2, 3})
+            for (int i = 0; i < kHandSize; ++i)
+                CHECK(g.hand(s).cards()[static_cast<std::size_t>(i)] == before[s].cards()[static_cast<std::size_t>(i)]);
+        // What the cutter saw stays out of play.
+        CHECK(!all.contains(g.knownOut(g.cutter())[0]));
+        CHECK_EQ(static_cast<int>(g.knownOut(1).size()), kHandSize);
+        CHECK(!g.canAsk(1, Request::Better));
+        announce(g, Rank::Ober, Suit::Herz);
+        CHECK(!g.canAsk(0, Request::Better));  // only one new deal per hand
+    }
+}
+
+TEST(refused_requests_change_nothing_and_cannot_be_repeated) {
+    Game g(kDefault, 12, 0);
+    g.startHand();
+    const Hand before = g.hand(1);
+    CHECK(g.apply(1, Action::askBetter()));
+    CHECK(g.apply(0, Action::fold()));
+    CHECK(g.phase() == Phase::AnnounceSchlag);
+    CHECK_EQ(g.currentSeat(), 1);
+    CHECK(g.hand(1).cards()[0] == before.cards()[0]);
+    CHECK(!g.apply(1, Action::askBetter()));
+    CHECK(g.apply(1, Action::askSwap()));  // the other request is still open
+    CHECK(g.apply(0, Action::fold()));
+    CHECK(g.apply(1, Action::schlag(Rank::Ober)));
+    // The dealer may still ask for himself; a refusal keeps the Schlag.
+    CHECK(g.apply(0, Action::askBetter()));
+    CHECK_EQ(g.requester(), 0);
+    CHECK(g.apply(1, Action::fold()));
+    CHECK(g.phase() == Phase::AnnounceTrump);
+    CHECK(*g.schlag() == Rank::Ober);
+    CHECK_EQ(g.handsPlayed(), 0);
+}
+
+TEST(an_agreed_request_takes_the_schlag_back) {
+    Game g(kDefault, 12, 0);
+    g.startHand();
+    CHECK(g.apply(1, Action::schlag(Rank::Ober)));
+    CHECK(g.apply(0, Action::askSwap()));
+    CHECK(g.apply(1, Action::accept()));
+    CHECK(!g.schlag().has_value());
+    CHECK_EQ(g.currentSeat(), 0);
+    CHECK(g.apply(0, Action::schlag(Rank::Ten)));
+    CHECK(g.apply(1, Action::askBetter()));
+    CHECK(g.apply(0, Action::accept()));
+    CHECK_EQ(g.currentSeat(), 0);  // the swap stays
+    CHECK(!g.schlag().has_value());
+}
+
+TEST(requests_are_house_rules) {
+    Rules r;
+    r.betterCards = false;
+    r.schlagSwap = false;
+    Game g(r, 12, 0);
+    g.startHand();
+    CHECK(!g.apply(1, Action::askBetter()));
+    CHECK(!g.apply(1, Action::askSwap()));
+    Game h(kDefault, 12, 0);
+    h.startHand();
+    announce(h, Rank::Ober, Suit::Herz);
+    CHECK(!h.apply(1, Action::askBetter()));  // too late once the play starts
+}
+
 TEST(random_matches_with_every_variant_stay_consistent) {
     for (int variant = 0; variant < 16; ++variant) {
         Rules r;
         r.limitRule = (variant & 1) ? LimitRule::NoRaise : LimitRule::Vier;
         r.weliAlwaysTrump = variant & 2;
         r.trumpObligation = static_cast<TrumpObligation>((variant >> 2) % 3);
-        r.weliSchlagHasGuater = variant & 4;
+        r.weliGuater = (variant & 4) ? Rank::Seven : Rank::Six;
         r.schellAssGuaterIsWeli = variant & 8;
         for (std::uint64_t seed = 1; seed <= 20; ++seed) {
             Game g(r, seed * 13 + static_cast<std::uint64_t>(variant), 0);

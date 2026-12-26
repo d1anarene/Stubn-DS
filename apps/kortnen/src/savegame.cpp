@@ -11,7 +11,8 @@ using namespace wattn;
 
 namespace {
 
-constexpr std::uint8_t kSaveVersion = 1;
+// 2: house rules for Schlagtausch, better cards and the Weli's Guater.
+constexpr std::uint8_t kSaveVersion = 2;
 
 std::uint16_t sum16(std::span<const std::uint8_t> d) {
     std::uint16_t s = 0x3C3C;
@@ -43,7 +44,7 @@ void put32(std::vector<std::uint8_t>& out, std::uint32_t v) {
 
 std::uint8_t ruleFlags(const Rules& r) {
     return static_cast<std::uint8_t>((r.guater ? 1 : 0) | (r.weliAlwaysTrump ? 2 : 0) | (r.guaterLeadForcesTrump ? 4 : 0) |
-                                     (r.weliSchlagHasGuater ? 8 : 0) | (r.schellAssGuaterIsWeli ? 16 : 0) |
+                                     (r.schellAssGuaterIsWeli ? 16 : 0) |
                                      (r.cutterSeesBottomCard ? 32 : 0) | (r.dealerSeesTopAndBottom ? 64 : 0) |
                                      (r.blind ? 128 : 0));
 }
@@ -52,7 +53,6 @@ void setRuleFlags(std::uint8_t f, Rules& r) {
     r.guater = f & 1;
     r.weliAlwaysTrump = f & 2;
     r.guaterLeadForcesTrump = f & 4;
-    r.weliSchlagHasGuater = f & 8;
     r.schellAssGuaterIsWeli = f & 16;
     r.cutterSeesBottomCard = f & 32;
     r.dealerSeesTopAndBottom = f & 64;
@@ -76,6 +76,8 @@ std::vector<std::uint8_t> encodeSave(const Match& m) {
     out.push_back(static_cast<std::uint8_t>(s.rules.limitRule));
     out.push_back(static_cast<std::uint8_t>(s.rules.vierFoldPoints));
     out.push_back(ruleFlags(s.rules));
+    out.push_back(static_cast<std::uint8_t>(static_cast<unsigned>(s.rules.weliGuater) | (s.rules.schlagSwap ? 0x10u : 0u) |
+                                            (s.rules.betterCards ? 0x20u : 0u)));
     put32(out, static_cast<std::uint32_t>(m.log().size()));
     for (const LogEntry& e : m.log()) {
         out.push_back(static_cast<std::uint8_t>(e.seat));
@@ -92,7 +94,7 @@ std::vector<std::uint8_t> encodeSave(const Match& m) {
 std::optional<SavedMatch> decodeSave(std::span<const std::uint8_t> d, SaveError& error) {
     error = SaveError::Corrupt;
     if (d.size() < 8 || d[0] != 'K' || d[1] != 'S' || d[2] != 'V') return std::nullopt;
-    if (d[3] != kSaveVersion) {
+    if (d[3] < 1 || d[3] > kSaveVersion) {
         error = SaveError::Incompatible;
         return std::nullopt;
     }
@@ -113,7 +115,19 @@ std::optional<SavedMatch> decodeSave(std::span<const std::uint8_t> d, SaveError&
     s.rules.trumpObligation = static_cast<TrumpObligation>(r.u8() % 3);
     s.rules.limitRule = static_cast<LimitRule>(r.u8() % 2);
     s.rules.vierFoldPoints = r.u8();
-    setRuleFlags(r.u8(), s.rules);
+    const std::uint8_t flags = r.u8();
+    setRuleFlags(flags, s.rules);
+    if (d[3] >= 2) {
+        const std::uint8_t more = r.u8();
+        if ((more & 0x0F) >= cards::kRankCount) return std::nullopt;
+        s.rules.weliGuater = static_cast<Rank>(more & 0x0F);
+        s.rules.schlagSwap = more & 0x10;
+        s.rules.betterCards = more & 0x20;
+    } else {
+        // A match from before these rules goes on without them.
+        s.rules.weliGuater = (flags & 8) ? Rank::Seven : Rank::Six;
+        s.rules.schlagSwap = s.rules.betterCards = false;
+    }
     const std::uint32_t count = r.u32();
     if (!r.ok || count > 4096 || s.rules.targetScore < 1) return std::nullopt;
     for (std::uint32_t i = 0; i < count; ++i) {

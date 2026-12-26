@@ -76,6 +76,16 @@ enum class Help {
     BlindGuess,
     TrickUnknown,
     AnnouncedHidden,
+    // Requests between the announcers
+    PhaseRequestBetter,
+    PhaseRequestSwap,
+    PhaseRequestOther,
+    AskBetter,
+    AskSwap,
+    RequestAgree,
+    RequestRefuse,
+    SchlagWeliRechter,
+    TipAsk,
     Count
 };
 

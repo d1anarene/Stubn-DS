@@ -59,13 +59,20 @@ struct Rules {
     bool guater = true;      ///< The trump one rank above the Schlag beats even the Rechter.
     bool guaterLeadForcesTrump = true;  ///< Leading the Guater obliges others to answer trumps.
     bool weliAlwaysTrump = false;       ///< Weli counts as lowest trump (else: lowest Schell).
-    bool weliSchlagHasGuater = false;   ///< With Weli as Schlag, the trump 7 is the Guater.
+    /// With the Weli as Schlag (and so Rechter): the trump of this rank is the
+    /// Guater. Rank::Six means there is none. Usually none or the 7. [W]
+    Rank weliGuater = Rank::Six;
     bool schellAssGuaterIsWeli = false; ///< Schlag Ass with Schell trumps: the Weli is the Guater.
     bool cutterSeesBottomCard = true;   ///< The cutter may look at the bottom card (not in play).
     bool dealerSeesTopAndBottom = false;///< The dealer may look at the top and bottom card.
     /// Blindwatten: only the two announcers know Schlag and Trumpf (they show
     /// them to each other); only they must answer trumps. [W][S]
     bool blind = false;
+    /// Schlagtausch: an announcer may ask to swap roles (once per hand). [W][S][Wiki]
+    bool schlagSwap = true;
+    /// "Bessere"/"Schönere": an announcer may ask for new cards for both
+    /// announcers (once per hand). [W][S][P][Wiki]
+    bool betterCards = true;
 };
 
 /// Schlag (rank) and Trumpf (suit) of the current hand.
@@ -94,18 +101,29 @@ int strength(Card card, const Contract& c, Suit led, const Rules& rules);
 int trickWinner(std::span<const Card> played, const Contract& c, const Rules& rules);
 
 enum class Phase : std::uint8_t {
-    AnnounceSchlag,  ///< Vorhand (left of dealer) names the Schlag.
-    AnnounceTrump,   ///< Dealer names the trump suit.
+    AnnounceSchlag,  ///< Vorhand (left of dealer; the dealer after a Schlagtausch) names the Schlag.
+    AnnounceTrump,   ///< The other announcer names the trump suit.
     Play,            ///< Current seat plays a card (or raises first).
     RaisePending,    ///< Current seat must accept or refuse a raise (or "the four").
     HandOver,        ///< Hand finished; call startHand() for the next.
     MatchOver,
+    RequestPending,  ///< The other announcer must agree to or refuse a request (see Request).
+};
+
+/// What an announcer can ask the other one for before the play starts.
+enum class Request : std::uint8_t {
+    None,
+    Better,  ///< New cards for both announcers.
+    Swap,    ///< Schlagtausch: swap who names Schlag and Trumpf.
 };
 
 struct Action {
     /// Concede: the seat's team gives up the hand ("aufgeben"); the other
     /// team scores the current value.
-    enum class Kind : std::uint8_t { AnnounceSchlag, AnnounceTrump, Play, Raise, Accept, Fold, Concede };
+    /// Accept and Fold also answer an announcer's request (agree / refuse).
+    enum class Kind : std::uint8_t {
+        AnnounceSchlag, AnnounceTrump, Play, Raise, Accept, Fold, Concede, AskBetter, AskSwap,
+    };
     Kind kind;
     Card card{};
     Rank rank = Rank::Seven;
@@ -122,6 +140,8 @@ struct Action {
     static Action accept() { return {Kind::Accept}; }
     static Action fold() { return {Kind::Fold}; }
     static Action concede() { return {Kind::Concede}; }
+    static Action askBetter() { return {Kind::AskBetter}; }
+    static Action askSwap() { return {Kind::AskSwap}; }
 };
 
 /// Up to five cards held by one player, in the order they were dealt.
@@ -161,6 +181,9 @@ struct PlayerView {
     std::span<const Card> hand;
     CardSet legal;               ///< Cards this seat may play right now.
     bool canRaise;               ///< This seat may raise right now.
+    bool canAskBetter;           ///< This seat may ask for new cards right now.
+    bool canAskSwap;             ///< This seat may ask for a Schlagtausch right now.
+    Request request;             ///< Pending request (Phase::RequestPending).
     std::array<int, kSeats> handSizes;
     std::optional<Rank> schlag;  ///< Announced Schlag, if known to this seat.
     std::optional<Suit> trump;   ///< Announced trump, if known to this seat.
@@ -173,12 +196,13 @@ struct PlayerView {
     int handValue;
     int lastRaiseTeam;           ///< -1 if nobody has raised this hand.
     bool vierDecision;           ///< The pending decision is "the four", not a raise.
-    std::span<const Card> knownOut;  ///< Cards this seat saw that are out of play (cut).
+    std::span<const Card> knownOut;  ///< Cards this seat saw that are out of play (cut, or laid away).
     const Rules* rules;
 };
 
 /// Cards for each seat, for scripted deals (tutorials, tests, network replicas).
 using Deal = std::array<std::array<Card, kHandSize>, kSeats>;
+using HandCards = std::array<Card, kHandSize>;
 
 /// Cards each seat may look at after the deal (cut card, dealer's peek).
 struct HandPeeks {
@@ -206,6 +230,9 @@ public:
     /// moves. Use applyAsReplica() for actions from the authority's log.
     void setPerspective(int seat) { perspective_ = seat; }
     int perspective() const { return perspective_; }
+    /// Replica only: our new cards for the accepted request for better cards
+    /// that is applied next.
+    void setNewCards(const HandCards& cards) { newCards_ = cards; }
     /// Applies an action the authority already validated. `hidden`: an
     /// announcement whose value this seat may not know (Blindwatten); the
     /// tricks are then decided by `trickWinner` (the seat the authority says
@@ -222,6 +249,8 @@ public:
     /// Cards `seat` may play now (empty unless it is their turn to play).
     CardSet legalPlays(int seat) const;
     bool canRaise(int seat) const;
+    /// Whether `seat` may make this request right now.
+    bool canAsk(int seat, Request request) const;
 
     // --- State -----------------------------------------------------------
     const Rules& rules() const { return rules_; }
@@ -229,12 +258,20 @@ public:
     int currentSeat() const { return current_; }
     std::optional<Card> shownTo(int seat) const {
         if (!trump_) return {};
-        if (seat == dealer_) return schlagCard_;
-        if (seat == vorhand()) return trumpCard_;
+        if (seat == trumpSeat()) return schlagCard_;
+        if (seat == schlagSeat()) return trumpCard_;
         return {};
     }
     int dealer() const { return dealer_; }
+    /// Leads the first trick, also after a Schlagtausch.
     int vorhand() const { return nextSeat(dealer_); }
+    /// Who names the Schlag and who the Trumpf (they swap in a Schlagtausch).
+    int schlagSeat() const { return swapped_ ? dealer_ : vorhand(); }
+    int trumpSeat() const { return swapped_ ? vorhand() : dealer_; }
+    bool isAnnouncer(int seat) const { return seat == dealer_ || seat == vorhand(); }
+    /// Request being decided, and who asked (-1 if nobody).
+    Request request() const { return request_; }
+    int requester() const { return request_ == Request::None ? -1 : (current_ == dealer_ ? vorhand() : dealer_); }
     const Hand& hand(int seat) const { return hands_[static_cast<std::size_t>(seat)]; }
     std::optional<Rank> schlag() const { return schlag_; }
     std::optional<Suit> trump() const { return trump_; }
@@ -259,7 +296,8 @@ public:
     int raiser() const { return raiser_; }
     /// Seat that cut the cards this hand (right of the dealer).
     int cutter() const { return (dealer_ + kSeats - 1) % kSeats; }
-    /// Cards `seat` has seen that are out of play (cutter / dealer peeks).
+    /// Cards `seat` has seen that are out of play (cutter / dealer peeks, and
+    /// an announcer's first hand after getting better cards).
     std::span<const Card> knownOut(int seat) const;
     /// Who must answer a led trump in the current hand.
     bool mustAnswerTrump(int seat) const;
@@ -273,6 +311,8 @@ private:
     void finishTrick(int winnerHint = -1);
     bool applyChecked(int seat, const Action& action);
     void finishHand(int winningTeam, bool byFold);
+    void answerRequest(bool agreed);
+    void dealBetterCards();
 
     Rules rules_;
     Rng rng_;
@@ -294,12 +334,18 @@ private:
     int raiser_ = -1;
     int resume_ = -1;     ///< Seat to continue with after a raise decision.
     int vierDecider_ = -1;///< Seat deciding "the four" this hand, or -1.
-    std::array<std::array<Card, 2>, kSeats> peeks_{};
+    std::array<std::array<Card, 2 + kHandSize>, kSeats> peeks_{};
     std::array<int, kSeats> peekCount_{};
     std::optional<Deal> nextDeal_;
     std::optional<HandPeeks> nextPeeks_;
     int perspective_ = -1;
     bool contractHidden_ = false;
+    std::array<Card, 2 * kHandSize> stock_{};  ///< Next cards for the announcers.
+    std::optional<HandCards> newCards_;
+    Request request_ = Request::None;
+    bool swapped_ = false;
+    bool gotBetter_ = false;
+    std::uint8_t asked_ = 0;  ///< Bits: 0..3 seat asked for better cards, 4..7 for a swap.
     int handWinner_ = -1;
     bool handEndedByFold_ = false;
     int handsPlayed_ = 0;

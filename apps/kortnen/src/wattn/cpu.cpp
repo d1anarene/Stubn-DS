@@ -15,9 +15,13 @@ Action CpuPlayer::randomLegal(const PlayerView& v) {
 Action CpuPlayer::decide(const PlayerView& v) {
     switch (v.phase) {
         case Phase::AnnounceSchlag:
-            return adviseSchlag(v).action;
         case Phase::AnnounceTrump:
-            return adviseTrump(v).action;
+            // An easy opponent just calls something.
+            if (difficulty_ != Difficulty::Easy)
+                if (auto ask = adviseRequest(v)) return ask->action;
+            return v.phase == Phase::AnnounceSchlag ? adviseSchlag(v).action : adviseTrump(v).action;
+        case Phase::RequestPending:
+            return adviseRequestAnswer(v).action;
         case Phase::RaisePending: {
             Advice a = adviseAnswer(v);
             if (difficulty_ == Difficulty::Easy) return rng_.below(2) ? Action::accept() : Action::fold();

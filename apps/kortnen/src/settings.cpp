@@ -32,6 +32,9 @@ enum Tag : std::uint8_t {
     kMusic,
     kSoundVolume,  // since 1.0: volumes; kSound/kMusic stay as on/off for older builds
     kMusicVolume,
+    kWeliGuater,
+    kSchlagSwap,
+    kBetterCards,
 };
 
 std::uint16_t sum16(std::span<const std::uint8_t> d) {
@@ -113,6 +116,9 @@ std::vector<std::uint8_t> encodeSettings(const Settings& s) {
     put(out, kGuater, s.guater);
     put(out, kLimit, static_cast<int>(s.limitRule));
     put(out, kWeliTrump, s.weliAlwaysTrump);
+    put(out, kWeliGuater, static_cast<int>(s.weliGuater));
+    put(out, kSchlagSwap, s.schlagSwap);
+    put(out, kBetterCards, s.betterCards);
     put(out, kPlayed, s.matchesPlayed);
     put(out, kWon, s.matchesWon);
     const std::uint16_t c = sum16(out);
@@ -160,6 +166,9 @@ std::optional<Settings> decodeSettings(std::span<const std::uint8_t> d) {
             case kGuater: s.guater = num != 0; break;
             case kLimit: s.limitRule = pick(num, wattn::LimitRule::NoRaise, wattn::LimitRule::Vier); break;
             case kWeliTrump: s.weliAlwaysTrump = num != 0; break;
+            case kWeliGuater: s.weliGuater = pick(num, cards::Rank::Ass, cards::Rank::Six); break;
+            case kSchlagSwap: s.schlagSwap = num != 0; break;
+            case kBetterCards: s.betterCards = num != 0; break;
             case kPlayed: s.matchesPlayed = num; break;
             case kWon: s.matchesWon = num; break;
             default: break;  // from a newer version: skip
