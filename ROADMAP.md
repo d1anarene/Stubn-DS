@@ -227,7 +227,7 @@ Guide: `docs/apps/stubn-studio.md`.
 1. Stubn Home: check on a DS and a DSi against a real Home Assistant (HW-20)
 2. Hardware/melonDS pass (HARDWARE_TESTS.md), fix findings
 3. Raafn story and wireless playtests (HW-27 and HW-28), Stubn Code files and sound
-4. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten
+4. Optional house rules for Watten: Nichts ansagen, Schönere during the play
 5. Extract `packages/cards`, `packages/l10n` when a second app needs them
 
 ## Known limitations / blockers

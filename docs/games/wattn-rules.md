@@ -64,6 +64,31 @@ When a trump is led, a player who must answer has to play a trump or beat it
 with a Schlag, if possible. **Rechter and Guater never have to be given.**
 There is no obligation to follow other suits. [S][W][Wiki][P]
 
+## Requests between the announcers [W][S][Wiki][P]
+
+On their turn to announce, before they do, each announcer may ask the other:
+
+- **Bessere** (*Schönere*) — new cards for both announcers. They lay their
+  five cards away and get five new ones from the stock ([P][Wiki]; [S] shuffles
+  them back in, [W] does not say). The card the cutter saw stays out of play.
+- **Schlagtausch** (*Schlagwechsel*) — the dealer names the Schlag and Vorhand
+  the Trumpf. Vorhand still leads the first trick, and the next hand is dealt
+  as if nothing had happened.
+
+The other announcer agrees or refuses. After a refusal everything stays as it
+was. Once agreed, a Schlag that was already named is taken back and both are
+announced anew [S]. ([W] and [Wiki] only let players ask before the first
+announcement; asking on one's own turn gives the dealer a chance, too.) Each
+announcer may ask for each thing once per hand, and each is granted at most
+once per hand: the stock has cards for one exchange.
+
+## The first trick stays open
+
+The four cards of the first trick stay face up next to the team that won it
+until the hand is over; later tricks are put away. [S] keeps it open until the
+second trick begins, in Blindwatten. The game leaves it for the whole hand and
+in open play, too: everybody has seen these cards anyway.
+
 ## Winning a hand
 
 The first team to win **three tricks** wins the hand; remaining cards are not
@@ -103,7 +128,9 @@ A team two or one point short of the target is *gestrichen* (gespannt):
 | Weli | lowest Schell | lowest trump | [W][S][P] | ✅ |
 | Points when "the four" are refused | 2 | 3 | [S][W] | engine |
 | Leading the Guater obliges others to answer trumps | yes | no | [W][S] | engine |
-| Guater when the Weli is the Schlag | none | trump 7 | [W][S] | engine |
+| Guater when the Weli is the Schlag (and so the Rechter) | none | trump 7 [W], or any other trump by house agreement | [W][S] | ✅ |
+| Schlagtausch may be asked for | yes | no | [W][S][Wiki][P] | ✅ |
+| Better cards may be asked for | yes | no | [W][S][Wiki][P] | ✅ |
 | Guater for Schlag Ass with Schell trumps | Schell 7 | Weli | [W] | engine |
 | Dealer peeks at top and bottom card | no | yes | [W][S] | engine |
 
@@ -112,13 +139,10 @@ settings page.
 
 ## Not (yet) implemented
 
-These customs exist [W][S] but depend on house agreements; they are on the
-roadmap:
+These customs exist [W][S] but depend on house agreements:
 
-- **Schlagtausch** — the announcers swap roles.
-- **Schönere** — announcers ask for new cards.
+- **Schönere during the play** — the other *team* decides; if it agrees, the
+  hand starts again with new cards and nobody scores [W].
 - **Nichts ansagen** — announcing no Schlag and/or no trump.
-- **Blind Watten** — only the announcers know Schlag and Trumpf; the first
-  trick stays visible until the second begins.
 - Two-, three- and six-player variants.
 - Table talk and signals between partners (allowed in [P]) — not modelled.

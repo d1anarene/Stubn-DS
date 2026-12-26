@@ -60,7 +60,7 @@ Testing in emulators and on real consoles: [docs/testing.md](docs/testing.md).
 Choose a hand card with the D-pad and confirm with A, or tap it twice.
 Vorhand chooses the rank and the dealer chooses the suit. Each caller briefly
 sees the other card before the first trick. All five cards stay in hand.
-Use the same Kortnen build on all consoles for wireless play (protocol 3).
+Use the same Kortnen build on all consoles for wireless play (protocol 4).
 
 <img src="docs/images/wattn-schlag.png" width="256" alt="Choosing Schlag from the hand">
 <img src="docs/images/wattn-reveal.png" width="256" alt="Dealer's trump card shown to Vorhand">

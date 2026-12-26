@@ -370,6 +370,25 @@ The microphone uses libnds' driver, which reads the 16-bit codec in DSi mode
 and the 12-bit converter otherwise. It runs at half the output rate from the
 same clock. Sounds are synthesized at start-up, so there is nothing to license.
 
+## D28 — Kortnen: requests between the announcers (2026-12-26)
+
+Schlagtausch and better cards ("Bessere") are ordinary actions in the match
+log, answered with the existing accept/fold. So saves, replays, the CPU and the
+fair-play check need no second mechanism. A player asks on their own turn to
+announce; asking out of turn would need a pause before every hand. An agreed
+request takes back a Schlag that was already named (sources and details:
+docs/games/wattn-rules.md).
+
+New cards come from the rest of the committed shuffle, not from new random
+numbers. Only their owner gets them, in the encrypted private block, and checks
+them when the match is replayed. In Blindwatten a Schlag that was taken back
+stays hidden until the hand is over. This needs wireless protocol 4; the log
+window shrank from 12 to 9 entries per packet to make room. The final reveal
+packet fills its whole body, so house rules must stay in the header.
+
+The Guater over the Weli is stored as a rank (none, 7 … Ass) because houses
+differ. Saved matches from before go on without the new requests.
+
 ## DSpico artwork
 
 Use Pico Launcher's [custom theme format](https://github.com/LNH-team/pico-launcher/blob/develop/docs/Themes.md)

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Kortnen DS
+- Schlagtausch: before announcing, ask the other announcer to swap (Y).
+- Bessere: ask for new cards for both announcers (X). The other one may refuse.
+- The first trick stays open on the table until the hand is over.
+- New setting: which trump is the Guater when the Weli is the Rechter (none,
+  7 … Ass). Schlagtausch and Bessere can be switched off, too.
+- Wireless play needs this version on all consoles (protocol 4). Saved matches
+  still load.
+
 ### Raafn DS
 - New mode "Gipfelsturm" (summit brawl): up to three CPU opponents on floating
   platforms, damage in percent, knockback, three lives, double jump and rescue

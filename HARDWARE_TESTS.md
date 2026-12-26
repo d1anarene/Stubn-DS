@@ -340,6 +340,16 @@ Decides how the studio is built further. Use headphones for steps 4 and 5.
    compare the microphone noise.
 - Result: _not yet tested_
 
+### HW-29 — Kortnen: requests and the open first trick
+1. New match on a DS: when you name the Schlag or Trumpf, ask with X and Y and
+   with the stylus. The buttons are easy to hit and never play a card.
+2. Get better cards once: the new hand slides in without stutter.
+3. The first trick lies open at the lower edge of the top screen; rank and
+   suit of all four cards are readable.
+4. Two consoles: ask from the host and from the guest, also in Blindwatten.
+   Both show the same calls, and the result is confirmed at the end.
+- Result: _not yet tested_
+
 ### HW-6 — Original DS / DS Lite (when available)
 Repeat HW-1 to HW-4 on a DS or DS Lite if one becomes available.
 - Result: _no hardware available_

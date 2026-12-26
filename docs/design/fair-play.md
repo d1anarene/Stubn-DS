@@ -1,6 +1,6 @@
 # Fair play: anti-cheat and ratings for multiplayer
 
-Status: **Kortnen protocol v3 implemented** (sections 2–3:
+Status: **Kortnen protocol v4 implemented** (sections 2–3:
 commit–reveal seed, encrypted private hands, replay verification; identity
 keys and signatures not yet). Ratings (section 5) and Raafn (section 4) are
 still design. Covers Kortnen DS (Wattn) and Raafn DS. Single-player needs
