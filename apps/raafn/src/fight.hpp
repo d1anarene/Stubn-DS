@@ -23,8 +23,7 @@ struct Intent {
     bool ultimate = false;  ///< Pressed: the ultimate, once the meter is full.
 };
 
-/// Special moves. They reuse the punch and kick poses; the effects are drawn
-/// on top (simple shapes until the special art exists). Every legend has
+/// Special moves have independent visual clips and effects. Each legend has
 /// two specials and an ultimate; their behaviour comes from `specialSpec`.
 enum class Special : std::uint8_t {
     None,
@@ -88,7 +87,7 @@ enum class Look : std::uint8_t {
 
 struct SpecialSpec {
     SpecialKind kind;
-    Move pose;            ///< Pose that carries it (low poses make it a low attack).
+    Move pose;            ///< Combat timing and hit height, independent of the visual clip.
     std::int8_t damage;
     std::uint8_t reach;   ///< Lash/Daze/Throw: world pixels; Lunge: added to the pose's.
     std::uint8_t speed;   ///< Projectile: pixels per frame.
@@ -165,7 +164,7 @@ struct Fighter {
     Special bufferedSpecial = Special::None;  ///< Special pressed slightly early.
     int specialBufferTicks = 0;
 
-    Special special = Special::None;  ///< Special in progress (uses the move's pose).
+    Special special = Special::None;  ///< Special in progress.
     int meter = 0;                    ///< 0..kMaxMeter.
     int stun = 0;                     ///< Frames left reeling after a hit.
     int frozen = 0;                   ///< Frames left frozen in ice.

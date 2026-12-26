@@ -1,8 +1,10 @@
 #pragma once
 
-#include "radio.hpp"
+#include "stubn/net/radio.hpp"
 
-namespace kortnen {
+namespace stubn::nds {
+
+using net::Radio;
 
 /// Radio over DSWifi local multiplayer mode (see
 /// documentation/local_multiplayer_mode.md in the DSWifi sources). The library
@@ -10,6 +12,10 @@ namespace kortnen {
 /// power up the radio and the IP stack's RAM is never allocated.
 class NdsRadio final : public Radio {
 public:
+    static constexpr int kReplyBytes = 32;
+    static constexpr int kMaxBroadcastBytes = 96;
+    NdsRadio(const char* beacon, std::uint32_t gameId, int broadcastSize)
+        : beacon_(beacon), gameId_(gameId), broadcastSize_(broadcastSize) {}
     bool available() const override { return true; }
     std::uint32_t token() const override { return token_; }
     std::string playerName() const override;
@@ -19,7 +25,7 @@ public:
     void hostReceive(void (*fn)(void*, int, std::span<const std::uint8_t>), void* ctx) override;
     void closeLobby() override;
 
-    void startScan() override;
+    bool startScan() override;
     int hosts(std::span<HostInfo> out) override;
     void join(int hostId) override;
     JoinState joinState() override;
@@ -36,7 +42,9 @@ private:
     Mode mode_ = Mode::Off;
     bool initialised_ = false;
     std::uint32_t token_ = 0;
-    int maxClients_ = 3;
+    const char* beacon_;
+    std::uint32_t gameId_;
+    int broadcastSize_;
 };
 
-}  // namespace kortnen
+}  // namespace stubn::nds

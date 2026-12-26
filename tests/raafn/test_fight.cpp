@@ -169,7 +169,7 @@ TEST(strings_have_glyphs_and_fit) {
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::Back)) <= App::padRect(Pad::Back).w - 8);
         const std::string language = std::string(tr(lang, Text::LanguageLabel)) + ": " +
                                      std::string(tr(lang, Text::LanguageName));
-        CHECK(stubn::gfx::measureText(font, language) <= App::titleButton(1).w - 8);
+        CHECK(stubn::gfx::measureText(font, language) <= App::titleButton(4).w - 8);
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::Tagline)) <= 172);
         CHECK(stubn::gfx::measureText(font, tr(lang, Text::Sparring)) <= 112);
     }
@@ -385,3 +385,86 @@ TEST(low_attacks_and_jump_are_reachable_with_buttons_and_one_stylus) {
 }
 
 TEST_MAIN()
+
+TEST(story_runs_six_chapters_with_retries_and_a_final_boss) {
+    for (int pick = 0; pick < App::kFighters; ++pick) {
+        App app;
+        ui::InputTracker tracker;
+        auto tap = [&](stubn::gfx::Rect r) {
+            app.update(tracker.next(0, true, {r.x + r.w / 2, r.y + r.h / 2}));
+            app.update(tracker.next(0, false));
+        };
+        tap(App::titleButton(5));
+        if (pick != 0) tap(App::fighterCard(pick));
+        tap(App::selectButton());
+        auto round = [&](int loser) {
+            // Force a KO to exercise the real judge and transition code.
+            const_cast<Fight&>(app.fight()).fighter(loser).health = 0;
+            app.update(tracker.next(0, false));
+            CHECK(app.duel().roundOver);
+            CHECK_EQ(app.duel().winner, 1 - loser);
+            tap(App::continueButton());
+        };
+        for (int chapter = 0; chapter < 6; ++chapter) {
+            CHECK(app.chapterIntro());
+            CHECK_EQ(app.chapter(), chapter);
+            CHECK_EQ(app.duel().remaining, Duel::kRoundTicks);
+            const int opponent = app.rival();
+            if (chapter == 5) {
+                CHECK_EQ(opponent, 10);
+                CHECK_EQ(app.fight().fighter(1).costume, pick == 10 ? 1 : 0);
+            } else
+                CHECK(opponent != pick);
+            tap(App::continueButton());
+            CHECK(!app.chapterIntro());
+            CHECK(app.duel().remaining < Duel::kRoundTicks);
+            if (chapter == 2) {
+                round(0);
+                round(0);
+                CHECK_EQ(app.chapter(), chapter);
+                CHECK_EQ(app.rival(), opponent);
+                CHECK_EQ(app.duel().wins[1], 0);
+            }
+            round(1);
+            round(1);
+        }
+        CHECK(app.screen() == App::Screen::Title);
+    }
+}
+
+TEST(story_copy_fits_the_bottom_screen) {
+    const auto& font = stubn::gfx::fonts::stubnSans();
+    for (int i = 0; i < static_cast<int>(Language::Count); ++i) {
+        const auto lang = static_cast<Language>(i);
+        CHECK(stubn::gfx::measureText(font, tr(lang, Text::Story)) <= App::titleButton(5).w - 8);
+        for (auto t : {Text::Roses, Text::Tracks, Text::Ember, Text::Bell, Text::Ice, Text::Beast,
+                       Text::Ending}) {
+            const auto body = stubn::gfx::wrapText(font, tr(lang, t), 232);
+            CHECK(stubn::gfx::countLines(body) * font.lineHeight <= 40);
+        }
+    }
+}
+
+TEST(touch_special_choice_is_independent_of_distance) {
+    for (auto pad : {Pad::Special, Pad::LowSpecial}) {
+        for (bool close : {false, true}) {
+            App app;
+            ui::InputTracker t;
+            auto tap = [&](stubn::gfx::Rect r) {
+                app.update(t.next(0, true, {r.x + 5, r.y + 5}));
+                app.update(t.next(0, false));
+            };
+            tap(App::titleButton(1));
+            tap(App::selectButton());
+            for (int i = 0; i < 60; ++i) app.update(t.next(close ? ui::kButtonRight : 0u, false));
+            tap(App::padRect(pad));
+            CHECK(app.fight().fighter(0).special ==
+                  (pad == Pad::Special ? Special::Shard : Special::Axe));
+            for (int i = 0; i < 180 && app.fight().fighter(0).cooldown > 0; ++i) {
+                auto redraw = app.update(t.next(0, false));
+                if (app.fight().fighter(0).cooldown == 0) CHECK(redraw.bottom);
+            }
+            CHECK_EQ(app.fight().fighter(0).cooldown, 0);
+        }
+    }
+}

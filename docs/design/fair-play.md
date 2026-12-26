@@ -179,6 +179,6 @@ you the win.
    match replay verification. **Closes the hand-leak of v1.**
 3. Identity, match records, gossip, Elo and ladder screen (shared code in
    `packages/rating`, used by both apps).
-4. Raafn: lockstep inputs and checksums arrive together with its wireless
-   mode, after the current mechanics rework.
+4. Raafn local wireless uses lockstep inputs and checksums to detect
+   divergent game states. See [Local wireless](../games/raafn.md#local-wireless).
 5. Checkpoints and leaver handling; heuristics for input aids last.

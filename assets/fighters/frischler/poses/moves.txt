@@ -9,3 +9,12 @@ move super once
   frame 100 block
   frame 250 raise
   frame 150 release
+move special once
+  frame 50 coil
+  frame 100 strike 4 0
+  frame 35 block
+  frame 50 stand
+move low-special once
+  frame 50 charge
+  frame 65 jab-low 2 0
+  frame 115 crouch

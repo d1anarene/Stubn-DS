@@ -3,6 +3,20 @@
 Checks that need a real console. Available hardware: 2× Nintendo DSi, 2× DSpico.
 Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 
+## Raafn emulator checks
+
+DeSmuME (py-desmume 0.0.9, interpreter), Raafn 0.9.0 Story build.
+The ROM booted and accepted D-pad and A input through the first Story fight.
+Stylus input returned to the title, entered Training and activated Ötzi’s
+two specials and Super. Dolasilla’s shield stayed up with Down held and
+after release, then expired. Console performance, audio and physical
+touch accuracy remain pending.
+
+Two linked melonDS 1.1 instances running the same Raafn ROM passed discovery,
+joining, two rounds and a rematch. Both displayed the same health after
+repeated kicks and showed the correct win and loss screens.
+Physical radio range and input latency remain unverified.
+
 ## Pending
 
 ### HW-1 — Kortnen DS boots on DSi via DSpico (v0.1.0)
@@ -144,8 +158,8 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
 8. Character select: pick Ötzi and Laurin with the D-pad + A and by touch.
 9. Specials: icicle (X) flies and freezes, duck under it; ice axe (↓+X);
    silk thread pulls in; the magic cap hides Laurin and he reappears behind.
-   On the touchscreen "Spezial" throws from afar and gives the second
-   special up close.
+   Test both touch buttons at either distance. Hold Down after Dolasilla's
+   second special and check her shield persists, then expires.
 10. Ultimates: the meter fills while fighting; Y / "Super" with a full
     meter shows the name, then the storm or the glow; no slowdown while the
     effect is drawn. Punch → kick combos show "2 Treffer!".
@@ -204,17 +218,43 @@ Record results as `✅ / ❌ — console, cartridge, ROM version, date, notes`.
    rematch is against the same legend.
 4. No legend is clearly too strong or weak (note which specials feel unfair,
    e.g. throws, dazes).
-5. The 1.2 MB ROM loads from the card on DS Lite and DSi without delay.
+5. The Raafn ROM loads from the card on DS Lite and DSi without delay.
 - Result: _not yet tested_
 
 ### HW-21 — Raafn touch controller
 1. In a duel, play only with the stylus: the D-pad cross (jump, crouch,
-   walk), the round Schlag and Tritt buttons, the low attacks, Spezial,
+   walk), the round Schlag and Tritt buttons, the low attacks, Spezial 1 and 2,
    Super and Block all react at once and sink while held.
 2. Super fills from left to right as the meter charges and turns gold with
-   "Super!" when full; Spezial dims while it recharges.
+   "Super!" when full; each special dims during its cooldown.
+   Try both at close range and at a distance. Ötzi should always throw an icicle
+   with the first and lunge with the second.
 3. With a fingertip instead of the stylus, neighbouring buttons are not
    hit by mistake (note which ones are too close).
+- Result: _not yet tested_
+
+### HW-22 — Raafn Story
+1. Press Right from Duel and confirm with A. Pick a fighter. Leave the first
+   chapter open for ten seconds and check the clock still shows 45.
+2. Start the fight by touch. Win two rounds and check the next stage loads
+   without flicker. Lose a match and retry the same opponent.
+3. Check all six stages at both camera edges. Check the Schlern ending,
+   then return to the title and verify the Rosengarten is restored.
+4. Pick Tatzelwurm and check the boss wears a different costume.
+- Result: _not yet tested_
+
+### HW-23 — Raafn local wireless on two consoles
+
+1. Launch the same `raafn.nds` on both systems without a router. Choose
+   Local wireless on each, pick the same fighter and host on one console.
+2. On the other, choose Find duel and select the displayed host name.
+   Check P1 starts left and P2 starts right in the alternate costume.
+3. Try D-pad movement, low attacks, touch specials and blocking on both.
+   Compare damage, clock and round wins. Note input delay and audio glitches.
+4. Confirm on only one DS and check that it waits. Confirm on the second.
+   Finish the match and accept a rematch. Check health and wins reset.
+5. Exit on one console. The other should pause and report a lost link after
+   about five seconds. Swap host roles and play again without rebooting.
 - Result: _not yet tested_
 
 ### HW-20 — Stubn Home against a real home

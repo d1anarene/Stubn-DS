@@ -14,3 +14,14 @@ move super once
   frame 100 release
   frame 100 recover
   frame 200 stand
+move special once
+  frame 50 charge
+  frame 65 release 2 0
+  frame 65 recover
+  frame 50 stand
+move low-special once
+  frame 65 crouch
+  frame 85 raise 1 -3
+  frame 85 strike 4 -2
+  frame 85 chamber
+  frame 85 recover

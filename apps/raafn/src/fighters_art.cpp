@@ -1302,6 +1302,8 @@ constexpr gfx::AnimFrame k_dolasilla_crouch[] = {{k_dolasilla_pose13, 30, 0, 0}}
 constexpr gfx::AnimFrame k_dolasilla_low_punch[] = {{k_dolasilla_pose13, 3, 0, 0}, {k_dolasilla_pose15, 4, 0, 0}, {k_dolasilla_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_dolasilla_low_kick[] = {{k_dolasilla_pose13, 4, 0, 0}, {k_dolasilla_pose4, 4, 0, 0}, {k_dolasilla_pose16, 5, 0, 0}, {k_dolasilla_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_dolasilla_super[] = {{k_dolasilla_pose4, 6, 0, 0}, {k_dolasilla_pose17, 9, 0, 0}, {k_dolasilla_pose10, 6, 0, 0}, {k_dolasilla_pose18, 15, 0, 0}, {k_dolasilla_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_dolasilla_special[] = {{k_dolasilla_pose17, 3, 0, 0}, {k_dolasilla_pose5, 4, 2, -1}, {k_dolasilla_pose19, 4, 0, 0}, {k_dolasilla_pose0, 3, 0, 0}};
+constexpr gfx::AnimFrame k_dolasilla_low_special[] = {{k_dolasilla_pose13, 4, 0, 0}, {k_dolasilla_pose17, 5, 0, 0}, {k_dolasilla_pose10, 6, 1, 0}, {k_dolasilla_pose10, 9, 0, 0}};
 constexpr FighterArt k_dolasilla{"dolasilla", 65, 62, 23, {k_dolasilla_pal0, k_dolasilla_pal1},
     {{{k_dolasilla_idle, 2, true}, -1, 0},
         {{k_dolasilla_walk, 4, true}, -1, 0},
@@ -1314,7 +1316,9 @@ constexpr FighterArt k_dolasilla{"dolasilla", 65, 62, 23, {k_dolasilla_pal0, k_d
         {{k_dolasilla_crouch, 1, true}, -1, 0},
         {{k_dolasilla_low_punch, 3, false}, 1, 29},
         {{k_dolasilla_low_kick, 4, false}, 2, 38},
-        {{k_dolasilla_super, 5, false}, -1, 0}}};
+        {{k_dolasilla_super, 5, false}, -1, 0},
+        {{k_dolasilla_special, 4, false}, -1, 0},
+        {{k_dolasilla_low_special, 4, false}, -1, 0}}};
 // dolasilla: 20 poses, about 80600 bytes.
 constexpr gfx::Color k_frischler_pal0[] = {0x0000,
     0x8B9E, 0xCF7F, 0xB6DF, 0xA336, 0xF7DE, 0xC31E, 0xE339, 0xBECC, 0xBABA, 0xB29F, 0xA61D, 0xC5DF, 0xB257, 0xA9F4, 0xCA73, 0xD683, 0x9D98, 0x9D91, 0xB1CE, 0x9D4C, 0x9511, 0x90CD, 0x94E9, 0x8889, 0xC602, 0xB162, 0x8445, 0x9043, 0xA0C1, 0x8001};
@@ -2612,6 +2616,8 @@ constexpr gfx::AnimFrame k_frischler_crouch[] = {{k_frischler_pose13, 30, 0, 0}}
 constexpr gfx::AnimFrame k_frischler_low_punch[] = {{k_frischler_pose13, 3, 0, 0}, {k_frischler_pose15, 4, 0, 0}, {k_frischler_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_frischler_low_kick[] = {{k_frischler_pose13, 4, 0, 0}, {k_frischler_pose4, 4, 0, 0}, {k_frischler_pose16, 5, 0, 0}, {k_frischler_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_frischler_super[] = {{k_frischler_pose4, 6, 0, 0}, {k_frischler_pose17, 9, 0, 0}, {k_frischler_pose10, 6, 0, 0}, {k_frischler_pose18, 15, 0, 0}, {k_frischler_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_frischler_special[] = {{k_frischler_pose4, 3, 0, 0}, {k_frischler_pose5, 6, 4, 0}, {k_frischler_pose10, 2, 0, 0}, {k_frischler_pose0, 3, 0, 0}};
+constexpr gfx::AnimFrame k_frischler_low_special[] = {{k_frischler_pose17, 3, 0, 0}, {k_frischler_pose15, 4, 2, 0}, {k_frischler_pose13, 7, 0, 0}};
 constexpr FighterArt k_frischler{"frischler", 65, 62, 23, {k_frischler_pal0, k_frischler_pal1},
     {{{k_frischler_idle, 2, true}, -1, 0},
         {{k_frischler_walk, 4, true}, -1, 0},
@@ -2624,7 +2630,9 @@ constexpr FighterArt k_frischler{"frischler", 65, 62, 23, {k_frischler_pal0, k_f
         {{k_frischler_crouch, 1, true}, -1, 0},
         {{k_frischler_low_punch, 3, false}, 1, 29},
         {{k_frischler_low_kick, 4, false}, 2, 38},
-        {{k_frischler_super, 5, false}, -1, 0}}};
+        {{k_frischler_super, 5, false}, -1, 0},
+        {{k_frischler_special, 4, false}, -1, 0},
+        {{k_frischler_low_special, 3, false}, -1, 0}}};
 // frischler: 20 poses, about 80600 bytes.
 constexpr gfx::Color k_hexe_pal0[] = {0x0000,
     0xDF3C, 0xBB3A, 0x9E7D, 0xCE97, 0x861D, 0x9DD7, 0xAE95, 0xA1F0, 0xB4B5, 0xAC93, 0x9932, 0xBDF3, 0x94CD, 0x8597, 0xB4CF, 0xAD6E, 0xA46F, 0xA04B, 0xACAC, 0xA489, 0x850E, 0x9C47, 0x994B, 0x9043, 0x8CA8, 0x9425, 0x8865, 0x8C23, 0x8402, 0x8000};
@@ -4122,6 +4130,8 @@ constexpr gfx::AnimFrame k_hexe_crouch[] = {{k_hexe_pose13, 30, 0, 0}};
 constexpr gfx::AnimFrame k_hexe_low_punch[] = {{k_hexe_pose13, 3, 0, 0}, {k_hexe_pose15, 4, 0, 0}, {k_hexe_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_hexe_low_kick[] = {{k_hexe_pose13, 4, 0, 0}, {k_hexe_pose4, 4, 0, 0}, {k_hexe_pose16, 5, 0, 0}, {k_hexe_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_hexe_super[] = {{k_hexe_pose4, 6, 0, 0}, {k_hexe_pose17, 9, 0, 0}, {k_hexe_pose10, 6, 0, 0}, {k_hexe_pose18, 15, 0, 0}, {k_hexe_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_hexe_special[] = {{k_hexe_pose17, 3, 0, 0}, {k_hexe_pose18, 4, 0, -3}, {k_hexe_pose19, 4, 0, 0}, {k_hexe_pose1, 3, 0, 0}};
+constexpr gfx::AnimFrame k_hexe_low_special[] = {{k_hexe_pose7, 4, 0, 0}, {k_hexe_pose14, 5, 1, -7}, {k_hexe_pose5, 5, 4, -3}, {k_hexe_pose13, 5, 0, 0}, {k_hexe_pose6, 5, 0, 0}};
 constexpr FighterArt k_hexe{"hexe", 65, 72, 23, {k_hexe_pal0, k_hexe_pal1},
     {{{k_hexe_idle, 2, true}, -1, 0},
         {{k_hexe_walk, 4, true}, -1, 0},
@@ -4134,7 +4144,9 @@ constexpr FighterArt k_hexe{"hexe", 65, 72, 23, {k_hexe_pal0, k_hexe_pal1},
         {{k_hexe_crouch, 1, true}, -1, 0},
         {{k_hexe_low_punch, 3, false}, 1, 29},
         {{k_hexe_low_kick, 4, false}, 2, 38},
-        {{k_hexe_super, 5, false}, -1, 0}}};
+        {{k_hexe_super, 5, false}, -1, 0},
+        {{k_hexe_special, 4, false}, -1, 0},
+        {{k_hexe_low_special, 5, false}, -1, 0}}};
 // hexe: 20 poses, about 93600 bytes.
 constexpr gfx::Color k_hofer_pal0[] = {0x0000,
     0xEBDF, 0xE37D, 0xD2F9, 0xB2FF, 0xAA9E, 0xA21B, 0xC676, 0xBA12, 0xA9F6, 0x9D92, 0x9577, 0x9110, 0xADAE, 0xA14B, 0x8CED, 0x8DE8, 0x8C5A, 0x8434, 0x88AA, 0x98E8, 0x8926, 0x842D, 0x90A6, 0x9043, 0x8468, 0x8025, 0x8C84, 0x8842, 0x8422, 0x8000};
@@ -5472,6 +5484,8 @@ constexpr gfx::AnimFrame k_hofer_crouch[] = {{k_hofer_pose13, 30, 0, 0}};
 constexpr gfx::AnimFrame k_hofer_low_punch[] = {{k_hofer_pose13, 3, 0, 0}, {k_hofer_pose15, 4, 0, 0}, {k_hofer_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_hofer_low_kick[] = {{k_hofer_pose13, 4, 0, 0}, {k_hofer_pose4, 4, 0, 0}, {k_hofer_pose16, 5, 0, 0}, {k_hofer_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_hofer_super[] = {{k_hofer_pose4, 6, 0, 0}, {k_hofer_pose17, 9, 0, 0}, {k_hofer_pose10, 6, 0, 0}, {k_hofer_pose18, 15, 0, 0}, {k_hofer_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_hofer_special[] = {{k_hofer_pose18, 3, 0, 0}, {k_hofer_pose5, 6, 3, -1}, {k_hofer_pose19, 2, 0, 0}, {k_hofer_pose6, 3, 0, 0}};
+constexpr gfx::AnimFrame k_hofer_low_special[] = {{k_hofer_pose13, 3, 0, 0}, {k_hofer_pose17, 4, 5, 0}, {k_hofer_pose10, 4, 3, 0}, {k_hofer_pose6, 3, 0, 0}};
 constexpr FighterArt k_hofer{"hofer", 65, 64, 23, {k_hofer_pal0, k_hofer_pal1},
     {{{k_hofer_idle, 2, true}, -1, 0},
         {{k_hofer_walk, 4, true}, -1, 0},
@@ -5484,7 +5498,9 @@ constexpr FighterArt k_hofer{"hofer", 65, 64, 23, {k_hofer_pal0, k_hofer_pal1},
         {{k_hofer_crouch, 1, true}, -1, 0},
         {{k_hofer_low_punch, 3, false}, 1, 29},
         {{k_hofer_low_kick, 4, false}, 2, 38},
-        {{k_hofer_super, 5, false}, -1, 0}}};
+        {{k_hofer_super, 5, false}, -1, 0},
+        {{k_hofer_special, 4, false}, -1, 0},
+        {{k_hofer_low_special, 4, false}, -1, 0}}};
 // hofer: 20 poses, about 83200 bytes.
 constexpr gfx::Color k_huisele_pal0[] = {0x0000,
     0xB6DF, 0xA67C, 0x9DF9, 0xE739, 0x99B4, 0xBE13, 0xAD6E, 0xA50B, 0xA0BE, 0x9551, 0x9CE9, 0x910D, 0x98C7, 0x94A6, 0x9085, 0x8C64, 0x9478, 0x9054, 0x8C30, 0x8CAA, 0x8C43, 0x9043, 0x8866, 0x8C2C, 0x8843, 0x8822, 0x8401, 0x8808, 0x8404, 0x8000};
@@ -6842,6 +6858,8 @@ constexpr gfx::AnimFrame k_huisele_crouch[] = {{k_huisele_pose13, 30, 0, 0}};
 constexpr gfx::AnimFrame k_huisele_low_punch[] = {{k_huisele_pose13, 3, 0, 0}, {k_huisele_pose15, 4, 0, 0}, {k_huisele_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_huisele_low_kick[] = {{k_huisele_pose13, 4, 0, 0}, {k_huisele_pose4, 4, 0, 0}, {k_huisele_pose16, 5, 0, 0}, {k_huisele_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_huisele_super[] = {{k_huisele_pose4, 6, 0, 0}, {k_huisele_pose17, 9, 0, 0}, {k_huisele_pose10, 6, 0, 0}, {k_huisele_pose18, 15, 0, 0}, {k_huisele_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_huisele_special[] = {{k_huisele_pose4, 3, 0, 0}, {k_huisele_pose10, 4, 1, 0}, {k_huisele_pose19, 4, 0, 0}, {k_huisele_pose6, 3, 0, 0}};
+constexpr gfx::AnimFrame k_huisele_low_special[] = {{k_huisele_pose13, 6, 0, 0}, {k_huisele_pose17, 6, 0, 0}, {k_huisele_pose18, 9, 0, 0}, {k_huisele_pose19, 9, 0, 0}, {k_huisele_pose0, 6, 0, 0}};
 constexpr FighterArt k_huisele{"huisele", 65, 65, 23, {k_huisele_pal0, k_huisele_pal1},
     {{{k_huisele_idle, 2, true}, -1, 0},
         {{k_huisele_walk, 4, true}, -1, 0},
@@ -6854,7 +6872,9 @@ constexpr FighterArt k_huisele{"huisele", 65, 65, 23, {k_huisele_pal0, k_huisele
         {{k_huisele_crouch, 1, true}, -1, 0},
         {{k_huisele_low_punch, 3, false}, 1, 29},
         {{k_huisele_low_kick, 4, false}, 2, 38},
-        {{k_huisele_super, 5, false}, -1, 0}}};
+        {{k_huisele_super, 5, false}, -1, 0},
+        {{k_huisele_special, 4, false}, -1, 0},
+        {{k_huisele_low_special, 5, false}, -1, 0}}};
 // huisele: 20 poses, about 84500 bytes.
 constexpr gfx::Color k_krampus_pal0[] = {0x0000,
     0xD7BF, 0xC31D, 0x96DE, 0xBE99, 0xAE1A, 0xA5B7, 0xA154, 0xADF3, 0xA11E, 0x9D32, 0x98F0, 0x94CE, 0x8DF8, 0x90CC, 0xA16F, 0x90AB, 0x9495, 0x8C89, 0x8C68, 0x8C67, 0x8846, 0x8845, 0x8D71, 0x9043, 0x8444, 0x8823, 0x8422, 0x8402, 0x8401, 0x8000};
@@ -8232,6 +8252,8 @@ constexpr gfx::AnimFrame k_krampus_crouch[] = {{k_krampus_pose13, 30, 0, 0}};
 constexpr gfx::AnimFrame k_krampus_low_punch[] = {{k_krampus_pose13, 3, 0, 0}, {k_krampus_pose15, 4, 0, 0}, {k_krampus_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_krampus_low_kick[] = {{k_krampus_pose13, 4, 0, 0}, {k_krampus_pose4, 4, 0, 0}, {k_krampus_pose16, 5, 0, 0}, {k_krampus_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_krampus_super[] = {{k_krampus_pose4, 6, 0, 0}, {k_krampus_pose17, 9, 0, 0}, {k_krampus_pose10, 6, 0, 0}, {k_krampus_pose18, 15, 0, 0}, {k_krampus_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_krampus_special[] = {{k_krampus_pose17, 3, -2, 0}, {k_krampus_pose19, 6, 3, 0}, {k_krampus_pose5, 2, 0, 0}, {k_krampus_pose6, 3, 0, 0}};
+constexpr gfx::AnimFrame k_krampus_low_special[] = {{k_krampus_pose4, 4, 0, 0}, {k_krampus_pose13, 4, 0, 0}, {k_krampus_pose15, 5, 4, 0}, {k_krampus_pose13, 8, 0, 0}};
 constexpr FighterArt k_krampus{"krampus", 65, 66, 23, {k_krampus_pal0, k_krampus_pal1},
     {{{k_krampus_idle, 2, true}, -1, 0},
         {{k_krampus_walk, 4, true}, -1, 0},
@@ -8244,7 +8266,9 @@ constexpr FighterArt k_krampus{"krampus", 65, 66, 23, {k_krampus_pal0, k_krampus
         {{k_krampus_crouch, 1, true}, -1, 0},
         {{k_krampus_low_punch, 3, false}, 1, 29},
         {{k_krampus_low_kick, 4, false}, 2, 38},
-        {{k_krampus_super, 5, false}, -1, 0}}};
+        {{k_krampus_super, 5, false}, -1, 0},
+        {{k_krampus_special, 4, false}, -1, 0},
+        {{k_krampus_low_special, 4, false}, -1, 0}}};
 // krampus: 20 poses, about 85800 bytes.
 constexpr gfx::Color k_laurin_pal0[] = {0x0000,
     0xE79E, 0xCF5F, 0x8F3F, 0xD2FB, 0xB2DF, 0x8A7D, 0xA63C, 0xBE77, 0xA1B9, 0x8A18, 0x895D, 0x9954, 0xADD3, 0x85B3, 0xA16F, 0x9855, 0x88D6, 0x852F, 0xACF7, 0x94EF, 0x84CB, 0xB030, 0x908C, 0x98EA, 0xA02A, 0x9043, 0x8C68, 0x8824, 0x9406, 0x8401};
@@ -9502,6 +9526,8 @@ constexpr gfx::AnimFrame k_laurin_crouch[] = {{k_laurin_pose13, 30, 0, 0}};
 constexpr gfx::AnimFrame k_laurin_low_punch[] = {{k_laurin_pose13, 3, 0, 0}, {k_laurin_pose15, 4, 0, 0}, {k_laurin_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_laurin_low_kick[] = {{k_laurin_pose13, 4, 0, 0}, {k_laurin_pose4, 4, 0, 0}, {k_laurin_pose16, 5, 0, 0}, {k_laurin_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_laurin_super[] = {{k_laurin_pose4, 6, 0, 0}, {k_laurin_pose17, 9, 0, 0}, {k_laurin_pose10, 6, 0, 0}, {k_laurin_pose18, 15, 0, 0}, {k_laurin_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_laurin_special[] = {{k_laurin_pose10, 4, 0, 0}, {k_laurin_pose5, 6, 3, 0}, {k_laurin_pose17, 2, -2, 0}, {k_laurin_pose6, 3, 0, 0}};
+constexpr gfx::AnimFrame k_laurin_low_special[] = {{k_laurin_pose18, 4, 0, 0}, {k_laurin_pose10, 4, 0, 0}, {k_laurin_pose13, 5, 0, 0}, {k_laurin_pose1, 5, 0, 0}};
 constexpr FighterArt k_laurin{"laurin", 65, 60, 23, {k_laurin_pal0, k_laurin_pal1},
     {{{k_laurin_idle, 2, true}, -1, 0},
         {{k_laurin_walk, 4, true}, -1, 0},
@@ -9514,7 +9540,9 @@ constexpr FighterArt k_laurin{"laurin", 65, 60, 23, {k_laurin_pal0, k_laurin_pal
         {{k_laurin_crouch, 1, true}, -1, 0},
         {{k_laurin_low_punch, 3, false}, 1, 29},
         {{k_laurin_low_kick, 4, false}, 2, 38},
-        {{k_laurin_super, 5, false}, -1, 0}}};
+        {{k_laurin_super, 5, false}, -1, 0},
+        {{k_laurin_special, 4, false}, -1, 0},
+        {{k_laurin_low_special, 4, false}, -1, 0}}};
 // laurin: 20 poses, about 78000 bytes.
 constexpr gfx::Color k_oetzi_pal0[] = {0x0000,
     0xCF9F, 0xDB3A, 0xAEBF, 0xBF1D, 0xA65E, 0x865D, 0xCAB7, 0xB69A, 0xA1FA, 0xAA17, 0x9D97, 0x9955, 0xB613, 0xA1B3, 0x9932, 0xA16F, 0x94F0, 0x90CE, 0x950C, 0x90AC, 0x8CAA, 0x9069, 0x8C68, 0x8C46, 0x8846, 0x8845, 0x9043, 0x8402, 0x8423, 0x8000};
@@ -10958,6 +10986,8 @@ constexpr gfx::AnimFrame k_oetzi_crouch[] = {{k_oetzi_pose15, 30, 0, 0}};
 constexpr gfx::AnimFrame k_oetzi_low_punch[] = {{k_oetzi_pose15, 3, 0, 0}, {k_oetzi_pose17, 4, 0, 0}, {k_oetzi_pose15, 6, 0, 0}};
 constexpr gfx::AnimFrame k_oetzi_low_kick[] = {{k_oetzi_pose15, 4, 0, 0}, {k_oetzi_pose6, 4, 0, 0}, {k_oetzi_pose18, 5, 0, 0}, {k_oetzi_pose15, 8, 0, 0}};
 constexpr gfx::AnimFrame k_oetzi_super[] = {{k_oetzi_pose19, 5, 0, 0}, {k_oetzi_pose20, 4, 0, 0}, {k_oetzi_pose16, 4, 0, 0}, {k_oetzi_pose21, 20, 0, 0}, {k_oetzi_pose16, 4, 0, 0}, {k_oetzi_pose9, 4, 0, 0}, {k_oetzi_pose19, 4, 0, 0}, {k_oetzi_pose22, 6, 0, 0}, {k_oetzi_pose8, 6, 0, 0}, {k_oetzi_pose0, 12, 0, 0}};
+constexpr gfx::AnimFrame k_oetzi_special[] = {{k_oetzi_pose19, 3, 0, 0}, {k_oetzi_pose22, 4, 2, 0}, {k_oetzi_pose8, 4, 0, 0}, {k_oetzi_pose0, 3, 0, 0}};
+constexpr gfx::AnimFrame k_oetzi_low_special[] = {{k_oetzi_pose15, 4, 0, 0}, {k_oetzi_pose20, 5, 1, -3}, {k_oetzi_pose7, 5, 4, -2}, {k_oetzi_pose9, 5, 0, 0}, {k_oetzi_pose8, 5, 0, 0}};
 constexpr FighterArt k_oetzi{"oetzi", 65, 60, 23, {k_oetzi_pal0, k_oetzi_pal1},
     {{{k_oetzi_idle, 2, true}, -1, 0},
         {{k_oetzi_walk, 4, true}, -1, 0},
@@ -10970,7 +11000,9 @@ constexpr FighterArt k_oetzi{"oetzi", 65, 60, 23, {k_oetzi_pal0, k_oetzi_pal1},
         {{k_oetzi_crouch, 1, true}, -1, 0},
         {{k_oetzi_low_punch, 3, false}, 1, 29},
         {{k_oetzi_low_kick, 4, false}, 2, 38},
-        {{k_oetzi_super, 10, false}, -1, 0}}};
+        {{k_oetzi_super, 10, false}, -1, 0},
+        {{k_oetzi_special, 4, false}, -1, 0},
+        {{k_oetzi_low_special, 5, false}, -1, 0}}};
 // oetzi: 23 poses, about 89700 bytes.
 constexpr gfx::Color k_salvan_pal0[] = {0x0000,
     0xB6FF, 0xAEBF, 0xAA7E, 0x82D6, 0xA23C, 0x9DDB, 0xA1F7, 0x8272, 0x9597, 0x897C, 0x9574, 0x9111, 0x9570, 0x90EF, 0x85EE, 0x856A, 0x8918, 0x84B3, 0x8CCC, 0x848F, 0x8CAA, 0x8C88, 0x8867, 0x844B, 0x8507, 0x9043, 0x8445, 0x84A5, 0x8423, 0x8001};
@@ -12288,6 +12320,8 @@ constexpr gfx::AnimFrame k_salvan_crouch[] = {{k_salvan_pose13, 30, 0, 0}};
 constexpr gfx::AnimFrame k_salvan_low_punch[] = {{k_salvan_pose13, 3, 0, 0}, {k_salvan_pose15, 4, 0, 0}, {k_salvan_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_salvan_low_kick[] = {{k_salvan_pose13, 4, 0, 0}, {k_salvan_pose4, 4, 0, 0}, {k_salvan_pose16, 5, 0, 0}, {k_salvan_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_salvan_super[] = {{k_salvan_pose4, 6, 0, 0}, {k_salvan_pose17, 9, 0, 0}, {k_salvan_pose10, 6, 0, 0}, {k_salvan_pose18, 15, 0, 0}, {k_salvan_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_salvan_special[] = {{k_salvan_pose17, 3, 0, 0}, {k_salvan_pose5, 4, 3, 0}, {k_salvan_pose18, 4, 0, 0}, {k_salvan_pose13, 3, 0, 0}};
+constexpr gfx::AnimFrame k_salvan_low_special[] = {{k_salvan_pose17, 4, 0, 0}, {k_salvan_pose13, 4, 0, 0}, {k_salvan_pose15, 5, 3, 0}, {k_salvan_pose6, 8, 0, 0}};
 constexpr FighterArt k_salvan{"salvan", 65, 63, 23, {k_salvan_pal0, k_salvan_pal1},
     {{{k_salvan_idle, 2, true}, -1, 0},
         {{k_salvan_walk, 4, true}, -1, 0},
@@ -12300,7 +12334,9 @@ constexpr FighterArt k_salvan{"salvan", 65, 63, 23, {k_salvan_pal0, k_salvan_pal
         {{k_salvan_crouch, 1, true}, -1, 0},
         {{k_salvan_low_punch, 3, false}, 1, 29},
         {{k_salvan_low_kick, 4, false}, 2, 38},
-        {{k_salvan_super, 5, false}, -1, 0}}};
+        {{k_salvan_super, 5, false}, -1, 0},
+        {{k_salvan_special, 4, false}, -1, 0},
+        {{k_salvan_low_special, 4, false}, -1, 0}}};
 // salvan: 20 poses, about 81900 bytes.
 constexpr gfx::Color k_tatzelwurm_pal0[] = {0x0000,
     0xDFBF, 0xCF5E, 0xC6FC, 0xA716, 0xBE7B, 0xBEB7, 0x96D1, 0x926E, 0xB619, 0xB635, 0x9E30, 0xA9D1, 0x922C, 0x91E9, 0x91A9, 0x95A7, 0xB196, 0xA952, 0xA18E, 0xA0EE, 0x9147, 0x9565, 0x9124, 0x994B, 0x94C9, 0x90A6, 0x9043, 0x8421, 0x90E2, 0x8C82};
@@ -13558,6 +13594,8 @@ constexpr gfx::AnimFrame k_tatzelwurm_crouch[] = {{k_tatzelwurm_pose13, 30, 0, 0
 constexpr gfx::AnimFrame k_tatzelwurm_low_punch[] = {{k_tatzelwurm_pose13, 3, 0, 0}, {k_tatzelwurm_pose15, 4, 0, 0}, {k_tatzelwurm_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_tatzelwurm_low_kick[] = {{k_tatzelwurm_pose13, 4, 0, 0}, {k_tatzelwurm_pose4, 4, 0, 0}, {k_tatzelwurm_pose16, 5, 0, 0}, {k_tatzelwurm_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_tatzelwurm_super[] = {{k_tatzelwurm_pose4, 6, 0, 0}, {k_tatzelwurm_pose17, 9, 0, 0}, {k_tatzelwurm_pose10, 6, 0, 0}, {k_tatzelwurm_pose18, 15, 0, 0}, {k_tatzelwurm_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_tatzelwurm_special[] = {{k_tatzelwurm_pose4, 3, -1, 0}, {k_tatzelwurm_pose19, 6, 3, 0}, {k_tatzelwurm_pose17, 2, 2, 0}, {k_tatzelwurm_pose6, 3, 0, 0}};
+constexpr gfx::AnimFrame k_tatzelwurm_low_special[] = {{k_tatzelwurm_pose4, 3, 0, 0}, {k_tatzelwurm_pose13, 4, 0, 0}, {k_tatzelwurm_pose15, 5, 0, 0}, {k_tatzelwurm_pose13, 6, 0, 0}};
 constexpr FighterArt k_tatzelwurm{"tatzelwurm", 65, 60, 23, {k_tatzelwurm_pal0, k_tatzelwurm_pal1},
     {{{k_tatzelwurm_idle, 2, true}, -1, 0},
         {{k_tatzelwurm_walk, 4, true}, -1, 0},
@@ -13570,7 +13608,9 @@ constexpr FighterArt k_tatzelwurm{"tatzelwurm", 65, 60, 23, {k_tatzelwurm_pal0, 
         {{k_tatzelwurm_crouch, 1, true}, -1, 0},
         {{k_tatzelwurm_low_punch, 3, false}, 1, 29},
         {{k_tatzelwurm_low_kick, 4, false}, 2, 38},
-        {{k_tatzelwurm_super, 5, false}, -1, 0}}};
+        {{k_tatzelwurm_super, 5, false}, -1, 0},
+        {{k_tatzelwurm_special, 4, false}, -1, 0},
+        {{k_tatzelwurm_low_special, 4, false}, -1, 0}}};
 // tatzelwurm: 20 poses, about 78000 bytes.
 constexpr gfx::Color k_yeti_pal0[] = {0x0000,
     0xFFFF, 0xFBFF, 0xF7FF, 0xF3FF, 0xF3DE, 0xF7DE, 0xF3BD, 0xEF9D, 0xEF7B, 0xEB3A, 0xE6F8, 0xFAEF, 0xE2B6, 0xDE74, 0xDA31, 0xFA8A, 0xCA11, 0xD5CD, 0xBDAD, 0xC56A, 0xEE08, 0xE186, 0xB129, 0xD524, 0xA0C6, 0xB082, 0x9043, 0x9C42, 0xC0E3, 0x8800};
@@ -14848,6 +14888,8 @@ constexpr gfx::AnimFrame k_yeti_crouch[] = {{k_yeti_pose13, 30, 0, 0}};
 constexpr gfx::AnimFrame k_yeti_low_punch[] = {{k_yeti_pose13, 3, 0, 0}, {k_yeti_pose15, 4, 0, 0}, {k_yeti_pose13, 6, 0, 0}};
 constexpr gfx::AnimFrame k_yeti_low_kick[] = {{k_yeti_pose13, 4, 0, 0}, {k_yeti_pose4, 4, 0, 0}, {k_yeti_pose16, 5, 0, 0}, {k_yeti_pose13, 8, 0, 0}};
 constexpr gfx::AnimFrame k_yeti_super[] = {{k_yeti_pose4, 6, 0, 0}, {k_yeti_pose17, 9, 0, 0}, {k_yeti_pose10, 6, 0, 0}, {k_yeti_pose18, 15, 0, 0}, {k_yeti_pose19, 9, 0, 0}};
+constexpr gfx::AnimFrame k_yeti_special[] = {{k_yeti_pose18, 3, 0, 0}, {k_yeti_pose19, 4, 3, 0}, {k_yeti_pose17, 4, 0, 0}, {k_yeti_pose1, 3, 0, 0}};
+constexpr gfx::AnimFrame k_yeti_low_special[] = {{k_yeti_pose13, 3, 0, 0}, {k_yeti_pose18, 4, 0, 0}, {k_yeti_pose19, 4, 1, 0}, {k_yeti_pose17, 3, 0, 0}};
 constexpr FighterArt k_yeti{"yeti", 65, 61, 23, {k_yeti_pal0, k_yeti_pal1},
     {{{k_yeti_idle, 2, true}, -1, 0},
         {{k_yeti_walk, 4, true}, -1, 0},
@@ -14860,7 +14902,9 @@ constexpr FighterArt k_yeti{"yeti", 65, 61, 23, {k_yeti_pal0, k_yeti_pal1},
         {{k_yeti_crouch, 1, true}, -1, 0},
         {{k_yeti_low_punch, 3, false}, 1, 29},
         {{k_yeti_low_kick, 4, false}, 2, 38},
-        {{k_yeti_super, 5, false}, -1, 0}}};
+        {{k_yeti_super, 5, false}, -1, 0},
+        {{k_yeti_special, 4, false}, -1, 0},
+        {{k_yeti_low_special, 4, false}, -1, 0}}};
 // yeti: 20 poses, about 79300 bytes.
 }  // namespace
 

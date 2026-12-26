@@ -128,9 +128,7 @@ Concept and roster: `docs/games/raafn.md`.
 - ✅ Character select; specials (two per legend), ultimate meter, combos;
   CPU uses them
 - ✅ Remembers language, volumes and the last legend (`/data/raafn/settings.dat`)
-- ✅ **Full roster**: eleven legends with placeholder art (Ötzi's body
-  parts with their own head, torso and palette, until GPT 6.2 Sol draws the real
-  sprites), two specials and an ultimate each (data-driven, decision D22),
+- ✅ **Full roster**: eleven legends with full-body poses, two specials and an ultimate each (data-driven, decision D22),
   CPU tactics and names in four languages:
   - ✅ Andreas Hofer: strong and slow (sabre, beard ram, Schützen volley)
   - ✅ Krampus: fast (chain whip, low birch-rod rush, bell din that dazes)
@@ -145,12 +143,14 @@ Concept and roster: `docs/games/raafn.md`.
     (a win brings the next legend, a defeat the rematch)
   - ✅ Ötzi's 17-pose sheet, four-frame run and reusable PNG importer
     (`docs/design/fighter-sprites.md`)
-  - ⏳ Revised sprites for the other legends and dedicated special poses
+  - ✅ Revised sprites, animated Supers, profiles and move guides for all eleven
+  - ✅ Separate visual clips for all 22 regular specials and weapon effects
   - ⏳ Balance pass on hardware (HW-19)
-- ⏳ More stages: Bozner Lauben, Sellajoch, Törggele parlour, the Ötzi
-  glacier, Schlern
+- ✅ Six-chapter Story with Bozner Lauben, Törggele parlour, Sellajoch,
+  the Ötzi glacier and Schlern after the Rosengarten
+- ✅ Separate touch buttons for both specials at any distance
 - ⏳ Guest fighters once their details and written consent are in
-- 💤 Two consoles over local wireless
+- ✅ Two consoles over local wireless with rematches (physical test pending, HW-23)
 
 ## M10 — Fair play and ratings ⏳
 
@@ -162,7 +162,7 @@ Design: `docs/design/fair-play.md` (verify results, not builds).
   verification at match end with *Ergebnis bestätigt / nicht bestätigt*
   (closes v1's hand leak: guests received the seed)
 - ⏳ Identities, signed match records, gossip, Elo ladder of your circle
-- ⏳ Raafn: lockstep inputs with state checksums (with its wireless mode)
+- ✅ Raafn lockstep inputs and state checksums
 - ⏳ Signed checkpoints against leaving to dodge a loss
 
 ## M11 — Stubn Code: write and run code on the DS 🔄
@@ -203,9 +203,9 @@ Design and setup: `docs/apps/stubn-home.md`.
 
 1. Stubn Home: check on a DS and a DSi against a real Home Assistant (HW-20)
 2. Hardware/melonDS pass (HARDWARE_TESTS.md), fix findings
-3. Raafn stages and story ladder; Stubn Code files and sound
+3. Raafn story and wireless playtests (HW-22 and HW-23), Stubn Code files and sound
 4. Optional house rules: Schlagtausch, Schönere, Nichts ansagen, Blind Watten
-6. Extract `packages/cards`, `packages/l10n`, `packages/net` when a second app needs them
+5. Extract `packages/cards`, `packages/l10n` when a second app needs them
 
 ## Known limitations / blockers
 

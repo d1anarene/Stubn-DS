@@ -23,6 +23,7 @@ endif()
 
 # Shared packages
 add_subdirectory(packages/gfx)
+add_subdirectory(packages/net)
 add_subdirectory(packages/audio)
 add_subdirectory(packages/storage)
 add_subdirectory(packages/ui)

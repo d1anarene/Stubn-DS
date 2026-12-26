@@ -5,8 +5,8 @@ game in which South Tyrol's legends fight it out on the region's landmarks.
 It is an original game in the genre, not a copy of an existing one: own
 characters, art, moves and rules.
 
-Eleven legends fight on the Rosengarten: pick one, train, or take on the
-others one by one in timed duels, up to the Tatzelwurm.
+Pick one of eleven legends for Training, Duel, Local wireless or a six-chapter Story.
+Follow a trail of ash from the Rosengarten to the Schlern.
 
 ## Principles
 
@@ -30,8 +30,8 @@ others one by one in timed duels, up to the Tatzelwurm.
 | Walk / back off | ◀ ▶ | arrow pads (hold) |
 | Punch (*Watschn*) | A | "Schlag" |
 | Kick | B | "Tritt" |
-| Special | X | "Spezial" |
-| Second special | ↓ + X | "Spezial" up close |
+| Special | X | "Spezial 1" |
+| Second special | ↓ + X | "Spezial 2" |
 | Ultimate (full meter) | Y | "Super" |
 | Jump / aerial attack | ↑, then A or B in the air | Jump, then Punch or Kick |
 | Crouch / guard low | ↓ (hold) | Crouch (hold) |
@@ -49,7 +49,7 @@ the latest jump or attack press for up to six frames.
 
 Every legend has two specials and an ultimate. The **meter** under the
 health bar fills by landing hits, by taking them and by blocking; when it is
-full (it flashes and the "Super" button turns red), Y or "Super" unleashes
+full (it flashes and the "Super" button turns gold), Y or "Super" unleashes
 the ultimate: the fight pauses for its name, then it strikes wherever the
 opponent stands. Blocking it in time only costs a little health.
 
@@ -61,7 +61,7 @@ opponent stands. Blocking it in time only costs a little health.
 | Krampus | fast | **Kettenpeitsche**: the longest lash | **Rutenhieb**: low birch-rod rush, block it crouching | **Glockengetöse**: bells that leave the opponent dazed |
 | Schlernhexe | zoner | **Hagelwolke**: a cloud over the opponent, hail a moment later: walk away or block | **Besensturz**: diving broom rush, catches jumpers | **Schlerngewitter**: thunderstorm, dazes |
 | Yeti | heavyweight | **Schneeball**: big, slow, knocks back | **Urschrei**: roar that dazes anyone on the ground nearby: jump it | **Lawine**: avalanche, freezes |
-| Dolasilla | quick | **Silberpfeil**: fast arrow at head height: duck it | **Fanes-Schild**: turns every attack from the front and throws the attacker back | **Sturmangriff**: the Fanes charge |
+| Dolasilla | quick | **Silberpfeil**: fast arrow at head height: duck it | **Fanes-Schild**: repels high and low strikes and guards against shots | **Sturmangriff**: the Fanes charge |
 | Pfeifer Huisele | sorcerer | **Zauberpfiff**: whistle that makes the opponent dance: jump it | **Teufelspakt**: some health for half a meter | **Teufelstanz**: a long dance with the devil |
 | Salvan | grappler | **Bergwurf**: unblockable grab, throws over his shoulder: jump or keep away | **Baumstamm**: low tree-trunk sweep | **Felssturz**: rockfall |
 | Sommerfrischler | comic relief | **Wanderstöcke**: walking-pole poke from afar | **Sonnencreme**: low squirt, the opponent slips: jump it | **Selfie-Blitz**: dazzling flash |
@@ -75,11 +75,13 @@ kick → special → ultimate. The victim reels long enough for the chain to
 land; from the third hit on, hits do a little less damage. The top screen
 counts the hits.
 
-On the touchscreen one stylus cannot hold "Hocke" and tap "Spezial" at the
-same time, so "Spezial" gives the second special when the fighters are close.
+Tap Special 1 or Special 2 at any distance. A dimmed button means that
+move is cooling down. Moves without a cooldown remain available.
 The training room refills the meter so the ultimate can be practised.
 
-All eleven legends have full-body poses and a three-stage Super animation.
+All eleven legends have separate animations for both specials and their Super.
+Dolasilla can release Down after activating the Fanes shield or keep it held.
+The shield lasts 50 ticks unless she moves, attacks or gets interrupted.
 The character select screen shows a short biography, health, power and speed.
 Press X or tap the moves button to see both specials and the Super, including
 their controls, effects and damage before blocking or combo reductions.
@@ -134,19 +136,50 @@ Rules for guests:
 
 ## Stages
 
-Rosengarten at sunset ✅ (training room), Bozner Lauben, Sellajoch, a
-Törggele parlour, the glacier where Ötzi was found, Schlern (the witches'
-home).
+Duel and Training use the Rosengarten at sunset. Story visits six arenas in order.
+
+| Chapter | Arena | Opponent | If you picked that opponent |
+| --- | --- | --- | --- |
+| 1 | Rosengarten | König Laurin | Dolasilla |
+| 2 | Bozner Lauben | Andreas Hofer | Sommerfrischler |
+| 3 | Törggele parlour | Krampus | Pfeifer Huisele |
+| 4 | Sellajoch | Schlernhexe | Salvan |
+| 5 | Ötzi's glacier | Yeti | Ötzi |
+| 6 | Schlern | Tatzelwurm | Tatzelwurm in the second costume |
+
+<img src="../images/raafn-story.png" width="256" alt="Opening chapter at the Rosengarten">
 
 ## Modes
 
-1. Training room ✅: practise against a passive sparring partner.
-2. Duel ✅: first to two round wins. A K.O. ends the round early. At 45 seconds,
-   the fighter with more health wins. A tie replays the round. Laurin chooses moves
-   from visible poses and distance at intervals. After the match, select Rematch.
-3. Planned: story ladder through the stages ending with the Tatzelwurm.
-4. Planned: two consoles over local wireless (each needs the ROM). Fighting games
-   need tight timing, so this comes after the CPU mode works well.
+1. **Training** lets you practise against a passive partner.
+2. **Duel** is first to two round wins. A K.O. ends the round early. After
+   45 seconds the fighter with more health wins. A tie replays the round.
+   Win to advance through the roster or retry after a loss.
+3. **Story** uses the same round rules. Tap Story or press Right from Duel
+   and confirm with A. Pick your fighter and read the chapter at your own pace.
+   Press A or tap Fight to start the clock. Losing lets you retry the chapter.
+   Winning the final fight reveals the ending. Leaving returns to the title
+   and ends the run. Story progress is separate from Duel and is not saved.
+4. **Local wireless** lets two nearby players fight a first-to-two duel.
+
+## Local wireless
+
+Run the same build of `raafn.nds` on both consoles. No router or internet
+connection is needed. Each player needs a copy of the ROM.
+
+1. Choose **Local wireless** (*Lokales Duell*) and pick a fighter on each DS.
+2. Player 1 chooses **Host duel** (*Duell eröffnen*) and starts on the left.
+3. Player 2 chooses **Find duel** (*Duell suchen*) and selects the name shown
+   on the host's waiting screen. Player 2 starts on the right and wears the
+   second costume if both players chose the same legend.
+4. Both players press A or tap the on-screen button after each round.
+   After the match, both can confirm a rematch with the same fighters.
+
+Start or the Back button leaves the fight. A short interruption pauses
+the action. If the link drops, return to the lobby and host again.
+
+<img src="../images/raafn-host.png" width="256" alt="Player 1 waiting with the console name">
+<img src="../images/raafn-guest.png" width="256" alt="Player 2 choosing that name">
 
 ## Technology
 
@@ -157,3 +190,10 @@ home).
   (paper-doll), poses into moves. The runtime copies full frames and mirrors
   them for a fighter facing left. Second costume by palette swap.
 - Shared tooling with the card decks: `tools/pixelart/pixelart.py`.
+
+- Raafn and Kortnen share the local radio interface in `packages/net` and
+  the DSWifi implementation in `packages/nds`. Raafn uses its own game ID.
+  Each 32-byte packet includes a session ID, frame number, state checksum
+  and eight inputs. Both consoles buffer three frames of input and replay
+  recent inputs to cover lost packets. The simulation waits for missing
+  inputs and stops if the two game states disagree.

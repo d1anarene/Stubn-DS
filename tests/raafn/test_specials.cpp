@@ -427,3 +427,59 @@ TEST(new_labels_fit) {
 }
 
 TEST_MAIN()
+
+TEST(regular_special_visuals_follow_their_own_clips_and_keep_combat_timing) {
+    for (int i = 0; i < kLegendCount; ++i) {
+        const auto& art = legendArt(i);
+        for (bool low : {false, true}) {
+            Fight fight = duelAt(130, art);
+            const auto move = low ? moveset(art).lowSpecial : moveset(art).special;
+            const auto& visual = art.move(low ? Move::LowSpecial : Move::Special).clip;
+            const auto& combat = art.move(specialSpec(move).pose);
+            CHECK(visual.count >= 3);
+            CHECK(!visual.loop);
+            CHECK(fight.update(special(low), {}).started[0] == move);
+            const auto& fighter = fight.fighter(0);
+            CHECK(&fighter.frame() == visual.frames);
+            const bool attack = isAttack(fighter.move);
+            if (attack) CHECK_EQ(clipLength(visual), clipLength(combat.clip));
+            const auto ticks = move == Special::Burrow ? 12u : clipLength(visual);
+            for (unsigned t = 1; t < ticks; ++t) {
+                fight.update({}, {});
+                CHECK(&fighter.frame() == &visual.frames[stubn::gfx::clipFrame(visual, t)]);
+                if (attack)
+                    CHECK(fighter.attackDone ==
+                          (stubn::gfx::clipFrame(combat.clip, t) >= combat.activeFrame));
+            }
+        }
+    }
+}
+
+TEST(fanes_shield_survives_releasing_the_special_and_repels_low_attacks) {
+    const auto& dolasilla = legendArt(6);
+    auto fight = duelAt(kMinDistance, dolasilla);
+    const int duration = specialSpec(Special::Shield).stun;
+    Intent down;
+    down.crouch = true;
+    run(fight, special(true), 6, {}, down);
+    run(fight, {}, 6);
+    CHECK_EQ(fight.fighter(0).shield, duration - 11);
+    Intent sweep;
+    sweep.kick = sweep.crouch = true;
+    fight.update({}, sweep);
+    const auto ev = run(fight, {}, 10);
+    CHECK(ev.toFighter[0] == HitResult::Blocked);
+    CHECK_EQ(fight.fighter(0).health, kMaxHealth);
+    CHECK(fight.fighter(1).stun > 0);
+    run(fight, {}, duration - 23);
+    CHECK_EQ(fight.fighter(0).shield, 1);
+    fight.update({}, {});
+    CHECK_EQ(fight.fighter(0).shield, 0);
+    CHECK(fight.fighter(0).move == Move::Idle);
+    fight = duelAt(100, dolasilla);
+    fight.update(special(true), {});
+    Intent walk;
+    walk.forward = true;
+    fight.update(walk, {});
+    CHECK_EQ(fight.fighter(0).shield, 0);
+}

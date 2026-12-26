@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "app.hpp"
+#include "stage.hpp"
 #include "stubn/gfx/png.hpp"
 #include "stubn/ui/input.hpp"
 
@@ -71,6 +72,18 @@ int main(int argc, char** argv) {
 
     Console c;
     ok &= c.save(dir + "/raafn-title.png", scale);
+    Console story;
+    story.frame(ui::kButtonRight);
+    story.frame(ui::kButtonA);
+    story.frame(0);
+    story.frame(ui::kButtonA);
+    ok &= story.save(dir + "/raafn-story.png", scale);
+    std::vector<Color> landscape(raafn::kWorldWidth * kScreenHeight);
+    Canvas backdrop(landscape.data(), raafn::kWorldWidth, kScreenHeight);
+    for (int i = 0; i < static_cast<int>(raafn::Stage::Count); ++i) {
+        raafn::drawBackdrop(backdrop, static_cast<raafn::Stage>(i));
+        ok &= stubn::gfx::writePng(dir + "/raafn-stage-" + std::to_string(i) + ".png", backdrop, 1);
+    }
     Console duel;
     duel.frame(ui::kButtonA);
     duel.frame(0);
@@ -164,6 +177,40 @@ int main(int argc, char** argv) {
         g.frame(ui::kButtonY);
         g.frames(kSuperFlashFrames + 6);
         ok &= g.save(dir + "/raafn-ultimate-" + id + ".png", scale);
+    }
+    // Contact sheets use the actual fight renderer, including timed effects.
+    for (int i = 0; i < raafn::kLegendCount; ++i) {
+        std::vector<Color> sheet(4 * 192 * 2 * 128);
+        Canvas page(sheet.data(), 4 * 192, 2 * 128);
+        for (int low = 0; low < 2; ++low) {
+            raafn::Fight fight(raafn::legendArt(i), 0, raafn::oetziArt, 1);
+            fight.fighter(0).x = 75;
+            fight.fighter(1).x =
+                low && (raafn::specialSpec(raafn::legend(i).moves.lowSpecial).kind ==
+                        raafn::SpecialKind::Teleport)
+                    ? 86
+                    : 165;
+            raafn::Intent input;
+            input.special = true;
+            input.crouch = low;
+            fight.update(input, {});
+            int t = 0, col = 0;
+            for (int age : {1, 5, 9, 12}) {
+                while (t < age) {
+                    fight.update({}, {});
+                    ++t;
+                }
+                story.topCanvas.clear(stubn::gfx::hex(0x504660));
+                raafn::drawFighter(story.topCanvas, fight.fighter(0));
+                raafn::drawEffects(story.topCanvas, fight, t);
+                for (int y = 0; y < 128; ++y)
+                    for (int x = 0; x < 192; ++x)
+                        sheet[(low * 128 + y) * 768 + col * 192 + x] =
+                            story.top[(y + 64) * 256 + x];
+                ++col;
+            }
+        }
+        ok &= stubn::gfx::writePng(dir + "/raafn-moves-" + raafn::legend(i).id + ".png", page, 1);
     }
     return ok ? 0 : 1;
 }

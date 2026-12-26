@@ -10,13 +10,16 @@
 #include "nds/sound_nds.hpp"
 #include "stubn/nds/display.hpp"
 #include "stubn/nds/input.hpp"
+#include "stubn/nds/radio.hpp"
 
 namespace {
 
 // Counts screen refreshes, so the fight runs at 60 steps per second even
 // when drawing a frame takes longer than one refresh.
 volatile std::uint32_t gRefreshes = 0;
-void onVBlank() { gRefreshes = gRefreshes + 1; }
+void onVBlank() {
+    gRefreshes = gRefreshes + 1;
+}
 
 /// The same buttons still held, without new presses or releases.
 stubn::ui::InputFrame heldOnly(const stubn::ui::InputFrame& in) {
@@ -38,7 +41,9 @@ int main() {
     // filesystem the game runs and just doesn't remember anything.
     const bool haveFs = fatInitDefault();
     raafn::initNdsSound();
-    raafn::App app(haveFs ? "/data/raafn/settings.dat" : "");
+    static_assert(raafn::Wireless::kBytes == stubn::nds::NdsRadio::kReplyBytes);
+    stubn::nds::NdsRadio radio("RaafnDS", raafn::Wireless::kGameId, raafn::Wireless::kBytes);
+    raafn::App app(haveFs ? "/data/raafn/settings.dat" : "", &radio);
 
     app.draw(display.top(), display.bottom(), {true, true});
     display.invalidateAll();

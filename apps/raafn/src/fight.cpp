@@ -146,6 +146,12 @@ int Fighter::height() const {
 }
 
 const gfx::AnimFrame& Fighter::frame() const {
+    // Visual clips can change without altering hit windows, cancels or reach.
+    if (special != Special::None && !isUltimate(special)) {
+        const auto key = special == moveset(*art).special ? Move::Special : Move::LowSpecial;
+        const auto& visual = art->move(key).clip;
+        if (moveTick < clipLength(visual)) return visual.frames[gfx::clipFrame(visual, moveTick)];
+    }
     // Blizzard has its own landing animation during the normal kick recovery.
     const bool landing = special == Special::Blizzard && move == Move::Kick;
     const gfx::AnimClip& clip = art->move(landing ? Move::Super : move).clip;
@@ -336,7 +342,12 @@ void Fight::control(int i, const Intent& in, Events& ev) {
         next = queued;
         f.bufferTicks = 0;
         if (next == Move::Jump) f.jumpTick = 1;
-    } else if (in.crouch) {
+    } else if (f.shield > 0 && !in.forward && !in.back) {
+        // Down can still be held from the activation chord. Stay guarded until
+        // the timer expires or the player deliberately starts another action.
+        next = Move::Block;
+    } else if (in.crouch ||
+               (f.special == Special::Burrow && f.moveTick < 12 && !in.forward && !in.back)) {
         next = Move::Crouch;
     } else if (in.block) {
         next = Move::Block;
@@ -587,15 +598,19 @@ Fight::Events Fight::update(const Intent& p0, const Intent& p1) {
 }
 
 void drawFighter(gfx::Canvas& canvas, const Fighter& f, int groundY) {
-    if (f.hidden > 0 && (f.hidden & 6) != 0) return;  // under the cap: a flicker
-    if (f.hidden > 0 && f.vanished == Special::Burrow) return;  // under the ground
+    const bool burrowing = f.hidden > 0 && f.vanished == Special::Burrow;
+    const int elapsed = kCapTicks - f.hidden;
+    if (burrowing && elapsed >= 12) return;
+    if (!burrowing && f.hidden > 0 && elapsed >= 10 && (f.hidden & 6) != 0) return;
     const FighterArt& art = *f.art;
     const gfx::AnimFrame& fr = f.frame();
     const int left = f.facingRight ? art.anchor - fr.dx : art.width - 1 - art.anchor + fr.dx;
     // Placed so the feet's centre and the soles stay put whatever the frame.
-    canvas.drawIndexedScaled(fr.pixels, art.width, art.height, art.width,
+    // Crop from the soles as the Tatzelwurm dives below the stage.
+    const int sink = burrowing ? art.height * elapsed / 12 : 0;
+    canvas.drawIndexedScaled(fr.pixels, art.width, art.height - sink, art.width,
                              art.palettes[f.costume & 1], f.x - artPx(left),
-                             groundY - f.height() + artPx(fr.dy) - artPx(art.height), kArtNum,
+                             groundY - f.height() + artPx(fr.dy) - artPx(art.height - sink), kArtNum,
                              kArtDen, !f.facingRight);
 }
 
@@ -715,6 +730,114 @@ void ring(gfx::Canvas& canvas, int x, int y, int radius, gfx::Color color) {
     }
 }
 
+// Local coordinates are measured forward from the fighter and up from the floor.
+void drawWeapon(gfx::Canvas& canvas, const Fighter& f, const SpecialSpec& spec) {
+    const int dir = f.facingRight ? 1 : -1;
+    const int age = static_cast<int>(f.moveTick);
+    const int floor = kGroundY - f.height();
+    const auto x = [&](int d) { return f.x + dir * d; };
+    const auto paint = [&](int from, int height, int width, int thick, gfx::Color color) {
+        canvas.fillRect({x(dir > 0 ? from : from + width - 1), floor - height, width, thick},
+                        color);
+    };
+    const auto ivory = gfx::hex(0xFFF9DC), dark = gfx::hex(0x37283B);
+    const auto gold = gfx::hex(0xECB44E), wood = gfx::hex(0x814828);
+    const auto c = colors(spec.look);
+    if (spec.kind == SpecialKind::Lunge && age < 14) {
+        if (f.special == Special::Axe && age >= 4) {
+            // The head swings from the raised hand through a rising cut.
+            const int swing = clampInt(age - 7, 0, 5);
+            const int hand = age < 9 ? 15 : 43;
+            const int h = age < 9 ? 88 : 56;
+            for (int i = 0; i < 24; ++i) {
+                const int y = h + i * (5 - swing) / 6;
+                paint(hand + i, y, 2, 4, dark);
+                paint(hand + i, y - 1, 2, 2, wood);
+            }
+            const int tip = h + 23 * (5 - swing) / 6;
+            for (int i = -8; i <= 9; ++i) {
+                const int curve = i * i / 16;
+                paint(hand + 21 - curve, tip + i, 6, 1, c.edge);
+                paint(hand + 24 - curve, tip + i, 3, 1, c.main);
+            }
+        } else if (f.special == Special::BroomDive && age >= 4) {
+            for (int i = -30; i < 42; ++i) {
+                paint(i, 27 + i / 4, 2, 4, dark);
+                paint(i, 26 + i / 4, 2, 2, wood);
+            }
+            for (int i = 0; i < 19; ++i) {
+                const int w = 2 + i / 3;
+                paint(-26 - i, 21 + w - i / 4, 1, 2 * w, i % 4 ? gold : wood);
+            }
+        } else if (f.special == Special::BirchRod && age >= 8 && age < 13) {
+            for (int i = 0; i < 27; ++i) {
+                paint(36 + i, 32 - i / 2, 1, 3, wood);
+                if (i > 19)
+                    for (int j : {-1, 1}) paint(36 + i, 32 - i / 2 + j * (i - 19) / 3, 1, 2, gold);
+            }
+        } else if (f.special == Special::BeardRam) {
+            for (int i = 0; i < 3; ++i) paint(-34 - age % 5, 38 + i * 7, 8 + i * 3, 1, ivory);
+        }
+    }
+    if (spec.kind != SpecialKind::Lash || !f.attackDone) return;
+    if (f.special == Special::Trunk ? age >= 13 : age >= 9) return;
+    const int end = spec.reach;
+    const int retract = clampInt(age - (f.special == Special::Trunk ? 10 : 6), 0, 3);
+    const int reach = end - (end - 26) * retract / 6;
+    switch (f.special) {
+        case Special::ChainWhip:
+            for (int i = 20; i < reach; i += 5) {
+                const int h = 56 - ((i / 5 + age) % 4 - 2) * retract;
+                frame(canvas, x(i) - 3, floor - h, 7, 5, dark);
+                frame(canvas, x(i) - 2, floor - h + 1, 5, 3, c.main);
+            }
+            diamond(canvas, x(reach), floor - 55, 4, c.edge, c.main);
+            break;
+        case Special::Sabre:
+            paint(22, 58, 11, 4, wood);
+            paint(31, 64, 3, 15, gold);
+            for (int i = 33; i < reach; ++i) {
+                const int h = 58 + (i - 33) * (i - 33) / 100 - retract;
+                paint(i, h, 1, 4, c.edge);
+                paint(i, h, 1, 2, ivory);
+            }
+            break;
+        case Special::Thread:
+            for (int i = 42; i < reach; ++i) {
+                const int phase = (i + age * 3) % 20;
+                const int h = 45 + (phase < 10 ? phase : 20 - phase) / 3;
+                paint(i, h, 1, 2, c.main);
+                if (phase == 0) diamond(canvas, x(i), floor - h, 2, ivory, c.edge);
+            }
+            break;
+        case Special::Trunk:
+            paint(33, 36, reach - 33, 13, dark);
+            paint(33, 35, reach - 33, 10, wood);
+            paint(36, 33, reach - 38, 2, c.main);
+            canvas.fillCircle({x(reach - 4) - 6, floor - 36}, 13, gold);
+            ring(canvas, x(reach - 4), floor - 30, 3, wood);
+            break;
+        case Special::Poles:
+            for (int i = 20; i < reach; ++i) {
+                paint(i, 57 - (i - 20) / 5, 1, 3, dark);
+                paint(i, 57 - (i - 20) / 5, 1, 1, ivory);
+            }
+            paint(reach - 5, 52, 2, 10, gold);
+            break;
+        case Special::FireBreath:
+            for (int i = 17; i < reach; ++i) {
+                const int r = 2 + (i - 17) / 8 + ((i + age * 4) / 5) % 4;
+                const int h = 52 - (i - 17) / 7;
+                paint(i, h + r, 1, 2 * r, c.edge);
+                paint(i, h + r / 2, 1, r, c.main);
+                if (i < reach - 8) paint(i, h + 1, 1, 3, ivory);
+            }
+            break;
+        default:
+            break;
+    }
+}
+
 void drawGlacier(gfx::Canvas& canvas, int x, int targetX, int age) {
     if (age < 11) return;
     const int direction = targetX >= x ? 1 : -1;
@@ -727,8 +850,7 @@ void drawGlacier(gfx::Canvas& canvas, int x, int targetX, int age) {
     const auto frost = gfx::hex(0xF1FFFF);
     canvas.fillRoundRect({left, kGroundY, right - left + 1, 6}, 3, kIceDeep);
     canvas.hline(left, kGroundY, right - left + 1, frost);
-    for (int i = left + 3; i < right; i += 9)
-        canvas.hline(i, kGroundY + 2, 5, kIce);
+    for (int i = left + 3; i < right; i += 9) canvas.hline(i, kGroundY + 2, 5, kIce);
     // Ice shards scatter as the fighter descends.
     for (int side : {-1, 1}) {
         const int rim = origin + side * spread;
@@ -935,12 +1057,25 @@ void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
                 diamond(canvas, x, head - 6 + (k & 1) * 4, 2, c, gfx::hex(0xD65063));
             }
         }
+        if (f.special == Special::Arrow && f.moveTick < 7) {
+            // Bow and string meet at both tips. The string snaps forward on release.
+            const int grip = f.x + dir * (f.attackDone ? 45 : 17);
+            for (int j = -17; j <= 17; ++j) {
+                const int y = kGroundY - 57 + j;
+                const int bend = j * j / 33;
+                const int pull = f.attackDone ? 0 : (17 - (j < 0 ? -j : j)) / 2;
+                canvas.hline(grip - dir * bend, y, 2, gfx::hex(0xE2B85A));
+                canvas.hline(grip - dir * (8 + pull), y, 1, gfx::hex(0xF5F7FF));
+            }
+        }
         // The Fanes shield in front.
         if (f.shield > 0) {
             const Colors c = colors(Look::Gold);
             const int x = f.x + dir * 22;
             canvas.fillRoundRect({x - 4, kGroundY - 70, 9, 44}, 3, c.edge);
             canvas.fillRoundRect({x - 2, kGroundY - 68, 5, 40}, 2, c.main);
+            diamond(canvas, x, kGroundY - 48, 6, c.edge, c.main);
+            diamond(canvas, x, kGroundY - 48, 3, gfx::hex(0xCA5044), gfx::hex(0xFFF9DC));
         }
         // Burrowed: a mound of earth moves under the stage.
         if (f.hidden > 0 && f.vanished == Special::Burrow) {
@@ -949,27 +1084,17 @@ void drawEffects(gfx::Canvas& canvas, const Fight& fight, std::uint32_t tick) {
             canvas.fillRoundRect({f.x - 9, kGroundY - 9, 19, 6}, 3, c.main);
         }
         const SpecialSpec& sp = specialSpec(f.special);
-        // Lashes while they are out: thread, chain, sabre, poles, trunk, fire.
-        if (sp.kind == SpecialKind::Lash && f.attackDone && f.moveTick < 14) {
-            const Colors c = colors(sp.look);
-            const bool low = isLowAttack(f.move);
-            const int y = kGroundY - f.height() - (low ? 18 : 58);
-            const int x0 = f.x + dir * 15;
-            const int len = sp.reach - 15;
-            const int thick = sp.look == Look::Fire || sp.look == Look::Wood ? 4 : 2;
-            canvas.fillRect({dir > 0 ? x0 : x0 - len, y, len, thick}, c.main);
-            canvas.hline(dir > 0 ? x0 : x0 - len, y + thick, len, c.edge);
-            if (sp.look == Look::Fire)
-                for (int k = 0; k < 4; ++k)
-                    canvas.fillRect({x0 + dir * (len - 6 - k * 9), y - 2 - (k & 1) * 2, 4, 3},
-                                    c.edge);
-        }
+        if (sp.kind == SpecialKind::Lash || sp.kind == SpecialKind::Lunge)
+            drawWeapon(canvas, f, sp);
         // Dazes: rings of sound around the fighter.
         if (sp.kind == SpecialKind::Daze && f.moveTick < 20) {
             const Colors c = colors(sp.look);
             const int r = 10 + static_cast<int>(f.moveTick) * 4;
-            canvas.vline(f.x + dir * r, kGroundY - 70, 40, c.main);
-            canvas.vline(f.x + dir * (r - 6), kGroundY - 62, 26, c.edge);
+            for (int j = -17; j <= 17; ++j) {
+                const int px = f.x + dir * (r + 8 - j * j / 32);
+                canvas.hline(px, head + 17 + j, 2, c.main);
+                if (j >= -12 && j <= 12) canvas.hline(px - dir * 7, head + 17 + j, 2, c.edge);
+            }
         }
         // The devil's pact: flames around Huisele.
         if (sp.kind == SpecialKind::Pact && f.moveTick < 30) {

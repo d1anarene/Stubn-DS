@@ -3,6 +3,7 @@
 add_library(raafn_core STATIC
     src/app.cpp
     src/duel.cpp
+    src/wireless.cpp
     src/fight.cpp
     src/fighters_art.cpp
     src/settings.cpp
@@ -11,7 +12,7 @@ add_library(raafn_core STATIC
 )
 target_include_directories(raafn_core PUBLIC src)
 target_compile_definitions(raafn_core PRIVATE RAAFN_VERSION="${PROJECT_VERSION}")
-target_link_libraries(raafn_core PUBLIC stubn::audio stubn::storage stubn::ui stubn::gfx stubn::options)
+target_link_libraries(raafn_core PUBLIC stubn::net stubn::audio stubn::storage stubn::ui stubn::gfx stubn::options)
 
 if(NINTENDO_DS)
     # Sound bank: mmutil packs the WAVs (SFX_<NAME>) and music modules
@@ -32,10 +33,10 @@ if(NINTENDO_DS)
 
     add_executable(raafn src/nds/main.cpp src/nds/sound_nds.cpp "${SB_DIR}/soundbank_bin.c")
     target_include_directories(raafn PRIVATE "${SB_DIR}")
-    target_link_libraries(raafn PRIVATE raafn_core stubn::nds mm9)
+    target_link_libraries(raafn PRIVATE raafn_core stubn::nds dswifi9_noip mm9)
     nds_create_rom(raafn
-        # No wireless yet: the ARM7 core with Maxmod (sound) is enough.
-        ARM7 "${BLOCKSDS}/sys/arm7/main_core/arm7_maxmod.elf"
+        # Local multiplayer and Maxmod share the ARM7 core.
+        ARM7 "${BLOCKSDS}/sys/arm7/main_core/arm7_dswifi_maxmod.elf"
         NAME "Raafn DS"
         SUBTITLE "Südtirol Legends"
         AUTHOR "Stubn DS"

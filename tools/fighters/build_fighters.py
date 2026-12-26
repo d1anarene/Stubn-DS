@@ -15,7 +15,7 @@ tools/pixelart/pixelart.py; one character per pixel, `.` transparent):
                   move MOVE loop|once [active N reach R]
                     frame MS POSE [DX DY] DX/DY move the fighter in that frame
                 Moves: idle, walk, punch, kick, hit, block, ko, jump, crouch,
-                low-punch and low-kick. An attack's frame
+                low-punch, low-kick, super, special and low-special. An attack's frame
                 `active` (0-based) hits if the opponent is within `reach` px.
 
 A fighter can build on another one (placeholder art for new legends):
@@ -44,7 +44,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pixelart"))
 from pixelart import blit, c_bytes, ds_color, load_image, to_rgb, write_gif, write_png, zoom  # noqa: E402
 
-MOVES = ["idle", "walk", "punch", "kick", "hit", "block", "ko", "jump", "crouch", "low-punch", "low-kick", "super"]
+MOVES = ["idle", "walk", "punch", "kick", "hit", "block", "ko", "jump", "crouch", "low-punch", "low-kick", "super", "special", "low-special"]
 TICKS_PER_SECOND = 60
 
 

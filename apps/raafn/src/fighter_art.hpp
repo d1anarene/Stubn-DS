@@ -22,6 +22,8 @@ enum class Move : std::uint8_t {
     LowPunch,
     LowKick,
     Super,
+    Special,     ///< Visual clips only. Combat timing comes from SpecialSpec::pose.
+    LowSpecial,
     Count
 };
 inline constexpr int kMoveCount = static_cast<int>(Move::Count);

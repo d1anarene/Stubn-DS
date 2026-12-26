@@ -126,3 +126,14 @@ and `poses/moves.txt` assigns them to Ötzi's movement loop.
 
 Ötzi's sheet was made with OpenAI image generation and imported into
 the DS palette. See the README's Legal section and decision D24.
+
+## Regular specials
+
+Each fighter's `poses/moves.txt` defines `special` and `low-special` for X and
+Down + X. These clips reuse the fighter's existing frames. The combat pose in
+`SpecialSpec` still determines reach, attack timing and recovery. Match the
+length of each attacking clip to its combat pose, including rounding at 60 Hz.
+The host preview writes `raafn-moves-<id>.png` with both moves at ticks 1, 5,
+9 and 12, including procedural weapons and particles.
+
+![Ötzi casting the icicle and swinging the ice axe](../images/raafn-moves-oetzi.png)

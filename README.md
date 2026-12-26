@@ -10,7 +10,7 @@ panelling, cream plaster, green card-table felt, Tyrolean red and brass.
 | App | Status |
 | --- | --- |
 | **Kortnen DS** — traditional card games. First game: **Wattn** (South Tyrolean Watten) | Wattn with CPU players, an interactive lesson (*Watten lernen*), beginner help, and up to four consoles over local wireless |
-| **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Eleven South Tyrolean legends, from Ötzi and König Laurin to the Krampus, the Schlernhexe and the Tatzelwurm: two specials each, an ultimate that charges while you fight, combos, a timed duel against the CPU and a training room |
+| **Raafn DS** — South Tyrol's legends brawl (2D fighting game, [concept](docs/games/raafn.md)) | Eleven South Tyrolean legends, from Ötzi and König Laurin to the Krampus, the Schlernhexe and the Tatzelwurm: two specials each, an ultimate that charges while you fight, combos, [two-console local wireless](docs/games/raafn.md#local-wireless), a timed duel against the CPU, a training room and a six-stage story ending on the Schlern |
 | **Stubn Code** — write and run small programs ([guide](docs/apps/stubn-code.md), [language](docs/apps/zirbl.md)) | A code editor with its own tiny language (Zirbl): type on the touchscreen, press START, print, draw and read the buttons; built-in help with examples in four languages |
 | **Stubn Home** — the DS as a remote for your home ([guide](docs/apps/stubn-home.md)) | Switch and dim lights, run scenes and read sensors through Home Assistant or straight on Shelly relays, over Wi-Fi; a connection check that says what is wrong (first version, not yet tried on hardware) |
 

@@ -25,7 +25,7 @@ add_library(kortnen_core STATIC
     src/wattn_screen_draw.cpp
 )
 target_include_directories(kortnen_core PUBLIC src)
-target_link_libraries(kortnen_core PUBLIC stubn::audio stubn::storage stubn::carddeck stubn::crypto stubn::theme stubn::ui stubn::gfx stubn::options)
+target_link_libraries(kortnen_core PUBLIC stubn::net stubn::audio stubn::storage stubn::carddeck stubn::crypto stubn::theme stubn::ui stubn::gfx stubn::options)
 target_compile_definitions(kortnen_core PRIVATE KORTNEN_VERSION="${PROJECT_VERSION}")
 
 if(NINTENDO_DS)
@@ -45,7 +45,7 @@ if(NINTENDO_DS)
         VERBATIM
     )
 
-    add_executable(kortnen src/nds/main.cpp src/nds/radio_nds.cpp src/nds/sound_nds.cpp
+    add_executable(kortnen src/nds/main.cpp src/nds/sound_nds.cpp
         "${SB_DIR}/soundbank_bin.c")
     target_include_directories(kortnen PRIVATE "${SB_DIR}")
     # Local multiplayer only: the variant without the IP stack saves ~100 KB.

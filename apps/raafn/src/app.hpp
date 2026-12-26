@@ -13,6 +13,7 @@
 #include "strings.hpp"
 #include "stubn/gfx/canvas.hpp"
 #include "stubn/ui/input.hpp"
+#include "wireless.hpp"
 
 namespace raafn {
 
@@ -35,6 +36,7 @@ enum class Pad {
     LowPunch,
     LowKick,
     Special,
+    LowSpecial,
     Super,
     Count
 };
@@ -43,12 +45,15 @@ class App {
 public:
     /// `settingsPath`: where to remember language, volumes and the last pick
     /// (empty: nothing is saved, e.g. in tests and previews).
-    explicit App(std::string settingsPath = {});
+    explicit App(std::string settingsPath = {}, Wireless::Radio* radio = nullptr);
 
     Redraw update(const stubn::ui::InputFrame& in);
     void draw(gfx::Canvas& top, gfx::Canvas& bottom, Redraw what);
 
-    enum class Screen { Title, Select, Training, Duel };
+    enum class Screen { Title, Select, Training, Duel, Lobby };
+    static constexpr int kWirelessButton = 6;
+    static gfx::Rect lobbyButton(int i) { return {28, 54 + i * 32, 200, 28}; }
+    const Wireless& wireless() const { return link_; }
     Screen screen() const { return screen_; }
     Language language() const { return lang_; }
     const Fight& fight() const { return fight_; }
@@ -66,12 +71,17 @@ public:
     /// The legend at roster position `i` (Ötzi first).
     static const FighterArt& rosterArt(int i) { return legendArt(i); }
     int picked() const { return pick_; }
-    /// The CPU's legend in the next duel: the roster in turn, never the own pick.
-    int rival() const { return rival_ == pick_ ? (rival_ + 1) % kFighters : rival_; }
+    /// Story uses a fixed route. Duel cycles through the other legends.
+    int rival() const;
+    bool chapterIntro() const { return intro_; }
+    int chapter() const { return chapter_; }
     /// "Next round" / "Rematch" after a duel round.
     static gfx::Rect continueButton() { return {43, 97, 170, 30}; }
 
 private:
+    Redraw updateLobby(const stubn::ui::InputFrame& in);
+    void drawLobby(gfx::Canvas& top, gfx::Canvas& bottom);
+    int localSide() const { return multiplayer_ ? link_.side() : 0; }
     Redraw updateTitle(const stubn::ui::InputFrame& in);
     Redraw updateArena(const stubn::ui::InputFrame& in);
     Redraw updateSelect(const stubn::ui::InputFrame& in);
@@ -88,9 +98,21 @@ private:
     void drawArenaTop(gfx::Canvas& top);
     void drawArenaBottom(gfx::Canvas& bottom);
 
+    Wireless link_;
+    bool multiplayer_ = false;
+    int lobbyFocus_ = 0;
+    std::array<Wireless::Radio::HostInfo, 4> hosts_{};
+    int hostCount_ = 0;
+    unsigned ready_ = 0;
     Screen screen_ = Screen::Title;
     Language lang_ = Language::German;
     int focus_ = 0;
+    bool story_ = false;
+    bool intro_ = false;
+    int chapter_ = 0;
+    bool cooldownShown_ = false;
+    void leaveArena();
+    bool storyWon() const;
     std::vector<gfx::Color> stage_;  ///< Pre-rendered backdrop, kWorldWidth wide.
     int camera_ = 0;                 ///< World x shown at the left screen edge.
     Fight fight_;
@@ -103,10 +125,10 @@ private:
     int fightTrack_ = kFightTracks - 1;
     Screen mode_ = Screen::Duel;  ///< What the character select leads to.
     bool showMoves_ = false;
-    int pick_ = 0;                ///< Chosen legend (rosterArt).
-    int rival_ = 1;               ///< Next CPU legend (see rival()).
+    int pick_ = 0;   ///< Chosen legend (rosterArt).
+    int rival_ = 1;  ///< Next CPU legend (see rival()).
     std::uint32_t tick_ = 0;
-    int comboShown_ = 0;          ///< Hits of the last combo, shown for a moment.
+    int comboShown_ = 0;  ///< Hits of the last combo, shown for a moment.
     int comboTicks_ = 0;
     int comboSide_ = 0;
     int meterShown_ = -1;

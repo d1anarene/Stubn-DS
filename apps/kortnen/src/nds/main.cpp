@@ -6,10 +6,11 @@
 #include <time.h>
 
 #include "app.hpp"
-#include "nds/radio_nds.hpp"
 #include "nds/sound_nds.hpp"
 #include "stubn/nds/display.hpp"
 #include "stubn/nds/input.hpp"
+#include "stubn/nds/radio.hpp"
+#include "wattn/net.hpp"
 
 int main() {
     // Show a register dump instead of a frozen screen if something crashes.
@@ -24,7 +25,9 @@ int main() {
     kortnen::SaveFile saveFile("/data/kortnen/wattn.sav");
 
     kortnen::initNdsSound();
-    kortnen::NdsRadio radio;
+    static_assert(kortnen::wattn::net::kClientPacketSize == stubn::nds::NdsRadio::kReplyBytes);
+    stubn::nds::NdsRadio radio("KortnenDS", kortnen::wattn::net::kGameId,
+                               kortnen::wattn::net::kHostPacketSize);
     kortnen::App::Services services;
     services.radio = &radio;
     services.settings = haveFs ? &settingsFile : nullptr;
@@ -52,8 +55,10 @@ int main() {
         if (frame.touching) {
             touchPosition raw;
             touchRead(&raw);
-            app.mixEntropy(static_cast<std::uint32_t>(raw.rawx) | (static_cast<std::uint32_t>(raw.rawy) << 16));
-            app.mixEntropy(static_cast<std::uint32_t>(raw.z1) | (static_cast<std::uint32_t>(raw.z2) << 16));
+            app.mixEntropy(static_cast<std::uint32_t>(raw.rawx) |
+                           (static_cast<std::uint32_t>(raw.rawy) << 16));
+            app.mixEntropy(static_cast<std::uint32_t>(raw.z1) |
+                           (static_cast<std::uint32_t>(raw.z2) << 16));
         }
         kortnen::Redraw redraw = app.update(frame);
         if (redraw.any()) {

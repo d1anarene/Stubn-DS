@@ -1,18 +1,17 @@
-#include "nds/radio_nds.hpp"
+#include "stubn/nds/radio.hpp"
 
 #include <dswifi9.h>
 #include <nds.h>
 
 #include <cstring>
 
-#include "wattn/net.hpp"
-
-namespace kortnen {
+namespace stubn::nds {
 
 namespace {
 
-using wattn::net::kClientPacketSize;
-using wattn::net::kHostPacketSize;
+constexpr int kClientPacketSize = NdsRadio::kReplyBytes;
+constexpr int kHostPacketSize = NdsRadio::kMaxBroadcastBytes;
+int broadcastBytes;  // One active radio, set before registering the client handler.
 
 // Packet handlers run outside the main flow (interrupt/thread context), so
 // they only copy bytes into these buffers. The main loop reads them inside a
@@ -46,8 +45,8 @@ void onClientPacket(Wifi_MPPacketType type, int aid, int base, int len) {
 }
 
 void onHostPacket(Wifi_MPPacketType type, int base, int len) {
-    if (type != WIFI_MPTYPE_CMD || len < static_cast<int>(kHostPacketSize)) return;
-    Wifi_RxRawReadPacket(static_cast<u32>(base), kHostPacketSize, gHostPacket);
+    if (type != WIFI_MPTYPE_CMD || len < broadcastBytes) return;
+    Wifi_RxRawReadPacket(static_cast<u32>(base), broadcastBytes, gHostPacket);
     gHostPacketSeq = gHostPacketSeq + 1;
 }
 
@@ -79,6 +78,7 @@ std::string NdsRadio::playerName() const {
 }
 
 bool NdsRadio::ensureInit() {
+    if (broadcastSize_ <= 0 || broadcastSize_ > kHostPacketSize) return false;
     if (initialised_) {
         if (mode_ == Mode::Off) Wifi_EnableWifi();
         return true;
@@ -96,8 +96,8 @@ bool NdsRadio::ensureInit() {
 
 bool NdsRadio::startHost(int maxClients) {
     if (!ensureInit()) return false;
-    maxClients_ = maxClients;
-    if (Wifi_MultiplayerHostMode(maxClients, kHostPacketSize, kClientPacketSize) != 0) return false;
+
+    if (Wifi_MultiplayerHostMode(maxClients, broadcastSize_, kClientPacketSize) != 0) return false;
     gQueueHead = 0;
     gQueueTail = 0;
     mode_ = Mode::HostStarting;
@@ -112,7 +112,7 @@ void NdsRadio::hostSend(std::span<const std::uint8_t> packet) {
         static constexpr int kChannels[] = {1, 6, 11};
         Wifi_SetChannel(kChannels[token_ % 3]);
         Wifi_MultiplayerAllowNewClients(true);
-        Wifi_BeaconStart("KortnenDS", wattn::net::kGameId);
+        Wifi_BeaconStart(beacon_, gameId_);
         mode_ = Mode::Host;
         return;
     }
@@ -138,11 +138,12 @@ void NdsRadio::closeLobby() {
     if (mode_ == Mode::Host) Wifi_MultiplayerAllowNewClients(false);
 }
 
-void NdsRadio::startScan() {
-    if (!ensureInit()) return;
-    if (Wifi_MultiplayerClientMode(kClientPacketSize) != 0) return;
+bool NdsRadio::startScan() {
+    if (!ensureInit()) return false;
+    if (Wifi_MultiplayerClientMode(kClientPacketSize) != 0) return false;
     gHostCount = 0;
     mode_ = Mode::ClientStarting;
+    return true;
 }
 
 int NdsRadio::hosts(std::span<HostInfo> out) {
@@ -158,7 +159,7 @@ int NdsRadio::hosts(std::span<HostInfo> out) {
     for (int i = 0; i < total && gHostCount < kMaxHosts; ++i) {
         Wifi_AccessPoint ap;
         if (Wifi_GetAPData(i, &ap) != WIFI_RETURN_OK) continue;
-        if (!(ap.flags & WFLAG_APDATA_NINTENDO_TAG) || ap.nintendo.game_id != wattn::net::kGameId) continue;
+        if (!(ap.flags & WFLAG_APDATA_NINTENDO_TAG) || ap.nintendo.game_id != gameId_) continue;
         gHosts[gHostCount++] = ap;
     }
     int n = 0;
@@ -170,13 +171,15 @@ int NdsRadio::hosts(std::span<HostInfo> out) {
         h.maxPlayers = ap.nintendo.players_max;
         h.open = ap.nintendo.allows_connections != 0;
         // The beacon carries the host's firmware name in UTF-16LE.
-        h.name = latin1FromUtf16(ap.nintendo.name, ap.nintendo.name_len < 10 ? ap.nintendo.name_len : 10);
+        h.name = latin1FromUtf16(ap.nintendo.name,
+                                 ap.nintendo.name_len < 10 ? ap.nintendo.name_len : 10);
     }
     return n;
 }
 
 void NdsRadio::join(int hostId) {
     if (mode_ != Mode::Scanning || hostId < 0 || hostId >= gHostCount) return;
+    broadcastBytes = broadcastSize_;
     gHostPacketSeq = 0;
     gHostPacketRead = 0;
     Wifi_MultiplayerFromHostSetPacketHandler(onHostPacket);
@@ -205,11 +208,12 @@ void NdsRadio::clientSend(std::span<const std::uint8_t> packet) {
 }
 
 bool NdsRadio::clientReceive(std::span<std::uint8_t> out) {
-    if (mode_ != Mode::Client || out.size() < kHostPacketSize) return false;
+    if (mode_ != Mode::Client || out.size() < static_cast<std::size_t>(broadcastSize_))
+        return false;
     int oldIme = enterCriticalSection();
     const bool fresh = gHostPacketSeq != gHostPacketRead;
     if (fresh) {
-        std::memcpy(out.data(), gHostPacket, kHostPacketSize);
+        std::memcpy(out.data(), gHostPacket, broadcastSize_);
         gHostPacketRead = gHostPacketSeq;
     }
     leaveCriticalSection(oldIme);
@@ -224,4 +228,4 @@ void NdsRadio::stop() {
     mode_ = Mode::Off;
 }
 
-}  // namespace kortnen
+}  // namespace stubn::nds
