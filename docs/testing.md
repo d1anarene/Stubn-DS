@@ -87,7 +87,7 @@ version (shown on the title screen plaque) and date.
    `CHANGELOG.md` (move the entries from "Unreleased" there).
 2. Merge, then tag that commit: `git tag v0.9.0 && git push origin v0.9.0`.
    A suffix (`v0.9.0-rc1`) makes it a pre-release of the same version.
-3. `.github/workflows/release.yml` runs the tests, builds the four ROMs and
+3. `.github/workflows/release.yml` runs the tests, builds the ROMs and
    creates a **draft** release with them, checksums and the changelog section.
    Try the ROMs, then press *Publish* on GitHub.
 

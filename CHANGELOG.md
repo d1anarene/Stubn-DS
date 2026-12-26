@@ -20,6 +20,12 @@
   and jump-ins and uses running jumps.
 - The Yeti and the Tatzelwurm are bigger than people, with a longer reach.
 
+### Stubn Studio (new, prototype)
+- Step sequencer with eight tracks, seven built-in sounds and a demo song.
+- Sampler: record up to four seconds with the microphone and play it on pads
+  or in the beat.
+- Vocal track: record over the song with a count-in, streamed to the SD card.
+
 ### All apps
 - Alpenglow look: violet evening sky, dark blue panels, mint focus.
 - Transparent ROM icons and a matching Pico Launcher theme (`make pico`).

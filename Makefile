@@ -12,10 +12,10 @@ ROM := build/ds/apps/kortnen/kortnen.nds
 .PHONY: icons pico help test host preview ds ds-docker docker-image dist format clean
 
 help:
-	@echo "make icons       Regenerate the four ROM and Pico icons"
+	@echo "make icons       Regenerate the ROM and Pico icons"
 	@echo "make pico        Package Alpenglow and icon overrides (Pillow >= 10.1)"
 	@echo "make test        Build and run native unit tests (sanitizers on)"
-	@echo "make preview     Render Kortnen DS, Raafn DS, Stubn Code and Stubn Home screens to PNG in $(PREVIEW_DIR)"
+	@echo "make preview     Render every app's screens to PNG in $(PREVIEW_DIR)"
 	@echo "make ds          Build the .nds ROM with a local BlocksDS install"
 	@echo "make ds-docker   Build the .nds ROM inside the pinned Docker image"
 	@echo "make dist        Copy built ROMs into dist/"
@@ -23,7 +23,7 @@ help:
 	@echo "make clean       Remove build outputs"
 
 icons:
-	@set -e; for app in kortnen raafn code home; do \
+	@set -e; for app in kortnen raafn code home studio; do \
 		for ext in png bmp; do \
 			python3 tools/icons/make_icon.py assets/icons/$$app-icon.txt apps/$$app/icon.$$ext; \
 		done; \
@@ -47,6 +47,7 @@ preview: host
 	python3 tools/fighters/build_fighters.py assets/fighters --preview $(PREVIEW_DIR)/fighters
 	./build/host/apps/code/code-preview $(PREVIEW_DIR) 2
 	./build/host/apps/home/home-preview $(PREVIEW_DIR) 2
+	./build/host/apps/studio/studio-preview $(PREVIEW_DIR) 2
 
 ds:
 	@if [ -z "$$BLOCKSDS" ]; then \
@@ -55,7 +56,7 @@ ds:
 	fi
 	cmake --preset ds
 	cmake --build --preset ds -j $(JOBS)
-	@echo "ROMs: $(ROM) build/ds/apps/raafn/raafn.nds build/ds/apps/code/code.nds"
+	@echo "ROMs: $(ROM) build/ds/apps/raafn/raafn.nds build/ds/apps/code/code.nds build/ds/apps/studio/studio.nds"
 
 docker-image:
 	docker build -t $(DOCKER_IMAGE) tools/docker

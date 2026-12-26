@@ -70,7 +70,7 @@ channel.
 
 ### Evening palette (`stubn::ui::tokens::evening`)
 
-All four apps use the same evening palette. Home reserves warm lamp light
+All apps use the same evening palette. Home reserves warm lamp light
 for devices that are on. Raafn uses two distinct life bars. Code uses a
 subdued version of the mountain scene below the last line of source.
 
